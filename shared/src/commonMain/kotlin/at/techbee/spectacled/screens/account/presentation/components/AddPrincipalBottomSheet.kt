@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Badge
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
@@ -748,11 +749,16 @@ fun AddAccountScreen(
                     enabled = credentials != null && processingState !is ProcessingState.Processing,
                     modifier = Modifier.padding(top = 8.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.ArrowCircleRight,
-                        contentDescription = stringResource(Res.string.add_account),
-                        modifier = Modifier.size(40.dp)
-                    )
+                    Crossfade(processingState is ProcessingState.Processing) { isProcessing ->
+                        if(isProcessing)
+                            CircularProgressIndicator(modifier = Modifier.size(40.dp))
+                        else
+                            Icon(
+                                imageVector = Icons.Outlined.ArrowCircleRight,
+                                contentDescription = stringResource(Res.string.add_account),
+                                modifier = Modifier.size(40.dp)
+                            )
+                    }
                 }
             }
         }
