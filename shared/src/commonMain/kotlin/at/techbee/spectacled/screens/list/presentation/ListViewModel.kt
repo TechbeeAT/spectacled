@@ -636,8 +636,9 @@ class ListViewModel(
     }
 
     private fun onEmptyTrashbin() {
+        val calendarId = loadedCalendarId ?: return
         viewModelScope.launch {
-            icalEntryRepository.deleteTrashed(IcsDateTime.nowUtc())
+            icalEntryRepository.deleteTrashedByCalendar(calendarId)
             _state.update {
                     it.copy(
                     snackbarText = getString(Res.string.trashbin_emptied),

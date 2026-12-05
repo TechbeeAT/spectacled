@@ -174,6 +174,9 @@ WHERE calendarId = :calendarId AND uid = :uid;
 deleteTrashed:
 DELETE FROM IcalEntryDto WHERE lastModified < :cutOffTimestamp AND syncState = 'REMOTE_DELETED_LOCAL_TRASHBIN';
 
+deleteTrashedByCalendar:
+DELETE FROM IcalEntryDto WHERE calendarId = :calendarId AND syncState = 'REMOTE_DELETED_LOCAL_TRASHBIN';
+
 markAsDeleted:
 UPDATE IcalEntryDto SET syncState = 'LOCAL_DELETED' WHERE id IN ?;
 
