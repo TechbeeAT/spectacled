@@ -23,6 +23,7 @@ fun LazyStaggeredGridScope.listSections(
     sections: List<ListSection>,
     collapsedGroups: Set<String>,
     onToggleGroup: (String) -> Unit,
+    onRequestEmptyTrashbin: () -> Unit,
     itemContent: @Composable LazyStaggeredGridItemScope.(entry: IcalEntry, section: ListSection, index: Int) -> Unit
 ) {
     sections.forEach { section ->
@@ -38,7 +39,9 @@ fun LazyStaggeredGridScope.listSections(
                     headerIcon = if(header is ListSectionHeader.Res) header.iconDrawableRes else null,
                     isCollapsed = collapsed,
                     onToggleListGroupExpanded = onToggleGroup,
-                    modifier = if (section.dimmed) Modifier.alpha(0.33f) else Modifier
+                    modifier = if (section.dimmed) Modifier.alpha(0.33f) else Modifier,
+                    isTrashbin = section.kind == ListSection.Kind.TRASHBIN,
+                    onRequestEmptyTrashbin = onRequestEmptyTrashbin
                 )
             }
         }
