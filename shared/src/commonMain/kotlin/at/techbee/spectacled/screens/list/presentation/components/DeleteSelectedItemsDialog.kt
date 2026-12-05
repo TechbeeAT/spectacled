@@ -5,10 +5,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import at.techbee.spectacled.SpectacledVariant
+import at.techbee.spectacled.theme.AppTheme
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import spectacled.shared.generated.resources.Res
@@ -30,7 +35,7 @@ fun DeleteSelectedItemsDialog(
             TextButton(
                 onClick = { onConfirm() },
             ) {
-                Text(stringResource(Res.string.delete))
+                Text(text = stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
@@ -40,9 +45,9 @@ fun DeleteSelectedItemsDialog(
                 Text(stringResource(Res.string.cancel))
             }
         },
-        icon = { Icon(Icons.Outlined.DeleteOutline, null) },
+        icon = { Icon(Icons.Outlined.DeleteOutline, null, tint = MaterialTheme.colorScheme.error) },
         title = {
-            Text(stringResource(Res.string.delete_selected))
+            Text(text = stringResource(Res.string.delete_selected), color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
         },
         text = {
             Column {
@@ -55,10 +60,15 @@ fun DeleteSelectedItemsDialog(
 @Preview
 @Composable
 private fun DeleteSelectedItemsDialog_Preview() {
-    DeleteSelectedItemsDialog(
-        multiselectItems = listOf(1,2,3),
-        onConfirm = {},
-        onDismiss = {}
-    )
+    AppTheme(spectacledVariant = SpectacledVariant.JOURNALS) {
+        Scaffold {
+            DeleteSelectedItemsDialog(
+                multiselectItems = listOf(1,2,3),
+                onConfirm = {},
+                onDismiss = {}
+            )
+        }
+    }
+
 }
 

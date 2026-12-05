@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import at.techbee.spectacled.screens.core.domain.Principal
 import org.jetbrains.compose.resources.stringResource
@@ -44,7 +45,10 @@ fun RemovePrincipalDialog(
         },
         icon = { Icon(Icons.Outlined.NoAccounts, null) },
         title = {
-            Text(stringResource(Res.string.remove_account_x, principal.displayName?:principal.principalUrl))
+            Text(
+                text = stringResource(Res.string.remove_account_x, principal.displayName?:principal.principalUrl),
+                textAlign = TextAlign.Center
+            )
         },
         text = {
             Text(stringResource(Res.string.remove_account_warning))
