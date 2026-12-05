@@ -31,6 +31,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import spectacled.shared.generated.resources.Res
 import spectacled.shared.generated.resources.collapse
+import spectacled.shared.generated.resources.empty_trashbin
 import spectacled.shared.generated.resources.expand
 import spectacled.shared.generated.resources.ic_pin_rotated
 import spectacled.shared.generated.resources.ic_trashbin
@@ -39,10 +40,12 @@ import spectacled.shared.generated.resources.ic_trashbin
 fun ListSectionHeader(
     appPreferencesTag: String,
     headerText: String,
-    headerIcon: DrawableResource? = null,
     isCollapsed: Boolean,
     onToggleListGroupExpanded: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    headerIcon: DrawableResource? = null,
+    isTrashbin: Boolean = false,
+    onRequestEmptyTrashbin: () -> Unit = {}
 ) {
     TextButton(
         onClick = {
@@ -64,6 +67,12 @@ fun ListSectionHeader(
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold
             )
+            if(isTrashbin)
+                TextButton(
+                    onClick = { onRequestEmptyTrashbin() }
+                ) {
+                    Text(stringResource(Res.string.empty_trashbin))
+                }
             Spacer(modifier = Modifier.weight(1f))
             Crossfade(isCollapsed) {
                 if (it)
@@ -130,6 +139,7 @@ fun ListSectionHeaderTodayCollapsed_trashbin_Preview() {
         headerText = "Trashbin",
         headerIcon = Res.drawable.ic_trashbin,
         isCollapsed = true,
-        onToggleListGroupExpanded = {}
+        onToggleListGroupExpanded = {}, 
+        isTrashbin = true
     )
 }

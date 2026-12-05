@@ -13,7 +13,7 @@ import at.techbee.spectacled.screens.list.presentation.datastructures.ListSectio
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListSectionHeader
 
 /**
- * Renders the shared list skeleton (headers, collapse handling, trashbin dimming) for a [LazyColumn]
+ * Renders the shared list skeleton (headers, collapse handling, trashbin dimming) for a LazyColumn
  * from a pre-built [sections] list. Journals month headers ([ListSectionHeader.Month]) render as
  * sticky [MonthHeader]s; every other header renders as a collapsible [ListSectionHeader]. Only the
  * per-entry content differs between screens, so it is supplied via [itemContent].
@@ -25,6 +25,7 @@ fun LazyListScope.listSections(
     sections: List<ListSection>,
     collapsedGroups: Set<String>,
     onToggleGroup: (String) -> Unit,
+    onRequestEmptyTrashbin: () -> Unit,
     itemContent: @Composable LazyItemScope.(entry: IcalEntry, section: ListSection, index: Int) -> Unit
 ) {
     sections.forEach { section ->
@@ -44,7 +45,9 @@ fun LazyListScope.listSections(
                     headerIcon = if(header is ListSectionHeader.Res) header.iconDrawableRes else null,
                     isCollapsed = collapsed,
                     onToggleListGroupExpanded = onToggleGroup,
-                    modifier = if (section.dimmed) Modifier.alpha(0.33f) else Modifier
+                    modifier = if (section.dimmed) Modifier.alpha(0.33f) else Modifier,
+                    isTrashbin = section.kind == ListSection.Kind.TRASHBIN,
+                    onRequestEmptyTrashbin = { onRequestEmptyTrashbin() }
                 )
             }
         }

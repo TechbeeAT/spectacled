@@ -34,6 +34,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import spectacled.shared.generated.resources.Res
 import spectacled.shared.generated.resources.recurring_entry_read_only_snackbar
+import spectacled.shared.generated.resources.trashbin_emptied
 
 class ListViewModel(
     private val calendarRepository: CalendarRepository,
@@ -160,8 +161,7 @@ class ListViewModel(
                     icalEntries = emittedIcalEntries,
                     isRefreshing = false,
                     errorMessage = null,
-                    navigateUp = false,
-                    snackbarText = null
+                    navigateUp = false
                 ).recompute() }
 
                 refreshDragAndDropList()
@@ -278,6 +278,8 @@ class ListViewModel(
             is ListAction.OnGoToSelectedDate -> { onGoToDate(action.selectedDate) }
             is ListAction.OnToggleProgress -> { onUpdateProgress(action.icalEntryId) }
             is ListAction.OnScrollToTop -> { _state.update { it.copy(scrollToTop = action.scroll) }}
+            is ListAction.OnShowEmptyTrashbinDialog -> { _state.update { it.copy(showEmptyTrashbinDialog = action.showDialog) } }
+            is ListAction.OnEmptyTrashbin -> { onEmptyTrashbin() }
         }
     }
 
@@ -631,5 +633,17 @@ class ListViewModel(
 
     private fun onGoToDate(selectedDate: IcsDateTime?) {
         selectedDate?.let { _state.update { it.copy(scrollToDate = selectedDate) } }
+    }
+
+    private fun onEmptyTrashbin() {
+        viewModelScope.launch {
+            icalEntryRepository.deleteTrashed(IcsDateTime.nowUtc())
+            _state.update {
+                    it.copy(
+                    snackbarText = getString(Res.string.trashbin_emptied),
+                    showEmptyTrashbinDialog = false
+                )
+            }
+        }
     }
 }

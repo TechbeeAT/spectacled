@@ -107,6 +107,10 @@
     <string name="grouping_other">Other</string>
 
     <string name="trashbin_x">Trashbin (%1$d)</string>
+    <string name="empty_trashbin_title">Empty trashbin</string>
+    <string name="empty_trashbin_message">Are you sure you want to empty the trashbin?</string>
+    <string name="empty_trashbin">Empty</string>
+    <string name="trashbin_emptied">Trashbin emptied</string>
 
     <string name="search">Search…</string>
     <string name="clear_search">Clear search</string>

@@ -29,6 +29,8 @@ sealed interface ListAction {
     data class OnShowMoveOrCopySelectedItemsDialog(val mode: MoveOrCopyMode?): ListAction
     data class OnMoveSelectedItems(val targetCalendarId: Long): ListAction
     data class OnCopySelectedItems(val targetCalendarId: Long): ListAction
+    data class OnShowEmptyTrashbinDialog(val showDialog: Boolean): ListAction
+    object OnEmptyTrashbin: ListAction
 
     data class OnShowDateSelectorBottomSheet(val show: Boolean): ListAction
     data class OnShowUpdateColorOfSelectedBottomSheet(val show: Boolean): ListAction

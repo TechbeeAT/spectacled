@@ -68,6 +68,7 @@ import at.techbee.spectacled.screens.details.presentation.components.DeleteIcalE
 import at.techbee.spectacled.screens.list.presentation.components.AddMoreDropdownMenuList
 import at.techbee.spectacled.screens.list.presentation.components.DeleteSelectedItemsDialog
 import at.techbee.spectacled.screens.list.presentation.components.DeriveEntriesBottomSheet
+import at.techbee.spectacled.screens.list.presentation.components.EmptyTrashbinDialog
 import at.techbee.spectacled.screens.list.presentation.components.ListFilterElement
 import at.techbee.spectacled.screens.list.presentation.components.ListSearchBar
 import at.techbee.spectacled.screens.list.presentation.components.ListTopBar
@@ -203,6 +204,13 @@ fun ListScreenRoot(
                     )
                 },
                 onDismiss = { listViewModel.onAction(ListAction.OnShowMoveOrCopySelectedItemsDialog(null)) }
+            )
+        }
+
+        if(state.showEmptyTrashbinDialog) {
+            EmptyTrashbinDialog(
+                onConfirm = { listViewModel.onAction(ListAction.OnEmptyTrashbin) },
+                onDismiss = { listViewModel.onAction(ListAction.OnShowEmptyTrashbinDialog(false)) }
             )
         }
 
