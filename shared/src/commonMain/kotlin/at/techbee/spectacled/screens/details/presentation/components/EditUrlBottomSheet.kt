@@ -41,6 +41,7 @@ import org.jetbrains.compose.resources.stringResource
 import spectacled.shared.generated.resources.Res
 import spectacled.shared.generated.resources.delete
 import spectacled.shared.generated.resources.done
+import spectacled.shared.generated.resources.remove
 import spectacled.shared.generated.resources.url
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -91,7 +92,7 @@ fun EditUrlBottomSheet(
                     onDismiss()
                 }
             ) {
-                Text(stringResource(Res.string.delete))
+                Text(text = stringResource(Res.string.remove), color = MaterialTheme.colorScheme.error)
             }
         }
     ) {

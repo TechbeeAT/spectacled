@@ -4,10 +4,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import at.techbee.spectacled.SpectacledVariant
 import at.techbee.spectacled.screens.core.domain.IcalEntry
@@ -32,7 +34,7 @@ fun DeleteIcalEntryDialog(
             TextButton(
                 onClick = { onConfirm() }
             ) {
-                Text(stringResource(Res.string.delete))
+                Text(text = stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
@@ -44,7 +46,10 @@ fun DeleteIcalEntryDialog(
         },
         icon = { Icon(Icons.Outlined.Delete, null) },
         title = {
-            Text(stringResource(Res.string.delete_entry_x, icalEntry.summary?: icalEntry.description?: ""))
+            Text(
+                text = stringResource(Res.string.delete_entry_x, icalEntry.summary?: icalEntry.description?: ""),
+                textAlign = TextAlign.Center
+            )
         },
         text = {
             Text(stringResource(Res.string.delete_entry_warning))

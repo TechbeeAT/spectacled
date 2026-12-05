@@ -52,7 +52,10 @@ fun EmptyTrashbinDialog(
         },
         icon = { Icon(Icons.Outlined.DeleteSweep, null) },
         title = {
-            Text(stringResource(Res.string.empty_trashbin_title))
+            Text(
+                text = stringResource(Res.string.empty_trashbin_title),
+                textAlign = TextAlign.Center
+            )
         },
         text = {
             Column(

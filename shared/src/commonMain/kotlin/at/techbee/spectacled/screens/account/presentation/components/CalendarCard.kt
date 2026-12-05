@@ -264,8 +264,8 @@ fun CalendarCard(
                                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
                                     DropdownMenuItem(
-                                        text = { Text(stringResource(Res.string.delete)) },
-                                        leadingIcon = { Icon(Icons.Outlined.DeleteForever, null) },
+                                        text = { Text(text = stringResource(Res.string.delete), color = MaterialTheme.colorScheme.error) },
+                                        leadingIcon = { Icon(Icons.Outlined.DeleteForever, null, tint = MaterialTheme.colorScheme.error) },
                                         onClick = {
                                             onAction(AccountListAction.OnShowDeleteCalendarDialog(principal, calendar))
                                         },
