@@ -25,6 +25,8 @@ import spectacled.shared.generated.resources.logo_spectacled_notes
 import spectacled.shared.generated.resources.logo_spectacled_tasks
 
 enum class SpectacledVariant(
+    /** Reverse-DNS id of the app, the same as its Android applicationId and macOS bundle id */
+    val appId: String,
     val dbName: String,
     val appNameStringRes: StringResource,
     val logoDrawableResource: DrawableResource,
@@ -41,6 +43,7 @@ enum class SpectacledVariant(
 ) {
 
     JOURNALS(
+        "at.techbee.spectacled.journals",
         "spectacled_journals.db",
         Res.string.app_name_spectacled_journals,
         Res.drawable.logo_spectacled_journals,
@@ -56,6 +59,7 @@ enum class SpectacledVariant(
         ThemeFont.NOTO_SERIF
     ),
     NOTES(
+        "at.techbee.spectacled.notes",
         "spectacled_notes.db",
         Res.string.app_name_spectacled_notes,
         Res.drawable.logo_spectacled_notes,
@@ -72,6 +76,7 @@ enum class SpectacledVariant(
 
     ),
     TASKS(
+        "at.techbee.spectacled.tasks",
         "spectacled_tasks.db",
         Res.string.app_name_spectacled_tasks,
         Res.drawable.logo_spectacled_tasks,

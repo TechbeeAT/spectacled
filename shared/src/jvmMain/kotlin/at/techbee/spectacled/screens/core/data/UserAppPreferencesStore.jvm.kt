@@ -11,7 +11,7 @@ actual class PlatformUserAppPreferencesStore(
     actual override val variant: SpectacledVariant
 ): UserAppPreferencesStore {
 
-    private val ksafe = KSafe(APP_PREFERENCES_FILE_NAME)
+    private val ksafe = KSafe(APP_PREFERENCES_FILE_NAME, config = ksafeConfig(variant))
 
     // The JVM has no per-app language kept by the system, so the stored preference is the source
     // of truth. It is applied as the JVM default locale, which the string resources and the date
