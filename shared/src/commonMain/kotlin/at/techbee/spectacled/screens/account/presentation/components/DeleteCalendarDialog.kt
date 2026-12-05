@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -44,35 +43,34 @@ fun DeleteCalendarDialog(
     onDismiss: () -> Unit
 ) {
 
+    val isProcessing = processingState == ProcessingState.Processing
+
     AlertDialog(
-        onDismissRequest = { onDismiss() },
+        // Keep the dialog open while the folder is being deleted on the server.
+        onDismissRequest = { if (!isProcessing) onDismiss() },
         confirmButton = {
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AnimatedVisibility(processingState == ProcessingState.Processing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(40.dp).padding(8.dp)
-                    )
-                }
-
+            if (isProcessing) {
+                // Replaces the Delete button while the request runs, keeping the standard button layout.
+                CircularProgressIndicator(
+                    modifier = Modifier.size(40.dp).padding(8.dp)
+                )
+            } else {
                 TextButton(
-                    onClick = { onDismiss() }
-                ) {
-                    Text(stringResource(Res.string.cancel))
-                }
-
-                TextButton(
-                    onClick = { onConfirm(principal, calendar) },
-                    enabled = processingState != ProcessingState.Processing
+                    onClick = { onConfirm(principal, calendar) }
                 ) {
                     Text(
                         text = stringResource(Res.string.delete),
                         color = MaterialTheme.colorScheme.error
                     )
                 }
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = { onDismiss() },
+                enabled = !isProcessing
+            ) {
+                Text(stringResource(Res.string.cancel))
             }
         },
         icon = { Icon(Icons.Outlined.NoAccounts, null) },
@@ -83,7 +81,7 @@ fun DeleteCalendarDialog(
         },
         text = {
             Column(verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(stringResource(Res.string.delete_folder_warning),)
+                Text(stringResource(Res.string.delete_folder_warning))
                 Text(
                     text = stringResource(Res.string.warning_operation_cannot_be_undone),
                     color = MaterialTheme.colorScheme.error,
