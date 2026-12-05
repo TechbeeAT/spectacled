@@ -585,6 +585,12 @@ class IcalEntryRepositoryImpl(
         }
     }
 
+    override suspend fun deleteTrashedByCalendar(calendarId: Long) {
+        withContext(ioDispatcher) {
+            getDatabase().icalentry_dtoQueries.deleteTrashedByCalendar(calendarId)
+        }
+    }
+
     override suspend fun updateSyncMetadata(
         etag: String?,
         href: Url?,

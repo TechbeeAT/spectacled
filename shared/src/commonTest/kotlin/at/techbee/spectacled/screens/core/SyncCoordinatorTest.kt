@@ -510,6 +510,7 @@ private class FakeIcalEntryRepository(
     override suspend fun updateColor(id: Long, color: Color?, lastModified: IcsDateTime?, syncState: SyncState) = TODO()
     override suspend fun updateCategory(id: Long, categories: List<String>, lastModified: IcsDateTime?, syncState: SyncState) = TODO()
     override suspend fun deleteTrashed(cutoffDateTime: IcsDateTime) = TODO()
+    override suspend fun deleteTrashedByCalendar(calendarId: Long) = TODO()
     override suspend fun deleteAttachment(id: Long) = TODO()
     override suspend fun getAttachmentsForEntry(entryId: Long): List<Attachment> = TODO()
     override suspend fun getUpcomingAlarms(from: Instant, until: Instant, limit: Long): List<UpcomingAlarm> = TODO()

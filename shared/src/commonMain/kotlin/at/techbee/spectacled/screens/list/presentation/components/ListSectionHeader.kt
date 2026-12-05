@@ -47,38 +47,48 @@ fun ListSectionHeader(
     isTrashbin: Boolean = false,
     onRequestEmptyTrashbin: () -> Unit = {}
 ) {
-    TextButton(
-        onClick = {
-            onToggleListGroupExpanded(appPreferencesTag)
-        },
-        colors = ButtonDefaults.textButtonColors().copy(contentColor = LocalContentColor.current),
-        modifier = modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp, start = 8.dp, end = 8.dp)
+    // The Empty button sits next to (not inside) the collapse toggle, so the two click targets don't
+    // overlap, and it is not dimmed with the rest of the trashbin header ([modifier] carries the alpha).
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp, start = 8.dp, end = 8.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth()
+        TextButton(
+            onClick = {
+                onToggleListGroupExpanded(appPreferencesTag)
+            },
+            colors = ButtonDefaults.textButtonColors().copy(contentColor = LocalContentColor.current),
+            modifier = modifier.weight(1f)
         ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
 
-            headerIcon?.let { Icon(painterResource(it), null, tint = MaterialTheme.colorScheme.primary) }
-            Text(
-                text = headerText,
-                style = MaterialTheme.typography.headlineSmall,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            )
-            if(isTrashbin)
-                TextButton(
-                    onClick = { onRequestEmptyTrashbin() }
-                ) {
-                    Text(stringResource(Res.string.empty_trashbin))
+                headerIcon?.let { Icon(painterResource(it), null, tint = MaterialTheme.colorScheme.primary) }
+                Text(
+                    text = headerText,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                Crossfade(isCollapsed) {
+                    if (it)
+                        Icon(Icons.Outlined.ExpandLess, stringResource(Res.string.expand))
+                    else
+                        Icon(Icons.Outlined.ExpandMore, stringResource(Res.string.collapse))
                 }
-            Spacer(modifier = Modifier.weight(1f))
-            Crossfade(isCollapsed) {
-                if (it)
-                    Icon(Icons.Outlined.ExpandLess, stringResource(Res.string.expand))
-                else
-                    Icon(Icons.Outlined.ExpandMore, stringResource(Res.string.collapse))
+            }
+        }
+
+        if (isTrashbin) {
+            TextButton(
+                onClick = { onRequestEmptyTrashbin() },
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+            ) {
+                Text(stringResource(Res.string.empty_trashbin))
             }
         }
     }
@@ -139,7 +149,7 @@ fun ListSectionHeaderTodayCollapsed_trashbin_Preview() {
         headerText = "Trashbin",
         headerIcon = Res.drawable.ic_trashbin,
         isCollapsed = true,
-        onToggleListGroupExpanded = {}, 
+        onToggleListGroupExpanded = {},
         isTrashbin = true
     )
 }
