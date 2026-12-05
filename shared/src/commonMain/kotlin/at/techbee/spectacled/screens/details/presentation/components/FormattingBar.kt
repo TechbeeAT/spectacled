@@ -11,9 +11,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Redo
 import androidx.compose.material.icons.automirrored.outlined.Undo
+import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.FormatBold
 import androidx.compose.material.icons.filled.FormatItalic
 import androidx.compose.material.icons.filled.FormatUnderlined
+import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,24 +30,28 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import at.techbee.spectacled.SpectacledVariant
 import at.techbee.spectacled.screens.core.presentation.MarkdownFormat
+import at.techbee.spectacled.screens.core.presentation.MarkdownLineFormat
 import at.techbee.spectacled.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 import spectacled.shared.generated.resources.Res
 import spectacled.shared.generated.resources.close
 import spectacled.shared.generated.resources.format_bold
+import spectacled.shared.generated.resources.format_heading
 import spectacled.shared.generated.resources.format_italic
+import spectacled.shared.generated.resources.format_list
 import spectacled.shared.generated.resources.format_underline
 import spectacled.shared.generated.resources.redo
 import spectacled.shared.generated.resources.undo
 
 /**
- * Slim formatting bar (bold / italic / underline) meant to sit just above the software keyboard.
+ * Slim formatting bar (bold / italic / underline / heading / list) meant to sit just above the software keyboard.
  * The buttons are made non-focusable so tapping them does not steal focus from the editor and hide
  * the keyboard.
  */
 @Composable
 fun FormattingBar(
     onFormat: (MarkdownFormat) -> Unit,
+    onLineFormat: (MarkdownLineFormat) -> Unit,
     onReleaseFocus: () -> Unit,
     onUndo: () -> Unit,
     allowUndo: Boolean,
@@ -102,6 +108,18 @@ fun FormattingBar(
             ) {
                 Icon(Icons.Default.FormatUnderlined, contentDescription = stringResource(Res.string.format_underline))
             }
+            IconButton(
+                onClick = { onLineFormat(MarkdownLineFormat.HEADING) },
+                modifier = Modifier.focusProperties { canFocus = false }
+            ) {
+                Icon(Icons.Default.Title, contentDescription = stringResource(Res.string.format_heading))
+            }
+            IconButton(
+                onClick = { onLineFormat(MarkdownLineFormat.LIST) },
+                modifier = Modifier.focusProperties { canFocus = false }
+            ) {
+                Icon(Icons.AutoMirrored.Filled.FormatListBulleted, contentDescription = stringResource(Res.string.format_list))
+            }
 
             Spacer(modifier = Modifier.weight(1f))
 
@@ -123,6 +141,7 @@ private fun FormattingBar_Preview() {
         Scaffold {
             FormattingBar(
                 onFormat = {},
+                onLineFormat = {},
                 onReleaseFocus = {},
                 onUndo = {},
                 allowUndo = true,
@@ -141,6 +160,7 @@ private fun FormattingBar_BlockUndo_Preview() {
         Scaffold {
             FormattingBar(
                 onFormat = {},
+                onLineFormat = {},
                 onReleaseFocus = {},
                 onUndo = {},
                 allowUndo = false,

@@ -83,6 +83,8 @@ import at.techbee.spectacled.screens.core.domain.IcalEntry
 import at.techbee.spectacled.screens.core.domain.Status
 import at.techbee.spectacled.screens.core.presentation.MarkdownVisualTransformation
 import at.techbee.spectacled.screens.core.presentation.applyMarkdownFormat
+import at.techbee.spectacled.screens.core.presentation.applyMarkdownLineFormat
+import at.techbee.spectacled.screens.core.presentation.continueMarkdownList
 import at.techbee.spectacled.screens.core.presentation.components.WavyHorizontalDivider
 import at.techbee.spectacled.screens.details.presentation.components.AlarmCard
 import at.techbee.spectacled.screens.details.presentation.components.AlarmPermissionHint
@@ -351,8 +353,9 @@ fun DetailsScreen(
             BasicTextField(
                 value = descriptionValue,
                 onValueChange = {
-                    descriptionValue = it
-                    onAction(DetailsAction.OnUpdateDescription(it.text))
+                    val newValue = it.continueMarkdownList(previous = descriptionValue)
+                    descriptionValue = newValue
+                    onAction(DetailsAction.OnUpdateDescription(newValue.text))
                 },
                 textStyle = MaterialTheme.typography.bodyMedium.copy(color = LocalContentColor.current, textDirection = TextDirection.Content),
                 enabled = state.allowEditing(),
@@ -576,22 +579,25 @@ fun DetailsScreen(
             exit = slideOutVertically { it },
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
-            FormattingBar(
-                onFormat = { format ->
-                    when (lastFocusedField) {
-                        EditorField.SUMMARY -> {
-                            summaryValue = summaryValue.applyMarkdownFormat(format)
-                            onAction(DetailsAction.OnUpdateSummary(summaryValue.text))
-                            summaryFocusRequester.requestFocus()
-                        }
-                        EditorField.DESCRIPTION -> {
-                            descriptionValue = descriptionValue.applyMarkdownFormat(format)
-                            onAction(DetailsAction.OnUpdateDescription(descriptionValue.text))
-                            descriptionFocusRequester.requestFocus()
-                        }
-                        null -> {}
+            fun formatFocusedEditor(transform: (TextFieldValue) -> TextFieldValue) {
+                when (lastFocusedField) {
+                    EditorField.SUMMARY -> {
+                        summaryValue = transform(summaryValue)
+                        onAction(DetailsAction.OnUpdateSummary(summaryValue.text))
+                        summaryFocusRequester.requestFocus()
                     }
-                },
+                    EditorField.DESCRIPTION -> {
+                        descriptionValue = transform(descriptionValue)
+                        onAction(DetailsAction.OnUpdateDescription(descriptionValue.text))
+                        descriptionFocusRequester.requestFocus()
+                    }
+                    null -> {}
+                }
+            }
+
+            FormattingBar(
+                onFormat = { format -> formatFocusedEditor { it.applyMarkdownFormat(format) } },
+                onLineFormat = { format -> formatFocusedEditor { it.applyMarkdownLineFormat(format) } },
                 onReleaseFocus = {
                     focusManager.clearFocus()
                     keyboardController?.hide()
