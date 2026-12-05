@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.NoAccounts
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,7 +34,7 @@ fun RemovePrincipalDialog(
             TextButton(
                 onClick = { onConfirm(principal) }
             ) {
-                Text(stringResource(Res.string.remove))
+                Text(text = stringResource(Res.string.remove), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
