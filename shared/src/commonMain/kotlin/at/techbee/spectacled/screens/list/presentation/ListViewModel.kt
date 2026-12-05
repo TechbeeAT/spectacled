@@ -20,6 +20,7 @@ import at.techbee.spectacled.screens.core.data.ai.toIcalEntries
 import at.techbee.spectacled.screens.core.data.claude.KtorRemoteClaudeDataSource
 import at.techbee.spectacled.screens.core.data.ics.IcsDateTime
 import at.techbee.spectacled.screens.core.domain.IcalEntry
+import at.techbee.spectacled.screens.core.domain.SyncState
 import at.techbee.spectacled.screens.core.domain.repository.CalendarRepository
 import at.techbee.spectacled.screens.core.domain.repository.IcalEntryRepository
 import at.techbee.spectacled.screens.core.ioDispatcher
@@ -31,10 +32,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import spectacled.shared.generated.resources.Res
 import spectacled.shared.generated.resources.recurring_entry_read_only_snackbar
 import spectacled.shared.generated.resources.trashbin_emptied
+import spectacled.shared.generated.resources.trashbin_emptied_x_pending_sync
 
 class ListViewModel(
     private val calendarRepository: CalendarRepository,
@@ -639,9 +642,16 @@ class ListViewModel(
         val calendarId = loadedCalendarId ?: return
         viewModelScope.launch {
             icalEntryRepository.deleteTrashedByCalendar(calendarId)
+            // Entries deleted on this device are only removed for good once the deletion reached
+            // the server, so they stay in the trashbin until the next sync.
+            val pendingSync = state.value.icalEntries.count { it.syncState == SyncState.LOCAL_DELETED }
+            val message = if (pendingSync > 0)
+                getPluralString(Res.plurals.trashbin_emptied_x_pending_sync, pendingSync, pendingSync)
+            else
+                getString(Res.string.trashbin_emptied)
             _state.update {
-                    it.copy(
-                    snackbarText = getString(Res.string.trashbin_emptied),
+                it.copy(
+                    snackbarText = message,
                     showEmptyTrashbinDialog = false
                 )
             }

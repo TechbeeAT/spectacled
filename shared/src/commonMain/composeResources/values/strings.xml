@@ -111,6 +111,10 @@
     <string name="empty_trashbin_message">Are you sure you want to empty the trashbin?</string>
     <string name="empty_trashbin">Empty</string>
     <string name="trashbin_emptied">Trashbin emptied</string>
+    <plurals name="trashbin_emptied_x_pending_sync">
+        <item quantity="one">Trashbin emptied. %1$d entry will be removed after the next sync.</item>
+        <item quantity="other">Trashbin emptied. %1$d entries will be removed after the next sync.</item>
+    </plurals>
 
     <string name="search">Search…</string>
     <string name="clear_search">Clear search</string>
