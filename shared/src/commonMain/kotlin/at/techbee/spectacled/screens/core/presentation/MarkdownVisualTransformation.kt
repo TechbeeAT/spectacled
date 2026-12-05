@@ -11,6 +11,7 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.em
 
 class MarkdownVisualTransformation(
     val localContentColor: Color,
@@ -18,6 +19,11 @@ class MarkdownVisualTransformation(
 ) : VisualTransformation {
 
     val tagAlpha = 0.33f
+
+    private val headingRegex = Regex("""^(#{1,6})\s""")
+    private val listItemRegex = Regex("""^(\s*)-\s""")
+    /** Font size of heading levels 1 to 6, relative to the text around them. */
+    private val headingFontSizes = listOf(1.5.em, 1.3.em, 1.15.em, 1.05.em, 1.em, 1.em)
 
     override fun filter(text: AnnotatedString): TransformedText {
         return TransformedText(formatAnnotatedString(text), OffsetMapping.Identity)
@@ -80,6 +86,35 @@ class MarkdownVisualTransformation(
 
         val result = builder.toAnnotatedString()
         val finalBuilder = AnnotatedString.Builder(result)
+
+        // Line-level formatting. The inline pass above keeps every character (delimiters are only
+        // faded), so offsets in the input are offsets in the result and OffsetMapping stays Identity.
+        var lineStart = 0
+        input.split('\n').forEach { line ->
+            val lineEnd = lineStart + line.length
+
+            // Headings: "# Title" to "###### Title"
+            headingRegex.find(line)?.let { match ->
+                val level = match.groupValues[1].length
+                finalBuilder.addStyle(
+                    SpanStyle(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = headingFontSizes.getOrElse(level - 1) { 1.em }
+                    ),
+                    lineStart,
+                    lineEnd
+                )
+                finalBuilder.addStyle(SpanStyle(localContentColor.copy(alpha = tagAlpha)), lineStart, lineStart + level)
+            }
+
+            // List items: "- item", also indented
+            listItemRegex.find(line)?.let { match ->
+                val markerPosition = lineStart + match.groupValues[1].length
+                finalBuilder.addStyle(SpanStyle(color = linkColor, fontWeight = FontWeight.Bold), markerPosition, markerPosition + 1)
+            }
+
+            lineStart = lineEnd + 1
+        }
 
         // URL detection
         val urlRegex = Regex("""https?://[^\s\n]+""")

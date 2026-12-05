@@ -309,6 +309,8 @@
     <string name="format_bold">Bold</string>
     <string name="format_italic">Italic</string>
     <string name="format_underline">Underline</string>
+    <string name="format_heading">Heading</string>
+    <string name="format_list">List</string>
     <string name="undo">Undo</string>
     <string name="redo">Redo</string>
 
