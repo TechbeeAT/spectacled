@@ -80,7 +80,7 @@ fun EmptyTrashbinDialog(
 
 @Preview
 @Composable
-private fun DeleteSelectedItemsDialog_Preview() {
+private fun EmptyTrashbinDialog_Preview() {
     AppTheme(spectacledVariant = SpectacledVariant.JOURNALS) {
         Scaffold {
             EmptyTrashbinDialog(
