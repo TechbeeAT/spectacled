@@ -1,5 +1,6 @@
 [versions]
 android-compileSdk = "37"
+android-compileSdkMinor = "1"   # Compose 1.13 (AndroidX Compose 1.13) requires compileSdk 37.1
 android-minSdk = "26"
 android-targetSdk = "37"
 appPackageBaseName = "at.techbee.spectacled"
@@ -36,7 +37,7 @@ jsJodaTimezone = "2.18.2"
 kotlinxSerialization = "1.13.0"
 ksafe = "3.3.0"
 logback = "1.6.8"
-material3 = "1.12.0-alpha03"   # must match composeMultiplatform, see https://github.com/JetBrains/compose-multiplatform/blob/master/CHANGELOG.md
+material3 = "1.13.0"   # must match composeMultiplatform, see https://github.com/JetBrains/compose-multiplatform/blob/master/CHANGELOG.md
 materialKolor = "5.0.1"
 multiplatformMarkdownRendererM3 = "0.46.0"
 navigationEvent = "1.1.0"
