@@ -2,7 +2,6 @@ package at.techbee.spectacled.screens.core
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalGridApi
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
@@ -16,7 +15,6 @@ import at.techbee.spectacled.SpectacledVariant
 import at.techbee.spectacled.theme.AppTheme
 
 
-@OptIn(ExperimentalGridApi::class)
 @Composable
 fun SpectacledDropdownMenu(
     expanded: Boolean,
