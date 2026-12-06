@@ -76,7 +76,7 @@ writing: choosing a provider, connecting your account, creating a folder, and
 writing your first entry, plus a troubleshooting table for when a server doesn't
 behave.
 
-**[🎬 Watch the walkthrough](https://youtu.be/lu-Grqnp4no)** — the same thing as
+**[🎬 Watch the walkthrough](https://youtu.be/q8FdECUVJBs)** — the same thing as
 a four-minute video.
 
 One thing worth knowing before you pick a server: notes and journals are stored

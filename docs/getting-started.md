@@ -10,7 +10,7 @@ It takes about five minutes, most of which is creating an account with a
 provider.
 
 > **Prefer to watch?** The same walkthrough is available as a video:
-> <https://youtu.be/lu-Grqnp4no>
+> <https://youtu.be/q8FdECUVJBs>
 
 ---
 
