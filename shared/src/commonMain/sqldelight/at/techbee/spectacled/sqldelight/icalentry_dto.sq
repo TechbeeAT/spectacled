@@ -178,7 +178,7 @@ deleteTrashedByCalendar:
 DELETE FROM IcalEntryDto WHERE calendarId = :calendarId AND syncState = 'REMOTE_DELETED_LOCAL_TRASHBIN';
 
 markAsDeleted:
-UPDATE IcalEntryDto SET syncState = 'LOCAL_DELETED' WHERE id IN ?;
+UPDATE IcalEntryDto SET syncState = 'LOCAL_DELETED', lastModified = :lastModified WHERE id IN :ids;
 
 updateColor:
 UPDATE IcalEntryDto SET color = :newColor, lastModified = :lastModified, syncState = :syncState WHERE id = :id;
