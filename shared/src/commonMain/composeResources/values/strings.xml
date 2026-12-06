@@ -111,6 +111,10 @@
     <string name="empty_trashbin_message">Are you sure you want to empty the trashbin?</string>
     <string name="empty_trashbin">Empty</string>
     <string name="trashbin_emptied">Trashbin emptied</string>
+    <plurals name="trashbin_emptied_x_not_yet_synced">
+        <item quantity="one">%1$d entry was not removed because its deletion has not been synced yet. You can remove it once it is synced.</item>
+        <item quantity="other">%1$d entries were not removed because their deletion has not been synced yet. You can remove them once they are synced.</item>
+    </plurals>
 
     <string name="search">Search…</string>
     <string name="clear_search">Clear search</string>

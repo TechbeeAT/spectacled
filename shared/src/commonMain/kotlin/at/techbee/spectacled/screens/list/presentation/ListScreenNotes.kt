@@ -187,7 +187,8 @@ fun ListScreenNotes(
             listSections(
                 sections = state.sections.filter { it.kind != ListSection.Kind.TRASHBIN },
                 collapsedGroups = state.listCollapsedGroups,
-                onToggleGroup = { onAction(ListAction.OnToggleListGroupExpanded(it)) }
+                onToggleGroup = { onAction(ListAction.OnToggleListGroupExpanded(it)) },
+                onRequestEmptyTrashbin = { onAction(ListAction.OnShowEmptyTrashbinDialog(true)) }
             ) { icalEntry, section, index ->
                 getNoteListItem(
                     icalEntry = icalEntry,
@@ -203,7 +204,8 @@ fun ListScreenNotes(
         listSections(
             sections = state.sections.filter { it.kind == ListSection.Kind.TRASHBIN },
             collapsedGroups = state.listCollapsedGroups,
-            onToggleGroup = { onAction(ListAction.OnToggleListGroupExpanded(it)) }
+            onToggleGroup = { onAction(ListAction.OnToggleListGroupExpanded(it)) },
+            onRequestEmptyTrashbin = { onAction(ListAction.OnShowEmptyTrashbinDialog(true)) }
         ) { icalEntry, section, index ->
             getNoteListItem(
                 icalEntry = icalEntry,
