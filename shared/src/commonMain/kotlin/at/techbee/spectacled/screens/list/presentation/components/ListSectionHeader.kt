@@ -18,6 +18,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -45,50 +46,50 @@ fun ListSectionHeader(
     modifier: Modifier = Modifier,
     headerIcon: DrawableResource? = null,
     isTrashbin: Boolean = false,
+    isDimmed: Boolean = false,
     onRequestEmptyTrashbin: () -> Unit = {}
 ) {
-    // The Empty button sits next to (not inside) the collapse toggle, so the two click targets don't
-    // overlap, and it is not dimmed with the rest of the trashbin header ([modifier] carries the alpha).
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp, start = 8.dp, end = 8.dp)
+
+    val dimmedModifier = if(isDimmed) Modifier.alpha(0.33f) else Modifier
+
+    TextButton(
+        onClick = {
+            onToggleListGroupExpanded(appPreferencesTag)
+        },
+        colors = ButtonDefaults.textButtonColors().copy(contentColor = LocalContentColor.current),
+        modifier = modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp, start = 8.dp, end = 8.dp)
     ) {
-        TextButton(
-            onClick = {
-                onToggleListGroupExpanded(appPreferencesTag)
-            },
-            colors = ButtonDefaults.textButtonColors().copy(contentColor = LocalContentColor.current),
-            modifier = modifier.weight(1f)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
 
-                headerIcon?.let { Icon(painterResource(it), null, tint = MaterialTheme.colorScheme.primary) }
-                Text(
-                    text = headerText,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.weight(1f))
-                Crossfade(isCollapsed) {
-                    if (it)
-                        Icon(Icons.Outlined.ExpandLess, stringResource(Res.string.expand))
-                    else
-                        Icon(Icons.Outlined.ExpandMore, stringResource(Res.string.collapse))
+            headerIcon?.let { Icon(
+                painter = painterResource(it),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = dimmedModifier
+            ) }
+            Text(
+                text = headerText,
+                style = MaterialTheme.typography.headlineSmall,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = dimmedModifier
+            )
+            if(isTrashbin)
+                TextButton(
+                    onClick = { onRequestEmptyTrashbin() }
+                ) {
+                    Text(stringResource(Res.string.empty_trashbin))
                 }
-            }
-        }
-
-        if (isTrashbin) {
-            TextButton(
-                onClick = { onRequestEmptyTrashbin() },
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-            ) {
-                Text(stringResource(Res.string.empty_trashbin))
+            Spacer(modifier = Modifier.weight(1f))
+            Crossfade(isCollapsed) {
+                if (it)
+                    Icon(Icons.Outlined.ExpandLess, stringResource(Res.string.expand), modifier = dimmedModifier)
+                else
+                    Icon(Icons.Outlined.ExpandMore, stringResource(Res.string.collapse), modifier = dimmedModifier)
             }
         }
     }
@@ -150,6 +151,7 @@ fun ListSectionHeaderTodayCollapsed_trashbin_Preview() {
         headerIcon = Res.drawable.ic_trashbin,
         isCollapsed = true,
         onToggleListGroupExpanded = {},
+        isDimmed = true,
         isTrashbin = true
     )
 }
