@@ -9,6 +9,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import at.techbee.spectacled.SpectacledVariant
 import at.techbee.spectacled.theme.AppTheme
@@ -28,7 +29,10 @@ fun InsecureConnectionWarningDialog(
 
     AlertDialog(
         icon = { Icon(Icons.Outlined.NoEncryption, null) },
-        title = { Text(stringResource(Res.string.insecure_connection_title, server))},
+        title = { Text(
+            text = stringResource(Res.string.insecure_connection_title, server),
+            textAlign = TextAlign.Center
+        )},
         text = { Text(stringResource(Res.string.insecure_connection_message)) },
         onDismissRequest = { onDismiss() },
         confirmButton = {

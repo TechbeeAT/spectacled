@@ -67,6 +67,8 @@ interface IcalEntryRepository {
     suspend fun updateColor(id: Long, color: Color?, lastModified: IcsDateTime?, syncState: SyncState)
     suspend fun updateCategory(id: Long, categories: List<String>, lastModified: IcsDateTime?, syncState: SyncState)
     suspend fun deleteTrashed(cutoffDateTime: IcsDateTime)
+    /** Permanently removes the server-deleted trashbin entries of [calendarId], regardless of their age. */
+    suspend fun deleteTrashedByCalendar(calendarId: Long)
     suspend fun updateSyncMetadata(etag: String?, href: Url?, syncState: SyncState?, id: Long)
 
     // Attachments

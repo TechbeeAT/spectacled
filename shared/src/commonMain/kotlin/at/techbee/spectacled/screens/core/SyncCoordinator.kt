@@ -541,7 +541,7 @@ class SyncCoordinator(
                     is GetResourceResult.Failed -> Unit   // Retry
 
                     // Resource wasn't found, deleted on server, we delete as user decided to keep server version
-                    GetResourceResult.NotFound -> icalEntryRepository.insertOrUpdateIcalEntry(dirtyIcalEntry.copy(syncState = SyncState.REMOTE_DELETED_LOCAL_TRASHBIN))
+                    GetResourceResult.NotFound -> icalEntryRepository.insertOrUpdateIcalEntry(dirtyIcalEntry.copy(syncState = SyncState.REMOTE_DELETED_LOCAL_TRASHBIN, lastModified = IcsDateTime.nowUtc()))
 
                     // The new entry was fetched, we overwrite the local changes, server wins
                     is GetResourceResult.Success -> {
@@ -562,7 +562,7 @@ class SyncCoordinator(
 
                     // The entry was already deleted or successfully deleted on the server. We delete it locally.
                     DeleteResourceResult.AlreadyDeleted, DeleteResourceResult.Success ->
-                        icalEntryRepository.insertOrUpdateIcalEntry(dirtyIcalEntry.copy(syncState = SyncState.REMOTE_DELETED_LOCAL_TRASHBIN))
+                        icalEntryRepository.insertOrUpdateIcalEntry(dirtyIcalEntry.copy(syncState = SyncState.REMOTE_DELETED_LOCAL_TRASHBIN, lastModified = IcsDateTime.nowUtc()))
 
                     // There was a conflict, the resourcew as changed on the server, we discard the local delete and update the entry instead
                     // TODO: Review in future
@@ -574,7 +574,7 @@ class SyncCoordinator(
                             is GetResourceResult.Failed -> Unit   // Retry
 
                             // Resource wasn't found, we delete the local copy, this should have been Success though
-                            GetResourceResult.NotFound -> icalEntryRepository.insertOrUpdateIcalEntry(dirtyIcalEntry.copy(syncState = SyncState.REMOTE_DELETED_LOCAL_TRASHBIN))
+                            GetResourceResult.NotFound -> icalEntryRepository.insertOrUpdateIcalEntry(dirtyIcalEntry.copy(syncState = SyncState.REMOTE_DELETED_LOCAL_TRASHBIN, lastModified = IcsDateTime.nowUtc()))
 
                             // The new entry was fetched
                             is GetResourceResult.Success -> {
