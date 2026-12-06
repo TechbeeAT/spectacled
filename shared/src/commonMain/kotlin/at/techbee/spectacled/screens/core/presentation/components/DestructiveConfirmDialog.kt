@@ -75,7 +75,7 @@ fun DestructiveConfirmDialog(
                 Text(stringResource(Res.string.cancel))
             }
         },
-        icon = { Icon(icon, null) },
+        icon = { Icon(icon, null, tint = MaterialTheme.colorScheme.error) },
         title = {
             Text(
                 text = title,
