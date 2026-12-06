@@ -41,6 +41,7 @@ import spectacled.shared.generated.resources.Res
 import spectacled.shared.generated.resources.delete
 import spectacled.shared.generated.resources.done
 import spectacled.shared.generated.resources.location
+import spectacled.shared.generated.resources.remove
 import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,7 +88,7 @@ fun EditLocationBottomSheet(
                     onDismiss()
                 }
             ) {
-                Text(stringResource(Res.string.delete))
+                Text(text = stringResource(Res.string.remove), color = MaterialTheme.colorScheme.error)
             }
         }
     ) {

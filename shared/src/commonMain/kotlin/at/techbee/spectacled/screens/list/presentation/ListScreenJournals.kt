@@ -164,7 +164,8 @@ fun ListScreenJournals(
         listSections(
             sections = state.sections,
             collapsedGroups = state.listCollapsedGroups,
-            onToggleGroup = { onAction(ListAction.OnToggleListGroupExpanded(it)) }
+            onToggleGroup = { onAction(ListAction.OnToggleListGroupExpanded(it)) },
+            onRequestEmptyTrashbin = { onAction(ListAction.OnShowEmptyTrashbinDialog(true)) }
         ) { icalEntry, section, index ->
 
             if (section.kind == ListSection.Kind.GROUPED) {

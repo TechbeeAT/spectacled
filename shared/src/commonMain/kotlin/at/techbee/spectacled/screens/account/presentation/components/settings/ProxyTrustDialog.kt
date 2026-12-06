@@ -67,7 +67,12 @@ fun ProxyTrustDialog(
 
     AlertDialog(
         icon = { Icon(Icons.Outlined.Key, null) },
-        title = { Text(stringResource(Res.string.proxy_trust_title)) },
+        title = {
+            Text(
+                text = stringResource(Res.string.proxy_trust_title),
+                textAlign = TextAlign.Center
+            )
+        },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),

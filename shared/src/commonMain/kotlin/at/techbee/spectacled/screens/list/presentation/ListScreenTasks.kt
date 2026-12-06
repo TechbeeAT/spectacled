@@ -152,7 +152,8 @@ fun ListScreenTasks(
             listSections(
                 sections = state.sections.filter { it.kind != ListSection.Kind.TRASHBIN },
                 collapsedGroups = state.listCollapsedGroups,
-                onToggleGroup = { onAction(ListAction.OnToggleListGroupExpanded(it)) }
+                onToggleGroup = { onAction(ListAction.OnToggleListGroupExpanded(it)) },
+                onRequestEmptyTrashbin = { onAction(ListAction.OnShowEmptyTrashbinDialog(true)) }
             ) { icalEntry, section, _ ->
                 getTaskListItem(
                     icalEntry = icalEntry,
@@ -166,7 +167,8 @@ fun ListScreenTasks(
         listSections(
             sections = state.sections.filter { it.kind == ListSection.Kind.TRASHBIN },
             collapsedGroups = state.listCollapsedGroups,
-            onToggleGroup = { onAction(ListAction.OnToggleListGroupExpanded(it)) }
+            onToggleGroup = { onAction(ListAction.OnToggleListGroupExpanded(it)) },
+            onRequestEmptyTrashbin = { onAction(ListAction.OnShowEmptyTrashbinDialog(true)) }
         ) { icalEntry, section, _ ->
             getTaskListItem(
                 icalEntry = icalEntry,

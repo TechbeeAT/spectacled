@@ -81,6 +81,7 @@ data class ListState(
     val showDeleteSelectedItemsDialog: Boolean = false,
     val showSwipeToDeleteDialog: Long? = null,
     val showMoveOrCopySelectedItemsDialog: MoveOrCopyMode? = null,
+    val showEmptyTrashbinDialog: Boolean = false,
     val showUpdateColorOfSelectedBottomSheet: Boolean = false,
     val showUpdateCategoryOfSelectedBottomSheet: Boolean = false,
     val showDateSelectorBottomSheet: Boolean = false,

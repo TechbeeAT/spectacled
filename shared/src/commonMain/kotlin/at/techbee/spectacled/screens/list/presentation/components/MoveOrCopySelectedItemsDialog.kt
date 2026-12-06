@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import at.techbee.spectacled.SpectacledVariant
@@ -110,7 +111,9 @@ fun MoveOrCopySelectedItemsDialog(
             )
         },
         title = {
-            Text(stringResource(if (mode == MoveOrCopyMode.COPY) Res.string.copy_selected else Res.string.move_selected))
+            Text(
+                text = stringResource(if (mode == MoveOrCopyMode.COPY) Res.string.copy_selected else Res.string.move_selected),
+                textAlign = TextAlign.Center)
         },
         text = {
             Column(

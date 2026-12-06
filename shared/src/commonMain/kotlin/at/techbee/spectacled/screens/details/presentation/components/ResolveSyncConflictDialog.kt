@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SyncProblem
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -17,7 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import at.techbee.spectacled.SpectacledVariant
 import at.techbee.spectacled.screens.core.domain.SyncState
+import at.techbee.spectacled.theme.AppTheme
 import org.jetbrains.compose.resources.stringResource
 import spectacled.shared.generated.resources.Res
 import spectacled.shared.generated.resources.sync_conflict_delete_local_entry
@@ -42,7 +45,10 @@ fun ResolveSyncConflictDialog(
         dismissButton = { },
         icon = { Icon(Icons.Outlined.SyncProblem, null) },
         title = {
-            Text(stringResource(Res.string.sync_conflict_detected))
+            Text(
+                text = stringResource(Res.string.sync_conflict_detected),
+                textAlign = TextAlign.Center
+            )
         },
         text = {
             Column(
@@ -65,7 +71,6 @@ fun ResolveSyncConflictDialog(
 
                 Text(
                     text = text,
-                    textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -99,36 +104,47 @@ fun ResolveSyncConflictDialog(
 @Preview
 @Composable
 private fun ResolveSyncConflictDialog_Preview_CONFLICT_LOCAL_MODIFIED_SERVER_MODIFIED() {
-    ResolveSyncConflictDialog(
-        syncState = SyncState.CONFLICT_LOCAL_MODIFIED_SERVER_MODIFIED,
-        onKeepLocalChanges = {},
-        onLoadServerChanges = {},
-        onDeleteEntry = {},
-        //onDismiss = {}
-    )
+    AppTheme(spectacledVariant = SpectacledVariant.JOURNALS) {
+        Scaffold { 
+            ResolveSyncConflictDialog(
+                syncState = SyncState.CONFLICT_LOCAL_MODIFIED_SERVER_MODIFIED,
+                onKeepLocalChanges = {},
+                onLoadServerChanges = {},
+                onDeleteEntry = {}
+            )
+        }
+    }
 }
 
 @Preview
 @Composable
 private fun ResolveSyncConflictDialog_Preview_CONFLICT_LOCAL_DELETED_SERVER_MODIFIED() {
-    ResolveSyncConflictDialog(
-        syncState = SyncState.CONFLICT_LOCAL_DELETED_SERVER_MODIFIED,
-        onKeepLocalChanges = {},
-        onLoadServerChanges = {},
-        onDeleteEntry = {},
-        //onDismiss = {}
-    )
+    AppTheme(spectacledVariant = SpectacledVariant.NOTES) {
+        Scaffold {
+            ResolveSyncConflictDialog(
+                syncState = SyncState.CONFLICT_LOCAL_DELETED_SERVER_MODIFIED,
+                onKeepLocalChanges = {},
+                onLoadServerChanges = {},
+                onDeleteEntry = {}
+            )
+        }
+    }
+
 }
 
 @Preview
 @Composable
 private fun ResolveSyncConflictDialog_Preview_CONFLICT_LOCAL_MODIFIED_SERVER_DELETED() {
-    ResolveSyncConflictDialog(
-        syncState = SyncState.CONFLICT_LOCAL_MODIFIED_SERVER_DELETED,
-        onKeepLocalChanges = {},
-        onLoadServerChanges = {},
-        onDeleteEntry = {},
-        //onDismiss = {}
-    )
+    AppTheme(spectacledVariant = SpectacledVariant.TASKS) {
+        Scaffold {
+            ResolveSyncConflictDialog(
+                syncState = SyncState.CONFLICT_LOCAL_MODIFIED_SERVER_DELETED,
+                onKeepLocalChanges = {},
+                onLoadServerChanges = {},
+                onDeleteEntry = {}
+            )
+        }
+    }
+
 }
 
