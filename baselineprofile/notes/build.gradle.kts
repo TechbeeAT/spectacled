@@ -5,7 +5,11 @@ plugins {
 
 android {
     namespace = "at.techbee.spectacled.baselineprofile.notes"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.android.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+        }
+    }
 
     defaultConfig {
         minSdk = 28 // Baseline Profile generation needs API 28+
