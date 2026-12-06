@@ -37,7 +37,7 @@ import org.jetbrains.compose.resources.getString
 import spectacled.shared.generated.resources.Res
 import spectacled.shared.generated.resources.recurring_entry_read_only_snackbar
 import spectacled.shared.generated.resources.trashbin_emptied
-import spectacled.shared.generated.resources.trashbin_emptied_x_pending_sync
+import spectacled.shared.generated.resources.trashbin_emptied_x_not_yet_synced
 
 class ListViewModel(
     private val calendarRepository: CalendarRepository,
@@ -642,11 +642,12 @@ class ListViewModel(
         val calendarId = loadedCalendarId ?: return
         viewModelScope.launch {
             icalEntryRepository.deleteTrashedByCalendar(calendarId)
-            // Entries deleted on this device are only removed for good once the deletion reached
-            // the server, so they stay in the trashbin until the next sync.
-            val pendingSync = state.value.icalEntries.count { it.syncState == SyncState.LOCAL_DELETED }
-            val message = if (pendingSync > 0)
-                getPluralString(Res.plurals.trashbin_emptied_x_pending_sync, pendingSync, pendingSync)
+            // Entries deleted on this device can only be removed for good once the deletion reached
+            // the server. Until then they stay in the trashbin: after the sync they can be emptied
+            // manually, otherwise the regular cleanup during sync purges them later.
+            val notYetSynced = state.value.icalEntries.count { it.syncState == SyncState.LOCAL_DELETED }
+            val message = if (notYetSynced > 0)
+                getPluralString(Res.plurals.trashbin_emptied_x_not_yet_synced, notYetSynced, notYetSynced)
             else
                 getString(Res.string.trashbin_emptied)
             _state.update {
