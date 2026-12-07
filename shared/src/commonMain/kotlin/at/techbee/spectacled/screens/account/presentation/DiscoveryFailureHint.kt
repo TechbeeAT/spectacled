@@ -14,7 +14,7 @@ import spectacled.shared.generated.resources.account_error_server_unreachable
  * server that rejects the method (400, 405, 501), means the address is an ordinary web page rather
  * than a CalDAV endpoint - by far the most common cause is a mistyped or incomplete URL.
  */
-internal fun discoveryFailureHint(status: HttpStatusCode): StringResource? = when (status) {
+internal fun HttpStatusCode.toDiscoveryHint(): StringResource? = when (this) {
     HttpStatusCode.OK,
     HttpStatusCode.BadRequest,
     HttpStatusCode.NotFound,

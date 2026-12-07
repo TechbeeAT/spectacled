@@ -19,14 +19,14 @@ class DiscoveryFailureHintTest {
             HttpStatusCode.MethodNotAllowed,
             HttpStatusCode.NotImplemented,
         ).forEach { status ->
-            assertEquals(Res.string.account_error_not_caldav, discoveryFailureHint(status), "for $status")
+            assertEquals(Res.string.account_error_not_caldav, status.toDiscoveryHint(), "for $status")
         }
     }
 
     @Test
     fun gatewayErrorsGetTheUnreachableHint() {
-        assertEquals(Res.string.account_error_server_unreachable, discoveryFailureHint(HttpStatusCode.BadGateway))
-        assertEquals(Res.string.account_error_server_unreachable, discoveryFailureHint(HttpStatusCode.GatewayTimeout))
+        assertEquals(Res.string.account_error_server_unreachable, HttpStatusCode.BadGateway.toDiscoveryHint())
+        assertEquals(Res.string.account_error_server_unreachable, HttpStatusCode.GatewayTimeout.toDiscoveryHint())
     }
 
     @Test
@@ -38,7 +38,7 @@ class DiscoveryFailureHintTest {
             HttpStatusCode.InternalServerError,
             HttpStatusCode.MultiStatus,
         ).forEach { status ->
-            assertNull(discoveryFailureHint(status), "for $status")
+            assertNull(status.toDiscoveryHint(), "for $status")
         }
     }
 

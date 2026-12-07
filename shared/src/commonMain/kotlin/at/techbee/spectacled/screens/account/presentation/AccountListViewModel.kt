@@ -439,7 +439,7 @@ class AccountListViewModel(
      * URLs the server itself returned, so a hint about the typed address would not fit there.
      */
     private suspend fun discoveryError(status: HttpStatusCode, message: String, details: String?): ProcessingState.Error =
-        discoveryFailureHint(status)
+        status.toDiscoveryHint()
             ?.let { ProcessingState.Error(message = getString(it), detail = status.toDetail()) }
             ?: ProcessingState.Error(message = message, detail = details)
 
