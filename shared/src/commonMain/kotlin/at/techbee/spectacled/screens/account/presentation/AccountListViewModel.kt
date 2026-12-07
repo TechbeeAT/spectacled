@@ -23,6 +23,7 @@ import at.techbee.spectacled.screens.core.domain.Principal
 import at.techbee.spectacled.screens.core.domain.repository.CalendarRepository
 import at.techbee.spectacled.screens.core.ioDispatcher
 import io.github.aakira.napier.Napier
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -37,6 +38,8 @@ import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import spectacled.shared.generated.resources.Res
 import spectacled.shared.generated.resources.account_added_updated
+import spectacled.shared.generated.resources.account_error_not_caldav
+import spectacled.shared.generated.resources.account_error_server_unreachable
 import spectacled.shared.generated.resources.account_successfully_removed
 import spectacled.shared.generated.resources.credentials_not_found
 import spectacled.shared.generated.resources.credentials_not_found_readd_account
@@ -268,7 +271,7 @@ class AccountListViewModel(
                 val discoverPrincipalsResult = webDavCalendarDataSource.discoverPrincipals(credentials.server, credentials)
                 when(discoverPrincipalsResult) {
                     is DiscoverPrincipalsResult.Failed -> {
-                        _state.update { it.copy(processingState = ProcessingState.Error(message = discoverPrincipalsResult.message, detail = discoverPrincipalsResult.details)) }
+                        _state.update { it.copy(processingState = discoveryError(discoverPrincipalsResult.status, discoverPrincipalsResult.message, discoverPrincipalsResult.details)) }
                         return@launch
                     }
                     DiscoverPrincipalsResult.NotAuthorized -> {
@@ -276,12 +279,16 @@ class AccountListViewModel(
                         return@launch
                     }
                     DiscoverPrincipalsResult.NotFound -> {
-                        _state.update { it.copy(processingState = ProcessingState.Error(message = getString(Res.string.server_not_found))) }
+                        // The server answered, so it exists - there's just no CalDAV at this address.
+                        _state.update { it.copy(processingState = ProcessingState.Error(
+                            message = getString(Res.string.account_error_not_caldav),
+                            detail = HttpStatusCode.NotFound.toDetail()
+                        )) }
                         return@launch
                     }
                     is DiscoverPrincipalsResult.Success -> {
                         if(discoverPrincipalsResult.principals.isEmpty()) {
-                            _state.update { it.copy(processingState = ProcessingState.Error(message = getString(Res.string.server_not_found), detail = "No principal found")) }
+                            _state.update { it.copy(processingState = ProcessingState.Error(message = getString(Res.string.account_error_not_caldav), detail = "No principal found")) }
                             return@launch
                         }
                         discoverPrincipalsResult.principals.forEach { principal ->
@@ -411,13 +418,30 @@ class AccountListViewModel(
                         ?.let { platformSyncTrigger.requestImmediate(it) }
                 }
             } catch (e: Exception) {
+                // No answer at all (unknown host, refused, timeout): most often a typo in the address.
+                val message = if (e.isNetworkError()) getString(Res.string.account_error_server_unreachable)
+                    else e.message ?: getString(Res.string.unknown_error)
                 _state.update { it.copy(
-                    processingState = ProcessingState.Error(message = e.message ?: getString(Res.string.unknown_error), requestFailed = true),
-                    snackbarText = e.message
+                    processingState = ProcessingState.Error(
+                        message = message,
+                        detail = e.message.takeIf { e.isNetworkError() },
+                        requestFailed = true
+                    ),
+                    snackbarText = message
                 ) }
             }
         }
     }
+
+    /**
+     * A failure of the first discovery request - the one to the address the user typed - as shown to
+     * the user: a plain hint where the status has one, else the technical message. Later steps use
+     * URLs the server itself returned, so a hint about the typed address would not fit there.
+     */
+    private suspend fun discoveryError(status: HttpStatusCode, message: String, details: String?): ProcessingState.Error =
+        discoveryFailureHint(status)
+            ?.let { ProcessingState.Error(message = getString(it), detail = status.toDetail()) }
+            ?: ProcessingState.Error(message = message, detail = details)
 
     private fun createOrUpdateCalendar(principal: Principal, homeCollection: HomeCollection, calendar: Calendar) {
 
