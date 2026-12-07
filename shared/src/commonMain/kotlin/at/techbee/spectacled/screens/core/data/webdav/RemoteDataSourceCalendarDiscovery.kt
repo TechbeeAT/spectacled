@@ -332,7 +332,7 @@ suspend fun discoverCalendarsMultiplatform(
             return when(response.status) {
                 HttpStatusCode.NotFound -> DiscoverCalendarsResult.NotFound
                 HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden -> DiscoverCalendarsResult.NotAuthorized
-                else -> DiscoverCalendarsResult.Failed(response.status, "Calendars couldn't be fetched.", "${response.status.description} ${response.status.value}")
+                else -> DiscoverCalendarsResult.Failed(response.status, "Calendars/Folders couldn't be fetched.", "${response.status.description} ${response.status.value}")
             }
         }
 

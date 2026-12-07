@@ -46,21 +46,19 @@ import spectacled.shared.generated.resources.credentials_not_found_readd_account
 import spectacled.shared.generated.resources.folder_no_connection
 import spectacled.shared.generated.resources.folder_successfully_added_updated
 import spectacled.shared.generated.resources.folder_successfully_deleted
+import spectacled.shared.generated.resources.folders_removed_not_on_server
 import spectacled.shared.generated.resources.folders_synced
 import spectacled.shared.generated.resources.login_message_forbidden
 import spectacled.shared.generated.resources.login_message_not_authorized
 import spectacled.shared.generated.resources.server_not_found
-import spectacled.shared.generated.resources.folders_removed_not_on_server
 import spectacled.shared.generated.resources.some_folders_failed_to_sync
-import spectacled.shared.generated.resources.unnamed_folder
 import spectacled.shared.generated.resources.sync_status_not_authorized
 import spectacled.shared.generated.resources.sync_status_not_found
 import spectacled.shared.generated.resources.unknown_error
+import spectacled.shared.generated.resources.unnamed_folder
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.ExperimentalTime
-import kotlin.uuid.ExperimentalUuidApi
 
 
 /** how long the accounts screen is shown before the welcome bottom sheet slides in on first run */
@@ -139,7 +137,6 @@ class AccountListViewModel(
         }
     }
 
-    @OptIn(ExperimentalTime::class, ExperimentalUuidApi::class)
     fun onAction(action: AccountListAction) {
         when (action) {
             is AccountListAction.OnShowAboutBottomSheet -> { _state.update { it.copy(showAboutBottomSheet = action.show ?: !it.showAboutBottomSheet) } }
@@ -274,8 +271,13 @@ class AccountListViewModel(
                         // A plain hint where the status has one, else the technical message. Only here:
                         // the later steps use URLs the server returned, not the address the user typed.
                         val status = discoverPrincipalsResult.status
-                        val error = status.toDiscoveryHint()
-                            ?.let { ProcessingState.Error(message = getString(it), detail = status.toDetail()) }
+                        val error = when(status) {
+                            HttpStatusCode.OK, HttpStatusCode.BadRequest, HttpStatusCode.NotFound,
+                            HttpStatusCode.MethodNotAllowed, HttpStatusCode.NotImplemented -> Res.string.account_error_not_caldav
+                            // Gateway errors come from a proxy (ours or a reverse proxy) that couldn't reach the server.
+                            HttpStatusCode.BadGateway, HttpStatusCode.GatewayTimeout -> Res.string.account_error_server_unreachable
+                            else -> null
+                        }?.let { ProcessingState.Error(message = getString(it), detail = status.toDetail()) }
                             ?: ProcessingState.Error(message = discoverPrincipalsResult.message, detail = discoverPrincipalsResult.details)
                         _state.update { it.copy(processingState = error) }
                         return@launch
@@ -499,7 +501,6 @@ class AccountListViewModel(
         return getPluralString(Res.plurals.folders_removed_not_on_server, removedCalendars.size, names, removedCalendars.size)
     }
 
-    @OptIn(ExperimentalTime::class)
     private fun onSyncCalendars(calendars: List<Calendar>) {
 
         val calendarIds = calendars
@@ -551,4 +552,7 @@ class AccountListViewModel(
             )
         }
     }
+
+    /** The status in a short, readable form for the detail line under a hint. */
+    internal fun HttpStatusCode.toDetail(): String = "HTTP $value $description"
 }
