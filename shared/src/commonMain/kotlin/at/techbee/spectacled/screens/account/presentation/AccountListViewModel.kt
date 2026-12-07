@@ -271,7 +271,13 @@ class AccountListViewModel(
                 val discoverPrincipalsResult = webDavCalendarDataSource.discoverPrincipals(credentials.server, credentials)
                 when(discoverPrincipalsResult) {
                     is DiscoverPrincipalsResult.Failed -> {
-                        _state.update { it.copy(processingState = discoveryError(discoverPrincipalsResult.status, discoverPrincipalsResult.message, discoverPrincipalsResult.details)) }
+                        // A plain hint where the status has one, else the technical message. Only here:
+                        // the later steps use URLs the server returned, not the address the user typed.
+                        val status = discoverPrincipalsResult.status
+                        val error = status.toDiscoveryHint()
+                            ?.let { ProcessingState.Error(message = getString(it), detail = status.toDetail()) }
+                            ?: ProcessingState.Error(message = discoverPrincipalsResult.message, detail = discoverPrincipalsResult.details)
+                        _state.update { it.copy(processingState = error) }
                         return@launch
                     }
                     DiscoverPrincipalsResult.NotAuthorized -> {
@@ -432,16 +438,6 @@ class AccountListViewModel(
             }
         }
     }
-
-    /**
-     * A failure of the first discovery request - the one to the address the user typed - as shown to
-     * the user: a plain hint where the status has one, else the technical message. Later steps use
-     * URLs the server itself returned, so a hint about the typed address would not fit there.
-     */
-    private suspend fun discoveryError(status: HttpStatusCode, message: String, details: String?): ProcessingState.Error =
-        status.toDiscoveryHint()
-            ?.let { ProcessingState.Error(message = getString(it), detail = status.toDetail()) }
-            ?: ProcessingState.Error(message = message, detail = details)
 
     private fun createOrUpdateCalendar(principal: Principal, homeCollection: HomeCollection, calendar: Calendar) {
 
