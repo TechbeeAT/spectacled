@@ -24,8 +24,6 @@ actual class PlatformCredentialStore(
 
     actual override suspend fun load(server: Url): Credentials? {
         ksafe.get<Credentials?>(server.toString(), null)?.let { return it }
-        // A removed account must not come back from the old store
-        if (ksafe.get(removedKey(server), false)) return null
         // Not moved over yet: take it from the old store and keep it in the new one
         val legacy = runCatching { legacyKsafe.get<Credentials?>(server.toString(), null) }.getOrNull()
             ?: return null
@@ -35,8 +33,8 @@ actual class PlatformCredentialStore(
 
     actual override suspend fun clear(server: Url) {
         ksafe.delete(server.toString())
-        ksafe.put(removedKey(server), true, KSafeWriteMode.Plain)
+        // Also from the old store, or the removed account would come back through load(). Another
+        // app that used the same server and hasn't moved its login over yet loses it with this.
+        legacyKsafe.delete(server.toString())
     }
-
-    private fun removedKey(server: Url) = "removed:$server"
 }
