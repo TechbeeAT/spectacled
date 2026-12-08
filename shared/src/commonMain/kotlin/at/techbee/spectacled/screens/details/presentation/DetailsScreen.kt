@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -38,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -55,6 +58,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
@@ -168,6 +172,22 @@ fun DetailsScreen(
         if (incoming != descriptionValue.text) descriptionValue = TextFieldValue(incoming, TextRange(incoming.length))
     }
 
+    // Keep the description's cursor visible while editing. The TextFieldValue-based BasicTextField
+    // brings the cursor into view only once, when it gains focus: that happens before the keyboard
+    // and the formatting bar have taken their space, and it doesn't follow the cursor while typing.
+    // When the viewport then shrinks, the scroll container only keeps the field's whole bounds in
+    // view, which does nothing for a field taller than the viewport. So we bring the cursor into
+    // view ourselves whenever it moves, the text is laid out again or the viewport changes size.
+    val descriptionBringIntoViewRequester = remember { BringIntoViewRequester() }
+    var viewportHeight by remember { mutableIntStateOf(0) }
+    LaunchedEffect(descriptionIsFocused, descriptionValue.selection, descriptionLayoutResult, viewportHeight) {
+        if (!descriptionIsFocused) return@LaunchedEffect
+        val layoutResult = descriptionLayoutResult ?: return@LaunchedEffect
+        // MarkdownVisualTransformation uses OffsetMapping.Identity, so text offsets equal layout offsets.
+        val cursorOffset = descriptionValue.selection.end.coerceIn(0, layoutResult.layoutInput.text.length)
+        descriptionBringIntoViewRequester.bringIntoView(layoutResult.getCursorRect(cursorOffset))
+    }
+
     // Which editor a formatting-bar tap should act on: the one that was last focused.
     val summaryFocusRequester = remember { FocusRequester() }
     val descriptionFocusRequester = remember { FocusRequester() }
@@ -190,13 +210,14 @@ fun DetailsScreen(
 
 
     // The formatting bar sits below the scrolling content rather than on top of it, so the scroll
-    // viewport ends at the bar's top edge. The text fields bring the cursor into view relative to
-    // that viewport, which keeps the cursor visible above the bar instead of underneath it.
+    // viewport ends at the bar's top edge and anything brought into view lands above the bar.
     Column(modifier = modifier) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
+                // Measured before verticalScroll, so this is the viewport height.
+                .onSizeChanged { viewportHeight = it.height }
                 .nestedScroll(nestedScrollConnection)
                 .verticalScroll(scrollState)
         ) {
@@ -384,6 +405,7 @@ fun DetailsScreen(
                 ),
                 modifier = Modifier
                     .heightIn(min = 200.dp)
+                    .bringIntoViewRequester(descriptionBringIntoViewRequester)
                     .focusRequester(descriptionFocusRequester)
                     .onFocusChanged {
                         descriptionIsFocused = it.isFocused
