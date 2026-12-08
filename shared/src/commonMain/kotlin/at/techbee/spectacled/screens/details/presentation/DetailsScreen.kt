@@ -2,8 +2,8 @@ package at.techbee.spectacled.screens.details.presentation
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -192,10 +191,14 @@ fun DetailsScreen(
     }
 
 
-    Box(modifier = modifier) {
+    // The formatting bar sits below the scrolling content rather than on top of it, so the scroll
+    // viewport ends at the bar's top edge. The text fields bring the cursor into view relative to
+    // that viewport, which keeps the cursor visible above the bar instead of underneath it.
+    Column(modifier = modifier) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .weight(1f)
                 .nestedScroll(nestedScrollConnection)
                 .verticalScroll(scrollState)
         ) {
@@ -570,17 +573,20 @@ fun DetailsScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(if(isEditorFocused) 48.dp else 112.dp).animateContentSize())  // scroll until all is above fab
+            // While not editing, leave room to scroll everything above the FAB. While editing the FAB
+            // is hidden or out of the way and the formatting bar takes its own space below.
+            Spacer(modifier = Modifier.height(if(isEditorFocused) 16.dp else 112.dp).animateContentSize())
         }
 
-        // Formatting toolbar anchored to the bottom of the (IME-inset) content area, i.e. just above
-        // the software keyboard. Shown only while an editor is focused; a tap applies the format to
-        // whichever editor was focused last and hands focus straight back so the keyboard/selection stay.
+        // Formatting toolbar below the scrolling content, at the bottom of the (IME-inset) area, i.e.
+        // just above the software keyboard. Shown only while an editor is focused; a tap applies the
+        // format to whichever editor was focused last and hands focus straight back so the
+        // keyboard/selection stay. It expands/shrinks (rather than slides) because it takes layout
+        // space: the scroll viewport resizes along with it instead of jumping.
         AnimatedVisibility(
             visible = isEditorFocused && state.allowEditing(),
-            enter = slideInVertically { it },
-            exit = slideOutVertically { it },
-            modifier = Modifier.align(Alignment.BottomCenter)
+            enter = expandVertically(expandFrom = Alignment.Top),
+            exit = shrinkVertically(shrinkTowards = Alignment.Top)
         ) {
             FormattingBar(
                 onFormat = { format ->
