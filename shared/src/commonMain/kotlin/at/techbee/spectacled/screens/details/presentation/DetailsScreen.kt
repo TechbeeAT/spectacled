@@ -128,10 +128,11 @@ fun DetailsScreen(
 
     // hide deleted subtasks by default
     var showDeletedSubtasks by remember { mutableStateOf(false) }
+    val isEditorFocused = summaryIsFocused || descriptionIsFocused
 
     // Report whether a text field is being edited so the caller can hide the FAB (if space is short), which would
     // otherwise sit right above the keyboard and cover the field (SwiftUI resizes the view on iOS).
-    LaunchedEffect(summaryIsFocused, descriptionIsFocused) { onEditorFocusChanged(summaryIsFocused || descriptionIsFocused) }
+    LaunchedEffect(isEditorFocused) { onEditorFocusChanged(isEditorFocused) }
 
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -141,7 +142,7 @@ fun DetailsScreen(
     // keyboard that is no longer there. Ending the editing session is what the formatting bar's
     // release button and the pull-down gesture already do.
     val editorBackState = rememberNavigationEventState(NavigationEventInfo.None)
-    NavigationBackHandler(state = editorBackState, isBackEnabled = summaryIsFocused || descriptionIsFocused) {
+    NavigationBackHandler(state = editorBackState, isBackEnabled = isEditorFocused) {
         focusManager.clearFocus()
         keyboardController?.hide()
     }
@@ -561,8 +562,7 @@ fun DetailsScreen(
                 }
             }
 
-            // While not editing, leave room to scroll everything above the FAB. While editing the FAB
-            // is hidden or out of the way and the formatting bar takes its own space below.
+            // Leave room to scroll everything above the FAB.
             Spacer(modifier = Modifier.height(112.dp))
         }
 
@@ -572,7 +572,7 @@ fun DetailsScreen(
         // keyboard/selection stay. It expands/shrinks (rather than slides) because it takes layout
         // space: the scroll viewport resizes along with it instead of jumping.
         AnimatedVisibility(
-            visible = (summaryIsFocused || descriptionIsFocused)  && state.allowEditing(),
+            visible = isEditorFocused  && state.allowEditing(),
             enter = expandVertically(expandFrom = Alignment.Top),
             exit = shrinkVertically(shrinkTowards = Alignment.Top)
         ) {
