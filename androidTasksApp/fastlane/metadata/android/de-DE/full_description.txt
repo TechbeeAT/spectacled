@@ -1,0 +1,30 @@
+spectacled Tasks ist eine Aufgaben-App auf Basis offener Standards. Jede Aufgabe ist ein iCalendar-VTODO und wird per CalDAV mit einem Server Ihrer Wahl synchronisiert – ohne proprietäres Backend und ohne Anbieterbindung.
+
+Funktionen
+• Aufgaben mit Status, Priorität, Beginn- und Fälligkeitsdatum, Kategorien und Klassifizierung
+• Aufgaben in Teilaufgaben aufteilen
+• Erinnerungen vor oder nach Beginn und Fälligkeit, mit Benachrichtigungen, die Sie direkt als erledigt markieren oder schlummern lassen können
+• Einen Standort oder Link zu einer Aufgabe hinzufügen
+• Aufgaben in mehreren Ordnern organisieren
+• Aufgaben durchsuchen, filtern und sortieren, mit einer Listendarstellung, die sich pro Ordner einstellen lässt
+• Anhänge (Dateien, Fotos, Links), eingebettet oder verlinkt
+• Liste und Aufgabe nebeneinander auf breiten Bildschirmen wie Tablets, mit verschiebbarer Trennlinie
+• Widget für den Startbildschirm
+• Helles und dunkles Design
+• Auf Deutsch und Englisch verfügbar; die App-Sprache lässt sich unabhängig von der Systemsprache wählen
+
+Ihre Daten bleiben Ihre Daten
+• Funktioniert mit jedem CalDAV-Server, dem Sie bereits vertrauen – Nextcloud, Radicale und vielen anderen
+• Kein Konto bei uns, kein proprietäres Backend, kein Tracking
+• Alles wird lokal zwischengespeichert und im Hintergrund synchronisiert, so bleibt die App auch offline nutzbar
+• Reines iCalendar (RFC 5545): Ihre Einträge bleiben für jede andere standardkonforme App lesbar
+
+Optionale KI-Unterstützung
+Fügen Sie Text ein und lassen Sie eine KI daraus Einträge oder Teilaufgaben erstellen. Die Funktion ist nur aktiv, wenn Sie sie einrichten: mit Ihrem eigenen Claude-API-Schlüssel oder mit einem lokalen bzw. selbst gehosteten OpenAI-kompatiblen Server (Ollama, LM Studio, llama.cpp, LocalAI).
+
+Eine App-Familie
+spectacled Journals, spectacled Notes und spectacled Tasks teilen sich eine Open-Source-Codebasis und sind für Android, iOS, das Web und den Desktop verfügbar.
+
+Bitte beachten: Tagebucheinträge und Notizen werden als VJOURNAL gespeichert, das nicht jeder CalDAV-Server unterstützt. Server auf Basis von Nextcloud unterstützen es; einige E-Mail-Anbieter mit CalDAV unterstützen nur Aufgaben. Die App schlägt Anbieter vor, die bekanntermaßen funktionieren.
+
+Spectacled ist Open Source unter der Apache License 2.0. Die Übersetzungen werden auf Weblate verwaltet – helfen Sie mit unter https://hosted.weblate.org/projects/spectacled/

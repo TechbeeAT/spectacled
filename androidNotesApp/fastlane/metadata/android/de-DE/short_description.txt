@@ -1,0 +1,1 @@
+Open-Source-Notizen, per CalDAV mit Ihrem eigenen Server synchronisiert

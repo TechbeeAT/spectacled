@@ -1,0 +1,1 @@
+Open-Source-Tagebuch, per CalDAV mit Ihrem eigenen Server synchronisiert
