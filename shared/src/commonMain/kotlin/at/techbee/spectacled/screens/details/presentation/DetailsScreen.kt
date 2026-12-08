@@ -1,6 +1,7 @@
 package at.techbee.spectacled.screens.details.presentation
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
@@ -569,7 +570,7 @@ fun DetailsScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(112.dp))  // scroll until all is above fab
+            Spacer(modifier = Modifier.height(if(isEditorFocused) 48.dp else 112.dp).animateContentSize())  // scroll until all is above fab
         }
 
         // Formatting toolbar anchored to the bottom of the (IME-inset) content area, i.e. just above
