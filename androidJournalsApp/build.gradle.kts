@@ -32,6 +32,12 @@ android {
         versionCode = libs.versions.appBuildNumber.get().toInt()
         versionName = libs.versions.appVersionString.get()
     }
+    // The dependency metadata block is encrypted with Google's key; F-Droid rejects APKs
+    // that carry it. Play still gets it through the bundle.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = true
+    }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
