@@ -38,11 +38,15 @@ android {
         }
     }
     signingConfigs {
-        create("spectacled") {
-            storeFile = file(signingValue("ANDROID_KEYSTORE") ?: "/dev/null")
-            storePassword = signingValue("ANDROID_KEYSTORE_PASSWORD")
-            keyAlias = signingValue("ANDROID_KEY_ALIAS_TASKS")
-            keyPassword = signingValue("ANDROID_KEY_PASSWORD_TASKS")
+        // Only with a keystore (CI or local.properties). Without one, e.g. on F-Droid's
+        // build server, the release build is left unsigned instead of failing.
+        signingValue("ANDROID_KEYSTORE")?.let { keystore ->
+            create("spectacled") {
+                storeFile = file(keystore)
+                storePassword = signingValue("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("ANDROID_KEY_ALIAS_TASKS")
+                keyPassword = signingValue("ANDROID_KEY_PASSWORD_TASKS")
+            }
         }
     }
     buildTypes {
