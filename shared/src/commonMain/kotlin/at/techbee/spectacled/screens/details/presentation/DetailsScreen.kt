@@ -190,9 +190,11 @@ fun DetailsScreen(
     }
 
 
-    // The formatting bar sits below the scrolling content rather than on top of it, so the scroll
-    // viewport ends at the bar's top edge. The text fields bring the cursor into view relative to
-    // that viewport, which keeps the cursor visible above the bar instead of underneath it.
+    // The formatting bar sits below the scrolling content rather than on top of it, so it never
+    // covers the content. Note that the TextFieldValue-based BasicTextField only brings the cursor
+    // into view when it gains focus, not while typing or when the keyboard and bar shrink the
+    // viewport, so the cursor of a long description can still end up out of view until the
+    // editors move to BasicTextField(TextFieldState).
     Column(modifier = modifier) {
         Column(
             modifier = Modifier
@@ -384,6 +386,7 @@ fun DetailsScreen(
                     showKeyboardOnFocus = true
                 ),
                 modifier = Modifier
+                    .fillMaxWidth()
                     .heightIn(min = 200.dp)
                     .focusRequester(descriptionFocusRequester)
                     .onFocusChanged {
