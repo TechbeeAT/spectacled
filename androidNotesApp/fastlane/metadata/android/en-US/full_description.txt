@@ -6,8 +6,10 @@ Features
 • Search, filter and sort your notes, with a list layout configurable per collection
 • Attachments (files, photos, links), inline or linked
 • Add subtasks to a note when the collection supports tasks
+• List and note side by side on wide screens such as tablets, with an adjustable divider
 • Home screen widget
 • Light and dark theme
+• Available in English and German; choose the app language independently of your system language
 
 Your data stays yours
 • Works with any CalDAV server you already trust — Nextcloud, Radicale and many others

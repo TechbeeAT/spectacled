@@ -3,13 +3,15 @@ spectacled Tasks is a to-do app built on open standards. Every task is an iCalen
 Features
 • Create tasks with status, priority, start and due dates, categories and classification
 • Break tasks down into subtasks
-• Reminders before or after start and due dates
+• Reminders before or after start and due dates, with notifications you can mark done or snooze right away
 • Add a location or a link to a task
 • Organise tasks in multiple collections
 • Search, filter and sort your tasks, with a list layout configurable per collection
 • Attachments (files, photos, links), inline or linked
+• List and task side by side on wide screens such as tablets, with an adjustable divider
 • Home screen widget
 • Light and dark theme
+• Available in English and German; choose the app language independently of your system language
 
 Your data stays yours
 • Works with any CalDAV server you already trust — Nextcloud, Radicale and many others
