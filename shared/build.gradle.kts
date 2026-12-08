@@ -29,7 +29,11 @@ kotlin {
     // Android target configured via androidLibrary block (replaces androidTarget + android{})
     android {
         namespace = "at.techbee.spectacled.shared"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+        }
         minSdk = libs.versions.android.minSdk.get().toInt()
 
         // Required for Compose Multiplatform resources to be bundled into the AAR

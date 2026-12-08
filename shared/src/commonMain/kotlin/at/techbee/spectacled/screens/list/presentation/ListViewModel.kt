@@ -20,6 +20,7 @@ import at.techbee.spectacled.screens.core.data.ai.toIcalEntries
 import at.techbee.spectacled.screens.core.data.claude.KtorRemoteClaudeDataSource
 import at.techbee.spectacled.screens.core.data.ics.IcsDateTime
 import at.techbee.spectacled.screens.core.domain.IcalEntry
+import at.techbee.spectacled.screens.core.domain.SyncState
 import at.techbee.spectacled.screens.core.domain.repository.CalendarRepository
 import at.techbee.spectacled.screens.core.domain.repository.IcalEntryRepository
 import at.techbee.spectacled.screens.core.ioDispatcher
@@ -31,11 +32,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import spectacled.shared.generated.resources.Res
 import spectacled.shared.generated.resources.recurring_entry_read_only_snackbar
-import kotlin.time.ExperimentalTime
-import kotlin.uuid.ExperimentalUuidApi
+import spectacled.shared.generated.resources.trashbin_emptied
+import spectacled.shared.generated.resources.trashbin_emptied_x_not_yet_synced
 
 class ListViewModel(
     private val calendarRepository: CalendarRepository,
@@ -162,8 +164,7 @@ class ListViewModel(
                     icalEntries = emittedIcalEntries,
                     isRefreshing = false,
                     errorMessage = null,
-                    navigateUp = false,
-                    snackbarText = null
+                    navigateUp = false
                 ).recompute() }
 
                 refreshDragAndDropList()
@@ -202,7 +203,6 @@ class ListViewModel(
     }
 
 
-    @OptIn(ExperimentalTime::class, ExperimentalUuidApi::class)
     fun onAction(action: ListAction) {
         when(action) {
             is ListAction.OnListFilterCriteriaChanged -> {
@@ -216,7 +216,7 @@ class ListViewModel(
             is ListAction.OnTriggerSync -> syncTrigger.requestImmediate(listOf(_state.value.calendar.id))
             is ListAction.OnIcalEntryClicked -> {  _state.update { it.copy(navigateToIcalEntryId = action.id) } }
             is ListAction.OnSortedByChanged -> {
-                updateList(action.listSortedBy, action.listSortedByAscending, _state.value.listFilterCriteria)
+                updateList(action.listSortedBy, action.listSortedByAscending, _state.value.listFilterCriteria, true)
                 userAppPreferencesStore.listSortedBy = action.listSortedBy
                 userAppPreferencesStore.listSortedByAscending = action.listSortedByAscending
             }
@@ -280,6 +280,9 @@ class ListViewModel(
             is ListAction.OnTogglePinEntry -> { onUpdatePinOfSelectedItems(action.pin) }
             is ListAction.OnGoToSelectedDate -> { onGoToDate(action.selectedDate) }
             is ListAction.OnToggleProgress -> { onUpdateProgress(action.icalEntryId) }
+            is ListAction.OnScrollToTop -> { _state.update { it.copy(scrollToTop = action.scroll) }}
+            is ListAction.OnShowEmptyTrashbinDialog -> { _state.update { it.copy(showEmptyTrashbinDialog = action.showDialog) } }
+            is ListAction.OnEmptyTrashbin -> { onEmptyTrashbin() }
         }
     }
 
@@ -420,13 +423,19 @@ class ListViewModel(
     }
 
 
-    private fun updateList(listSortedBy: ListSortedBy, listSortedByAscending: Boolean, listFilterCriteria: ListFilterCriteria) {
+    private fun updateList(
+        listSortedBy: ListSortedBy,
+        listSortedByAscending: Boolean,
+        listFilterCriteria: ListFilterCriteria,
+        scrollToTop: Boolean = false
+    ) {
 
         _state.update { it.copy(
             listSortedBy = listSortedBy,
             listSortedByAscending = listSortedByAscending,
             listFilterCriteria = listFilterCriteria,
-            isRefreshing = false
+            isRefreshing = false,
+            scrollToTop = scrollToTop || it.scrollToTop  // don't cancel a scroll still pending
         ).recompute() }
         refreshDragAndDropList()
     }
@@ -627,5 +636,26 @@ class ListViewModel(
 
     private fun onGoToDate(selectedDate: IcsDateTime?) {
         selectedDate?.let { _state.update { it.copy(scrollToDate = selectedDate) } }
+    }
+
+    private fun onEmptyTrashbin() {
+        val calendarId = loadedCalendarId ?: return
+        viewModelScope.launch {
+            icalEntryRepository.deleteTrashedByCalendar(calendarId)
+            // Entries deleted on this device can only be removed for good once the deletion reached
+            // the server. Until then they stay in the trashbin: after the sync they can be emptied
+            // manually, otherwise the regular cleanup during sync purges them later.
+            val notYetSynced = state.value.icalEntries.count { it.syncState == SyncState.LOCAL_DELETED }
+            val message = if (notYetSynced > 0)
+                getPluralString(Res.plurals.trashbin_emptied_x_not_yet_synced, notYetSynced, notYetSynced)
+            else
+                getString(Res.string.trashbin_emptied)
+            _state.update {
+                it.copy(
+                    snackbarText = message,
+                    showEmptyTrashbinDialog = false
+                )
+            }
+        }
     }
 }

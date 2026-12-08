@@ -2,7 +2,6 @@ package at.techbee.spectacled.screens.details.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalGridApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -49,7 +48,6 @@ import spectacled.shared.generated.resources.subtask
 import spectacled.shared.generated.resources.subtasks_not_supported_in_folder
 import spectacled.shared.generated.resources.url
 
-@OptIn(ExperimentalGridApi::class)
 @Composable
 fun AddMoreDropdownMenuDetails(
     addMoreExpanded: Boolean,

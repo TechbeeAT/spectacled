@@ -407,7 +407,11 @@ class IcalEntryRepositoryImpl(
 
     override suspend fun markAsDeleted(ids: List<Long>) {
         withContext(ioDispatcher) {
-            getDatabase().icalentry_dtoQueries.markAsDeleted(ids)
+            // lastModified marks when the entry went to the trashbin; the 30-day cleanup counts from it.
+            getDatabase().icalentry_dtoQueries.markAsDeleted(
+                lastModified = formatIcsDateTime(IcsDateTime.nowUtc())?.first,
+                ids = ids
+            )
         }
     }
 
@@ -582,6 +586,12 @@ class IcalEntryRepositoryImpl(
     override suspend fun deleteTrashed(cutoffDateTime: IcsDateTime) {    // TODO: Test again!
         withContext(ioDispatcher) {
             getDatabase().icalentry_dtoQueries.deleteTrashed(formatIcsDateTime(cutoffDateTime)?.first)
+        }
+    }
+
+    override suspend fun deleteTrashedByCalendar(calendarId: Long) {
+        withContext(ioDispatcher) {
+            getDatabase().icalentry_dtoQueries.deleteTrashedByCalendar(calendarId)
         }
     }
 

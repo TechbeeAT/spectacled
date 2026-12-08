@@ -79,7 +79,10 @@ fun CalendarSyncInfoDialog(
         },
         icon = { Icon(Icons.Outlined.SyncProblem, null) },
         title = {
-            Text(stringResource(Res.string.sync_info))
+            Text(
+                text = stringResource(Res.string.sync_info),
+                textAlign = TextAlign.Center
+            )
         },
         text = {
 
@@ -89,13 +92,17 @@ fun CalendarSyncInfoDialog(
                 modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
             ) {
 
-                Text(calendarSyncStatus.icsDateTime.inDeviceZone().formatLocalized(IcsDateTimeFormat.DATE_TIME))
+                Text(
+                    text = calendarSyncStatus.icsDateTime.inDeviceZone().formatLocalized(IcsDateTimeFormat.DATE_TIME),
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 val syncMessage = calendarSyncStatus.messageStringRes?.let { stringResource(it) }
                 syncMessage?.let {
                     Text(
                         text = it,
-                        textAlign = TextAlign.Center)
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
 
                 // A browser blocking a request for CORS surfaces as a plain network failure.
@@ -103,7 +110,7 @@ fun CalendarSyncInfoDialog(
                     Text(
                         text = stringResource(Res.string.direct_connection_cors_hint),
                         style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Center
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
 

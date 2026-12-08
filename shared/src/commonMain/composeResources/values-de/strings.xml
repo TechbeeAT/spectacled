@@ -348,7 +348,7 @@
     <string name="reload_folders">Ordner neu laden</string>
     <string name="show_more">Mehr anzeigen</string>
     <string name="folder_could_not_be_deleted">Ordner konnte nicht gelöscht werden: %1$s</string>
-    <string name="include_support_for_subtasks">Einschließlich Unterstützung für Teilaufgaben</string>
+    <string name="include_support_for_subtasks">Teilaufgaben unterstützen</string>
     <string name="no_compatible_folders_found">Keine kompatiblen Ordner gefunden</string>
     <string name="add_folder">Ordner hinzufügen</string>
     <string name="insufficient_access_rights_create_folder">Unzureichende Zugriffsrechte zur Erstellung eines neuen Ordners.</string>
@@ -458,4 +458,21 @@
     <string name="folder_create_failed_conflict">Übergeordnetes Element kann nicht gefunden werden oder der Ordner existiert bereits.</string>
     <string name="server_inferred">Abgeleitet: %1$s</string>
     <string name="settings_proxy_server_info">Nur Web. Browser blockieren cross-origin CalDAV (WebDAV) Anfragen, sodass die Web-App sie durch diesen Proxy schleusen muss, der die benötigten CORS Header hinzufügt. Der Proxy kann Ihre Anmeldeinformationen bei der Weiterleitung sehen - verwenden Sie besser einen, den Sie selbst hosten.</string>
+    <string name="language">Sprache</string>
+    <string name="language_system_default">Standard (System)</string>
+    <string name="ai_provider_disabled">Deaktiviert</string>
+    <string name="settings_proxy_option_direct">Kein Proxy (Direktverbindung)</string>
+    <string name="settings_proxy_option_direct_info">Funktioniert nur, wenn diese Web-App von derselben URL (Schema, Host und Port) wie Ihr CalDAV-Server betrieben wird - z.B. auf https://cloud.example.com/spectacled/ und CalDAV auf https://cloud.example.com/remote.php/dav - oder wenn Ihr CalDAV-Server CORS-Header sendet, die diese Quelle zulassen.</string>
+    <string name="settings_proxy_option_direct_badge">Erweitert</string>
+    <string name="settings_proxy_own_empty_connects_directly">Noch kein Proxy eingegeben - bis Sie einen hinzufügen, verbindet sich die App direkt.</string>
+    <string name="add_account_proxy_direct">Direkte Verbindung, kein Proxy</string>
+    <string name="direct_connection_cors_hint">Kein Proxy ist eingerichtet, so dass der Browser den Server direkt kontaktiert. Sofern diese Web-App unter der gleichen URL wie Ihr CalDAV-Server betrieben wird, oder der Server CORS-Header sendet, wird die Verbindung erlaubt, andernfalls blockiert der Server die Anfrage. Stellen Sie einen Proxy in den Einstellungen ein oder passen Sie die CORS-Konfiguration Ihres Servers an.</string>
+    <string name="empty_trashbin_title">Papierkorb leeren</string>
+    <string name="empty_trashbin_message">Sind Sie sicher, dass Sie den Papierkorb leeren möchten?</string>
+    <string name="empty_trashbin">Leeren</string>
+    <string name="trashbin_emptied">Papierkorb entleert</string>
+    <plurals name="trashbin_emptied_x_not_yet_synced">
+        <item quantity="one">%1$d Eintrag wurde nicht entfernt, weil seine Löschung noch nicht synchronisiert wurde. Sie können es entfernen, sobald es synchronisiert ist.</item>
+        <item quantity="other">%1$d Einträge wurden nicht entfernt, weil ihre Löschung noch nicht synchronisiert wurde. Sie können sie entfernen, sobald sie synchronisiert sind.</item>
+    </plurals>
 </resources>

@@ -81,6 +81,7 @@ data class ListState(
     val showDeleteSelectedItemsDialog: Boolean = false,
     val showSwipeToDeleteDialog: Long? = null,
     val showMoveOrCopySelectedItemsDialog: MoveOrCopyMode? = null,
+    val showEmptyTrashbinDialog: Boolean = false,
     val showUpdateColorOfSelectedBottomSheet: Boolean = false,
     val showUpdateCategoryOfSelectedBottomSheet: Boolean = false,
     val showDateSelectorBottomSheet: Boolean = false,
@@ -93,6 +94,7 @@ data class ListState(
 
     val draggingIcalEntryId: Long? = null,
     val scrollToDate: IcsDateTime? = null,
+    val scrollToTop: Boolean = false,
 
     val listCollapsedGroups: Set<String> = emptySet(),
     val spectacledVariant: SpectacledVariant = SpectacledVariant.NOTES,  // must be overwritten immediately on load
@@ -189,7 +191,7 @@ data class ListState(
             ListSortedBy.DUE -> {
                 val comparator = compareBy<IcalEntry> { it.due?.toLocalDateTime() }
                 // switching ascending and descending for date fields as this is more intuitive for users
-                val order = if (ascending) comparator else comparator.reversed()
+                val order = if (ascending) comparator.reversed() else comparator
                 icalEntries.sortedWith(compareBy<IcalEntry> { it.due == null }.then(order))
             }
             ListSortedBy.ALPHABETICALLY -> {

@@ -107,6 +107,14 @@
     <string name="grouping_other">Other</string>
 
     <string name="trashbin_x">Trashbin (%1$d)</string>
+    <string name="empty_trashbin_title">Empty trashbin</string>
+    <string name="empty_trashbin_message">Are you sure you want to empty the trashbin?</string>
+    <string name="empty_trashbin">Empty</string>
+    <string name="trashbin_emptied">Trashbin emptied</string>
+    <plurals name="trashbin_emptied_x_not_yet_synced">
+        <item quantity="one">%1$d entry was not removed because its deletion has not been synced yet. You can remove it once it is synced.</item>
+        <item quantity="other">%1$d entries were not removed because their deletion has not been synced yet. You can remove them once they are synced.</item>
+    </plurals>
 
     <string name="search">Search…</string>
     <string name="clear_search">Clear search</string>
@@ -443,6 +451,8 @@
     <string name="credentials_not_found_readd_account">Credentials not found, please remove this account and add it again.</string>
     <string name="login_message_not_authorized">Not authorized. Please check your username and password.</string>
     <string name="server_not_found">Server not found.</string>
+    <string name="account_error_not_caldav">This address doesn't seem to be a CalDAV server. Please enter your server's CalDAV address, e.g. https://cloud.example.com/remote.php/dav</string>
+    <string name="account_error_server_unreachable">The server couldn't be reached. Please check the address for typos.</string>
     <string name="some_folders_failed_to_sync">Some folders failed to sync. Please check the folders for details.</string>
     <plurals name="folders_removed_not_on_server">
         <item quantity="one">The folder "%1$s" no longer exists on the server and was removed from this device.</item>

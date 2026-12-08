@@ -23,6 +23,7 @@ import at.techbee.spectacled.screens.core.domain.Principal
 import at.techbee.spectacled.screens.core.domain.repository.CalendarRepository
 import at.techbee.spectacled.screens.core.ioDispatcher
 import io.github.aakira.napier.Napier
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -37,27 +38,27 @@ import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import spectacled.shared.generated.resources.Res
 import spectacled.shared.generated.resources.account_added_updated
+import spectacled.shared.generated.resources.account_error_not_caldav
+import spectacled.shared.generated.resources.account_error_server_unreachable
 import spectacled.shared.generated.resources.account_successfully_removed
 import spectacled.shared.generated.resources.credentials_not_found
 import spectacled.shared.generated.resources.credentials_not_found_readd_account
 import spectacled.shared.generated.resources.folder_no_connection
 import spectacled.shared.generated.resources.folder_successfully_added_updated
 import spectacled.shared.generated.resources.folder_successfully_deleted
+import spectacled.shared.generated.resources.folders_removed_not_on_server
 import spectacled.shared.generated.resources.folders_synced
 import spectacled.shared.generated.resources.login_message_forbidden
 import spectacled.shared.generated.resources.login_message_not_authorized
 import spectacled.shared.generated.resources.server_not_found
-import spectacled.shared.generated.resources.folders_removed_not_on_server
 import spectacled.shared.generated.resources.some_folders_failed_to_sync
-import spectacled.shared.generated.resources.unnamed_folder
 import spectacled.shared.generated.resources.sync_status_not_authorized
 import spectacled.shared.generated.resources.sync_status_not_found
 import spectacled.shared.generated.resources.unknown_error
+import spectacled.shared.generated.resources.unnamed_folder
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.ExperimentalTime
-import kotlin.uuid.ExperimentalUuidApi
 
 
 /** how long the accounts screen is shown before the welcome bottom sheet slides in on first run */
@@ -136,7 +137,6 @@ class AccountListViewModel(
         }
     }
 
-    @OptIn(ExperimentalTime::class, ExperimentalUuidApi::class)
     fun onAction(action: AccountListAction) {
         when (action) {
             is AccountListAction.OnShowAboutBottomSheet -> { _state.update { it.copy(showAboutBottomSheet = action.show ?: !it.showAboutBottomSheet) } }
@@ -268,7 +268,18 @@ class AccountListViewModel(
                 val discoverPrincipalsResult = webDavCalendarDataSource.discoverPrincipals(credentials.server, credentials)
                 when(discoverPrincipalsResult) {
                     is DiscoverPrincipalsResult.Failed -> {
-                        _state.update { it.copy(processingState = ProcessingState.Error(message = discoverPrincipalsResult.message, detail = discoverPrincipalsResult.details)) }
+                        // A plain hint where the status has one, else the technical message. Only here:
+                        // the later steps use URLs the server returned, not the address the user typed.
+                        val status = discoverPrincipalsResult.status
+                        val error = when(status) {
+                            HttpStatusCode.OK, HttpStatusCode.BadRequest, HttpStatusCode.NotFound,
+                            HttpStatusCode.MethodNotAllowed, HttpStatusCode.NotImplemented -> Res.string.account_error_not_caldav
+                            // Gateway errors come from a proxy (ours or a reverse proxy) that couldn't reach the server.
+                            HttpStatusCode.BadGateway, HttpStatusCode.GatewayTimeout -> Res.string.account_error_server_unreachable
+                            else -> null
+                        }?.let { ProcessingState.Error(message = getString(it), detail = status.toDetail()) }
+                            ?: ProcessingState.Error(message = discoverPrincipalsResult.message, detail = discoverPrincipalsResult.details)
+                        _state.update { it.copy(processingState = error) }
                         return@launch
                     }
                     DiscoverPrincipalsResult.NotAuthorized -> {
@@ -276,12 +287,16 @@ class AccountListViewModel(
                         return@launch
                     }
                     DiscoverPrincipalsResult.NotFound -> {
-                        _state.update { it.copy(processingState = ProcessingState.Error(message = getString(Res.string.server_not_found))) }
+                        // The server answered, so it exists - there's just no CalDAV at this address.
+                        _state.update { it.copy(processingState = ProcessingState.Error(
+                            message = getString(Res.string.account_error_not_caldav),
+                            detail = HttpStatusCode.NotFound.toDetail()
+                        )) }
                         return@launch
                     }
                     is DiscoverPrincipalsResult.Success -> {
                         if(discoverPrincipalsResult.principals.isEmpty()) {
-                            _state.update { it.copy(processingState = ProcessingState.Error(message = getString(Res.string.server_not_found), detail = "No principal found")) }
+                            _state.update { it.copy(processingState = ProcessingState.Error(message = getString(Res.string.account_error_not_caldav), detail = "No principal found")) }
                             return@launch
                         }
                         discoverPrincipalsResult.principals.forEach { principal ->
@@ -411,9 +426,16 @@ class AccountListViewModel(
                         ?.let { platformSyncTrigger.requestImmediate(it) }
                 }
             } catch (e: Exception) {
+                // No answer at all (unknown host, refused, timeout): most often a typo in the address.
+                val message = if (e.isNetworkError()) getString(Res.string.account_error_server_unreachable)
+                    else e.message ?: getString(Res.string.unknown_error)
                 _state.update { it.copy(
-                    processingState = ProcessingState.Error(message = e.message ?: getString(Res.string.unknown_error), requestFailed = true),
-                    snackbarText = e.message
+                    processingState = ProcessingState.Error(
+                        message = message,
+                        detail = e.message.takeIf { e.isNetworkError() },
+                        requestFailed = true
+                    ),
+                    snackbarText = message
                 ) }
             }
         }
@@ -479,7 +501,6 @@ class AccountListViewModel(
         return getPluralString(Res.plurals.folders_removed_not_on_server, removedCalendars.size, names, removedCalendars.size)
     }
 
-    @OptIn(ExperimentalTime::class)
     private fun onSyncCalendars(calendars: List<Calendar>) {
 
         val calendarIds = calendars
@@ -531,4 +552,7 @@ class AccountListViewModel(
             )
         }
     }
+
+    /** The status in a short, readable form for the detail line under a hint. */
+    internal fun HttpStatusCode.toDetail(): String = "HTTP $value $description"
 }
