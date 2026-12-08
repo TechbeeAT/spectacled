@@ -391,7 +391,7 @@ fun DetailsScreen(
                     .openLinkOnTap(uriHandler) { descriptionLayoutResult }
             )
 
-            AnimatedVisibility(state.icalEntry.url != null) {
+            AnimatedVisibility(!isEditorFocused && state.icalEntry.url != null) {
                 Column(modifier = Modifier.fillMaxWidth()) {
 
                     UrlCard(
@@ -403,7 +403,7 @@ fun DetailsScreen(
                 }
             }
 
-            AnimatedVisibility(state.icalEntry.location != null) {
+            AnimatedVisibility(!isEditorFocused && state.icalEntry.location != null) {
                 Column(modifier = Modifier.fillMaxWidth()) {
 
                     LocationCard(
@@ -415,7 +415,7 @@ fun DetailsScreen(
                 }
             }
 
-            AnimatedVisibility(state.icalEntry.alarms.isNotEmpty()) {
+            AnimatedVisibility(!isEditorFocused && state.icalEntry.alarms.isNotEmpty()) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
@@ -446,7 +446,7 @@ fun DetailsScreen(
                 }
             }
 
-            AnimatedVisibility(state.icalEntry.attachments.isNotEmpty()) {
+            AnimatedVisibility(!isEditorFocused && state.icalEntry.attachments.isNotEmpty()) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
@@ -462,8 +462,10 @@ fun DetailsScreen(
                 }
             }
 
-            //HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp, horizontal = 8.dp))
-            WavyHorizontalDivider(modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+            AnimatedVisibility(!isEditorFocused) {
+                WavyHorizontalDivider(modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+
+            }
 
             val sortedSubtasks = state.subtasks.sortedWith(
                 compareBy<IcalEntry> { if(it.syncState.isDeletedState()) 1 else 0 }
@@ -472,67 +474,70 @@ fun DetailsScreen(
 
             val (deletedSubtasks, activeSortedSubtasks) = sortedSubtasks.partition { it.syncState.isDeletedState() }
 
-            ReorderableColumn(
-                list = activeSortedSubtasks,
-                onSettle = { fromIndex, toIndex ->
-                    onAction(
-                        DetailsAction.OnPersistOrderNo(
-                            activeSortedSubtasks.toMutableList().apply {
-                            add(toIndex, removeAt(fromIndex))
-                        }.map { it.id }
-                    ))
-                },
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-            ) { _, subtask, isDragging ->
+            AnimatedVisibility(!isEditorFocused && activeSortedSubtasks.isNotEmpty()) {
+                ReorderableColumn(
+                    list = activeSortedSubtasks,
+                    onSettle = { fromIndex, toIndex ->
+                        onAction(
+                            DetailsAction.OnPersistOrderNo(
+                                activeSortedSubtasks.toMutableList().apply {
+                                    add(toIndex, removeAt(fromIndex))
+                                }.map { it.id }
+                            ))
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                ) { _, subtask, isDragging ->
 
-                key(subtask.id) {
-                    ReorderableItem {
-                        TaskListItem(
-                            icalEntry = subtask,
-                            isSelected = isDragging,
-                            allowEditing = state.allowEditing() && !subtask.isRecurring(),
-                            deletePending = state.deleteSubtaskId == subtask.id,
-                            onClick = { onAction(DetailsAction.OnNavigateToIcalEntryId(subtask.id)) },
-                            onLongClick = {},
-                            onToggleProgress = {
-                                onAction(
-                                    DetailsAction.OnUpdateSubtaskProgress(
-                                        if (subtask.getProgressTriState() == ToggleableState.On) 0L else 100L,
-                                        subtask.id
-                                    )
-                                )
-                            },
-                            onSwipeToDelete = {
-                                if(state.allowEditing())
-                                    onAction(DetailsAction.OnShowDeleteSubtaskDialog(subtask.id))
-                            },
-                            dragHandle = {
-                                if(state.allowEditing()) {
-                                    IconButton(
-                                        onClick = {},
-                                        modifier = with(this) {
-                                            Modifier.draggableHandle()
-                                        }
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.DragIndicator,
-                                            contentDescription = stringResource(Res.string.drag_handle)
+                    key(subtask.id) {
+                        ReorderableItem {
+                            TaskListItem(
+                                icalEntry = subtask,
+                                isSelected = isDragging,
+                                allowEditing = state.allowEditing() && !subtask.isRecurring(),
+                                deletePending = state.deleteSubtaskId == subtask.id,
+                                onClick = { onAction(DetailsAction.OnNavigateToIcalEntryId(subtask.id)) },
+                                onLongClick = {},
+                                onToggleProgress = {
+                                    onAction(
+                                        DetailsAction.OnUpdateSubtaskProgress(
+                                            if (subtask.getProgressTriState() == ToggleableState.On) 0L else 100L,
+                                            subtask.id
                                         )
+                                    )
+                                },
+                                onSwipeToDelete = {
+                                    if(state.allowEditing())
+                                        onAction(DetailsAction.OnShowDeleteSubtaskDialog(subtask.id))
+                                },
+                                dragHandle = {
+                                    if(state.allowEditing()) {
+                                        IconButton(
+                                            onClick = {},
+                                            modifier = with(this) {
+                                                Modifier.draggableHandle()
+                                            }
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.DragIndicator,
+                                                contentDescription = stringResource(Res.string.drag_handle)
+                                            )
+                                        }
                                     }
                                 }
-                            }
-                        )
+                            )
+                        }
                     }
                 }
             }
 
-            AnimatedVisibility(!showDeletedSubtasks && deletedSubtasks.isNotEmpty()) {
+
+            AnimatedVisibility(!isEditorFocused && !showDeletedSubtasks && deletedSubtasks.isNotEmpty()) {
                 TextButton(onClick = { showDeletedSubtasks = true }) {
                     Text(stringResource(Res.string.show_deleted_subtasks))
                 }
             }
 
-            AnimatedVisibility(showDeletedSubtasks && deletedSubtasks.isNotEmpty()) {
+            AnimatedVisibility(!isEditorFocused && showDeletedSubtasks && deletedSubtasks.isNotEmpty()) {
                 Column(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
