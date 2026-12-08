@@ -1,7 +1,6 @@
 package at.techbee.spectacled.screens.details.presentation
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
@@ -132,8 +131,7 @@ fun DetailsScreen(
 
     // Report whether a text field is being edited so the caller can hide the FAB (if space is short), which would
     // otherwise sit right above the keyboard and cover the field (SwiftUI resizes the view on iOS).
-    val isEditorFocused = summaryIsFocused || descriptionIsFocused
-    LaunchedEffect(isEditorFocused) { onEditorFocusChanged(isEditorFocused) }
+    LaunchedEffect(summaryIsFocused, descriptionIsFocused) { onEditorFocusChanged(summaryIsFocused || descriptionIsFocused) }
 
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -143,7 +141,7 @@ fun DetailsScreen(
     // keyboard that is no longer there. Ending the editing session is what the formatting bar's
     // release button and the pull-down gesture already do.
     val editorBackState = rememberNavigationEventState(NavigationEventInfo.None)
-    NavigationBackHandler(state = editorBackState, isBackEnabled = isEditorFocused) {
+    NavigationBackHandler(state = editorBackState, isBackEnabled = summaryIsFocused || descriptionIsFocused) {
         focusManager.clearFocus()
         keyboardController?.hide()
     }
@@ -385,7 +383,6 @@ fun DetailsScreen(
                     showKeyboardOnFocus = true
                 ),
                 modifier = Modifier
-                    .weight(1f)
                     .heightIn(min = 200.dp)
                     .focusRequester(descriptionFocusRequester)
                     .onFocusChanged {
@@ -395,31 +392,25 @@ fun DetailsScreen(
                     .openLinkOnTap(uriHandler) { descriptionLayoutResult }
             )
 
-            AnimatedVisibility(!isEditorFocused && state.icalEntry.url != null) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-
-                    UrlCard(
-                        url = state.icalEntry.url ?: Url(""),
-                        allowEditing = state.allowEditing(),
-                        onClick = onAction,
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    )
-                }
+            AnimatedVisibility(state.icalEntry.url != null) {
+                UrlCard(
+                    url = state.icalEntry.url ?: Url(""),
+                    allowEditing = state.allowEditing(),
+                    onClick = onAction,
+                    modifier = Modifier.padding(vertical = 8.dp).fillMaxWidth()
+                )
             }
 
-            AnimatedVisibility(!isEditorFocused && state.icalEntry.location != null) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-
-                    LocationCard(
-                        location = state.icalEntry.location?:"",
-                        allowEditing = state.allowEditing(),
-                        onClick = onAction,
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    )
-                }
+            AnimatedVisibility(state.icalEntry.location != null) {
+                LocationCard(
+                    location = state.icalEntry.location?:"",
+                    allowEditing = state.allowEditing(),
+                    onClick = onAction,
+                    modifier = Modifier.padding(vertical = 8.dp).fillMaxWidth()
+                )
             }
 
-            AnimatedVisibility(!isEditorFocused && state.icalEntry.alarms.isNotEmpty()) {
+            AnimatedVisibility(state.icalEntry.alarms.isNotEmpty()) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
@@ -450,7 +441,7 @@ fun DetailsScreen(
                 }
             }
 
-            AnimatedVisibility(!isEditorFocused && state.icalEntry.attachments.isNotEmpty()) {
+            AnimatedVisibility(state.icalEntry.attachments.isNotEmpty()) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
@@ -466,10 +457,7 @@ fun DetailsScreen(
                 }
             }
 
-            AnimatedVisibility(!isEditorFocused) {
-                WavyHorizontalDivider(modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
-
-            }
+            WavyHorizontalDivider(modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
 
             val sortedSubtasks = state.subtasks.sortedWith(
                 compareBy<IcalEntry> { if(it.syncState.isDeletedState()) 1 else 0 }
@@ -478,7 +466,7 @@ fun DetailsScreen(
 
             val (deletedSubtasks, activeSortedSubtasks) = sortedSubtasks.partition { it.syncState.isDeletedState() }
 
-            AnimatedVisibility(!isEditorFocused && activeSortedSubtasks.isNotEmpty()) {
+            AnimatedVisibility(activeSortedSubtasks.isNotEmpty()) {
                 ReorderableColumn(
                     list = activeSortedSubtasks,
                     onSettle = { fromIndex, toIndex ->
@@ -535,13 +523,13 @@ fun DetailsScreen(
             }
 
 
-            AnimatedVisibility(!isEditorFocused && !showDeletedSubtasks && deletedSubtasks.isNotEmpty()) {
+            AnimatedVisibility(!showDeletedSubtasks && deletedSubtasks.isNotEmpty()) {
                 TextButton(onClick = { showDeletedSubtasks = true }) {
                     Text(stringResource(Res.string.show_deleted_subtasks))
                 }
             }
 
-            AnimatedVisibility(!isEditorFocused && showDeletedSubtasks && deletedSubtasks.isNotEmpty()) {
+            AnimatedVisibility(showDeletedSubtasks && deletedSubtasks.isNotEmpty()) {
                 Column(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -575,7 +563,7 @@ fun DetailsScreen(
 
             // While not editing, leave room to scroll everything above the FAB. While editing the FAB
             // is hidden or out of the way and the formatting bar takes its own space below.
-            Spacer(modifier = Modifier.height(if(isEditorFocused) 16.dp else 112.dp).animateContentSize())
+            Spacer(modifier = Modifier.height(112.dp))
         }
 
         // Formatting toolbar below the scrolling content, at the bottom of the (IME-inset) area, i.e.
@@ -584,7 +572,7 @@ fun DetailsScreen(
         // keyboard/selection stay. It expands/shrinks (rather than slides) because it takes layout
         // space: the scroll viewport resizes along with it instead of jumping.
         AnimatedVisibility(
-            visible = isEditorFocused && state.allowEditing(),
+            visible = (summaryIsFocused || descriptionIsFocused)  && state.allowEditing(),
             enter = expandVertically(expandFrom = Alignment.Top),
             exit = shrinkVertically(shrinkTowards = Alignment.Top)
         ) {
@@ -611,7 +599,8 @@ fun DetailsScreen(
                 onUndo = { onAction(DetailsAction.OnUndo) },
                 allowUndo = state.changeBackstack.size > 1,
                 onRedo = { onAction(DetailsAction.OnRedo) },
-                allowRedo = state.allowRedo()
+                allowRedo = state.allowRedo(),
+                modifier = Modifier.padding(top = 8.dp)
             )
         }
     }
