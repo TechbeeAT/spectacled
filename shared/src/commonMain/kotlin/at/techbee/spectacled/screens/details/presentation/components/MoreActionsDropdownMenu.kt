@@ -2,7 +2,6 @@ package at.techbee.spectacled.screens.details.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalGridApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -51,7 +50,6 @@ import spectacled.shared.generated.resources.send_as_email
 import spectacled.shared.generated.resources.share
 import spectacled.shared.generated.resources.sharing
 
-@OptIn(ExperimentalGridApi::class)
 @Composable
 fun MoreActionsDropdownMenu(
     expanded: Boolean,
@@ -85,10 +83,13 @@ fun MoreActionsDropdownMenu(
                 text = stringResource(Res.string.copy),
                 icon = Icons.Outlined.FileCopy,
                 onClick = {
-                    onAction(DetailsAction.OnCreateCopy)
+                    onAction(DetailsAction.OnShowSheetOrDialog(DetailsSheetOrDialog.COPY))
                     onDismiss()
                 },
-                enabled = canWriteContent
+                // No write access needed: the copy may target any writable collection, even from a
+                // read-only one. Recurring entries can't be copied, like in the list, and a
+                // brand-new entry has no stored row to copy yet.
+                enabled = !icalEntry.isRecurring() && icalEntry.id != 0L
             )
 
             SquareDropdownMenuItem(
@@ -161,7 +162,7 @@ fun MoreActionsDropdownMenu(
                 text = stringResource(
                     Res.string.label_value,
                     stringResource(Res.string.created),
-                    icalEntry.created.formatLocalized(IcsDateTimeFormat.DATE_TIME)
+                    icalEntry.created.inDeviceZone().formatLocalized(IcsDateTimeFormat.DATE_TIME)
                 ),
                 style = MaterialTheme.typography.labelSmall,
                 color = LocalContentColor.current.copy(alpha = 0.5f)
@@ -170,7 +171,7 @@ fun MoreActionsDropdownMenu(
                 text = stringResource(
                     Res.string.label_value,
                     stringResource(Res.string.last_modified),
-                    (icalEntry.lastModified ?: icalEntry.created).formatLocalized(IcsDateTimeFormat.DATE_TIME)
+                    (icalEntry.lastModified ?: icalEntry.created).inDeviceZone().formatLocalized(IcsDateTimeFormat.DATE_TIME)
                 ),
                 style = MaterialTheme.typography.labelSmall,
                 color = LocalContentColor.current.copy(alpha = 0.5f)

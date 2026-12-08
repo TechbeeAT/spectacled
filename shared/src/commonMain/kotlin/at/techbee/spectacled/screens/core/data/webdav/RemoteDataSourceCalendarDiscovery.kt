@@ -332,7 +332,7 @@ suspend fun discoverCalendarsMultiplatform(
             return when(response.status) {
                 HttpStatusCode.NotFound -> DiscoverCalendarsResult.NotFound
                 HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden -> DiscoverCalendarsResult.NotAuthorized
-                else -> DiscoverCalendarsResult.Failed(response.status, "Home Collections couldn't be fetched.", "${response.status.description} ${response.status.value}")
+                else -> DiscoverCalendarsResult.Failed(response.status, "Calendars/Folders couldn't be fetched.", "${response.status.description} ${response.status.value}")
             }
         }
 
@@ -340,7 +340,6 @@ suspend fun discoverCalendarsMultiplatform(
             val multistatusResponse = calDavXml.decodeFromReader(
                 WebDavMultiStatus.serializer(), xmlStreaming.newReader(response.bodyAsText())
             )
-            print("Parsed response: $multistatusResponse")
 
             val allResponseCodes = multistatusResponse.responses.flatMap { response -> response.propstat.map { it.status } }
             when {

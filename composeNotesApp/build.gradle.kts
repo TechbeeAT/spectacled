@@ -15,7 +15,11 @@ kotlin {
     // Android target configured via androidLibrary block (replaces androidTarget + android{})
     android {
         namespace = "at.techbee.spectacled.notes.lib" // namespace must be different from in androidNotesApp, otherwise it will conflict
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+        }
         minSdk = libs.versions.android.minSdk.get().toInt()
 
         compilerOptions {
@@ -152,7 +156,8 @@ compose.desktop {
             // directory. Deliberately separate from the Debian package name below, which
             // has to stay a lowercase identifier.
             packageName = "spectacled Notes"
-            packageVersion = libs.versions.appVersionString.get()
+            // jpackage accepts only numeric versions, so drop a "-beta"-style channel suffix.
+            packageVersion = libs.versions.appVersionString.get().substringBefore("-")
             description = "Keep free-form notes and sync them over CalDAV"
             vendor = "Techbee e.U."
             // Deliberately ASCII: jpackage runs as a separate process and decodes its

@@ -34,15 +34,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -52,6 +53,7 @@ import at.techbee.spectacled.screens.core.domain.IcalEntry
 import at.techbee.spectacled.screens.core.domain.Status
 import at.techbee.spectacled.screens.core.domain.SyncState
 import at.techbee.spectacled.screens.core.formatLocalized
+import at.techbee.spectacled.screens.core.getPlatform
 import at.techbee.spectacled.screens.core.presentation.MarkdownVisualTransformation
 import at.techbee.spectacled.screens.core.presentation.components.SpecialRoundedCard
 import at.techbee.spectacled.theme.getColorSchemeForSeedColor
@@ -61,7 +63,6 @@ import spectacled.shared.generated.resources.category
 import spectacled.shared.generated.resources.delete
 import spectacled.shared.generated.resources.sync_conflict_detected
 import spectacled.shared.generated.resources.time
-import kotlin.time.ExperimentalTime
 
 @Composable
 fun ListItem(
@@ -112,24 +113,26 @@ fun ListItem(
 
             SwipeToDismissBox(
                 state = dismissState,
-                gesturesEnabled = allowEditing,
+                gesturesEnabled = allowEditing && getPlatform().platform.isMobile,
                 backgroundContent = {
                     // Background color or icon revealed during the swipe
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                color = MaterialTheme.colorScheme.errorContainer,
-                                shape = RoundedCornerShape(16.dp)
+                    if(!icalEntry.syncState.isDeletedState()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    color = MaterialTheme.colorScheme.errorContainer,
+                                    shape = RoundedCornerShape(16.dp)
+                                )
+                                .padding(horizontal = 16.dp),
+                            contentAlignment = if(dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart) Alignment.CenterEnd else Alignment.CenterStart
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Delete,
+                                contentDescription = stringResource(Res.string.delete),
+                                tint = MaterialTheme.colorScheme.onErrorContainer
                             )
-                            .padding(horizontal = 16.dp),
-                        contentAlignment = if(dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart) Alignment.CenterEnd else Alignment.CenterStart
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = stringResource(Res.string.delete),
-                            tint = MaterialTheme.colorScheme.onErrorContainer
-                        )
+                        }
                     }
                 },
                 content = {
@@ -171,7 +174,7 @@ fun ListItem(
                                     if (icalEntry.summary?.isBlank() == false)
                                         Text(
                                             text = MarkdownVisualTransformation(LocalContentColor.current).formatAnnotatedString(icalEntry.summary),
-                                            style = MaterialTheme.typography.titleMedium,
+                                            style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Content),
                                             textDecoration = if (icalEntry.status == Status.CANCELLED) TextDecoration.LineThrough else null,
                                             maxLines = 3,
                                             overflow = TextOverflow.Ellipsis,
@@ -182,6 +185,7 @@ fun ListItem(
                                     if (icalEntry.description?.isBlank() == false)
                                         Text(
                                             text = MarkdownVisualTransformation(LocalContentColor.current).formatAnnotatedString(icalEntry.description),
+                                            style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
                                             textDecoration = if (icalEntry.status == Status.CANCELLED) TextDecoration.LineThrough else null,
                                             maxLines = 5,
                                             overflow = TextOverflow.Ellipsis,
@@ -249,7 +253,6 @@ fun ListItem(
 }
 
 
-@OptIn(ExperimentalTime::class)
 @Preview
 @Composable
 private fun ListItem_first_Preview() {
@@ -266,7 +269,6 @@ private fun ListItem_first_Preview() {
     )
 }
 
-@OptIn(ExperimentalTime::class)
 @Preview
 @Composable
 private fun ListItem_last_Preview_with_color() {
@@ -284,7 +286,6 @@ private fun ListItem_last_Preview_with_color() {
 }
 
 
-@OptIn(ExperimentalTime::class)
 @Preview
 @Composable
 private fun ListItem_first_and_last_Preview_with_color() {
@@ -301,7 +302,6 @@ private fun ListItem_first_and_last_Preview_with_color() {
     )
 }
 
-@OptIn(ExperimentalTime::class)
 @Preview
 @Composable
 private fun ListItem_middle_Preview_with_color() {
@@ -318,7 +318,6 @@ private fun ListItem_middle_Preview_with_color() {
     )
 }
 
-@OptIn(ExperimentalTime::class)
 @Preview
 @Composable
 private fun ListItem_middle_Preview_no_summary_and_description() {
@@ -342,7 +341,6 @@ private fun ListItem_middle_Preview_no_summary_and_description() {
     )
 }
 
-@OptIn(ExperimentalTime::class)
 @Preview
 @Composable
 private fun ListItem_withTime_Preview() {
@@ -360,7 +358,6 @@ private fun ListItem_withTime_Preview() {
     )
 }
 
-@OptIn(ExperimentalTime::class)
 @Preview
 @Composable
 private fun ListItem_Task_with_dtstart_Preview() {
@@ -378,7 +375,28 @@ private fun ListItem_Task_with_dtstart_Preview() {
     )
 }
 
-
+@Preview
+@Composable
+private fun ListItem_RTL_Mix_Preview() {
+    ListItem(
+        icalEntry = IcalEntry.getSampleIcalEntry().copy(
+            summary = "This is latin\n" +
+                    "عندما يريد العالم أن يتكلّم ، فهو يتحدّث بلغة يونيكود\n" +
+                    "and latin again\n",
+            description = "This is latin\n" +
+                    "عندما يريد العالم أن يتكلّم ، فهو يتحدّث بلغة يونيكود\n" +
+                    "and latin again\n",
+        ),
+        isFirst = false,
+        isLast = false,
+        isSelected = false,
+        onClick = {},
+        onLongClick = {},
+        onSwipeToDelete = {},
+        deletePending = false,
+        allowEditing = true
+    )
+}
 
 
 

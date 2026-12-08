@@ -16,19 +16,14 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SheetState
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TriStateCheckbox
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.state.ToggleableState
@@ -56,7 +51,6 @@ fun TaskStatusProgressPickerBottomSheet(
     status: Status?,
     percentComplete: Long?,
     priority: Long?,
-    sheetState: SheetState,
     onProgressUpdated: (Long) -> Unit,
     onStatusUpdated: (Status?) -> Unit,
     onPriorityUpdated: (Long?) -> Unit,
@@ -64,7 +58,6 @@ fun TaskStatusProgressPickerBottomSheet(
 ) {
 
     BottomSheetWithMenu(
-        sheetState = sheetState,
         onDismiss = { onDismiss() },
         menuActionRight = {
             TextButton(
@@ -140,16 +133,20 @@ fun TaskStatusProgressPickerBottomSheet(
 
                 val currentPriority = Priority.fromIcsValue(priority)
 
-                // Local continuous value for smooth dragging
-                var sliderValue by remember(priority) { mutableFloatStateOf(currentPriority.ordinal.toFloat()) }
+                // Local slider state for smooth dragging; reset whenever the stored priority changes
+                val sliderState = remember(priority) {
+                    SliderState(
+                        value = currentPriority.ordinal.toFloat(),
+                        steps = Priority.entries.size - 2,
+                        trackRange = 0f..(Priority.entries.size - 1).toFloat(),
+                    )
+                }
 
                 Slider(
-                    value = sliderValue,
-                    valueRange = 0f..(Priority.entries.size - 1).toFloat(),
-                    steps = Priority.entries.size - 2,
-                    onValueChange = { sliderValue = it },
+                    state = sliderState,
+                    onValueChange = { sliderState.value = it },
                     onValueChangeFinished = {
-                        val newPriority = Priority.fromSliderStep(sliderValue.roundToInt())
+                        val newPriority = Priority.fromSliderStep(sliderState.value.roundToInt())
                         if (newPriority != currentPriority)
                             onPriorityUpdated(newPriority.icsValue)
                     },
@@ -163,7 +160,7 @@ fun TaskStatusProgressPickerBottomSheet(
                                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, AssistChipDefaults.shape)
                         ) {
                             Text(
-                                text = stringResource(Priority.fromSliderStep(sliderValue.roundToInt()).stringRes),
+                                text = stringResource(Priority.fromSliderStep(sliderState.value.roundToInt()).stringRes),
                                 style = MaterialTheme.typography.labelLarge,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -183,7 +180,6 @@ fun TaskStatusProgressPickerBottomSheet(
 
 
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Preview(showBackground = true)
 @Composable
 private fun TaskStatusProgressPickerBottomSheet_Preview() {
@@ -193,7 +189,6 @@ private fun TaskStatusProgressPickerBottomSheet_Preview() {
                 status = null,
                 percentComplete = 0L,
                 priority = 5,
-                sheetState = rememberBottomSheetState(initialValue = SheetValue.Expanded),
                 onStatusUpdated = {},
                 onProgressUpdated = {},
                 onPriorityUpdated = {},
@@ -203,7 +198,6 @@ private fun TaskStatusProgressPickerBottomSheet_Preview() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Preview(showBackground = true)
 @Composable
 private fun TaskStatusProgressPickerBottomSheet_inprocess_Preview() {
@@ -213,7 +207,6 @@ private fun TaskStatusProgressPickerBottomSheet_inprocess_Preview() {
                 status = Status.IN_PROCESS,
                 percentComplete = 33,
                 priority = null,
-                sheetState = rememberBottomSheetState(initialValue = SheetValue.Expanded),
                 onStatusUpdated = {},
                 onProgressUpdated = {},
                 onPriorityUpdated = {},

@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import at.techbee.spectacled.SpectacledVariant
 import at.techbee.spectacled.screens.core.MoveIcalEntriesUseCase
 import at.techbee.spectacled.screens.core.PlatformSyncTrigger
+import at.techbee.spectacled.screens.core.alarm.AlarmCoordinator
 import at.techbee.spectacled.screens.core.data.PlatformCredentialStore
 import at.techbee.spectacled.screens.core.data.PlatformUserAppPreferencesStore
 import at.techbee.spectacled.screens.core.data.ai.AI_BATCH_CATEGORY_PREFIX
@@ -19,6 +20,7 @@ import at.techbee.spectacled.screens.core.data.ai.toIcalEntries
 import at.techbee.spectacled.screens.core.data.claude.KtorRemoteClaudeDataSource
 import at.techbee.spectacled.screens.core.data.ics.IcsDateTime
 import at.techbee.spectacled.screens.core.domain.IcalEntry
+import at.techbee.spectacled.screens.core.domain.SyncState
 import at.techbee.spectacled.screens.core.domain.repository.CalendarRepository
 import at.techbee.spectacled.screens.core.domain.repository.IcalEntryRepository
 import at.techbee.spectacled.screens.core.ioDispatcher
@@ -30,11 +32,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import spectacled.shared.generated.resources.Res
 import spectacled.shared.generated.resources.recurring_entry_read_only_snackbar
-import kotlin.time.ExperimentalTime
-import kotlin.uuid.ExperimentalUuidApi
+import spectacled.shared.generated.resources.trashbin_emptied
+import spectacled.shared.generated.resources.trashbin_emptied_x_not_yet_synced
 
 class ListViewModel(
     private val calendarRepository: CalendarRepository,
@@ -44,6 +47,7 @@ class ListViewModel(
     private val userAppPreferencesStore: PlatformUserAppPreferencesStore,
     private val moveIcalEntriesUseCase: MoveIcalEntriesUseCase,
     private val client: HttpClient,
+    private val alarmCoordinator: AlarmCoordinator,
     val spectacledVariant: SpectacledVariant
 ): ViewModel() {
 
@@ -72,7 +76,7 @@ class ListViewModel(
             listSortedByAscending = userAppPreferencesStore.listSortedByAscending,
             listLayout = userAppPreferencesStore.listLayout,
             listCollapsedGroups = userAppPreferencesStore.listCollapsedGroups,
-            listFilterCriteria = userAppPreferencesStore.listFilterCriteria.get(calendarId)?: ListFilterCriteria(),
+            listFilterCriteria = userAppPreferencesStore.listFilterCriteria[calendarId] ?: ListFilterCriteria(),
             spectacledVariant = spectacledVariant
         ).recompute() }
         refreshDragAndDropList()   // drop whatever the previously opened calendar left behind
@@ -160,8 +164,7 @@ class ListViewModel(
                     icalEntries = emittedIcalEntries,
                     isRefreshing = false,
                     errorMessage = null,
-                    navigateUp = false,
-                    snackbarText = null
+                    navigateUp = false
                 ).recompute() }
 
                 refreshDragAndDropList()
@@ -200,7 +203,6 @@ class ListViewModel(
     }
 
 
-    @OptIn(ExperimentalTime::class, ExperimentalUuidApi::class)
     fun onAction(action: ListAction) {
         when(action) {
             is ListAction.OnListFilterCriteriaChanged -> {
@@ -214,7 +216,7 @@ class ListViewModel(
             is ListAction.OnTriggerSync -> syncTrigger.requestImmediate(listOf(_state.value.calendar.id))
             is ListAction.OnIcalEntryClicked -> {  _state.update { it.copy(navigateToIcalEntryId = action.id) } }
             is ListAction.OnSortedByChanged -> {
-                updateList(action.listSortedBy, action.listSortedByAscending, _state.value.listFilterCriteria)
+                updateList(action.listSortedBy, action.listSortedByAscending, _state.value.listFilterCriteria, true)
                 userAppPreferencesStore.listSortedBy = action.listSortedBy
                 userAppPreferencesStore.listSortedByAscending = action.listSortedByAscending
             }
@@ -240,16 +242,12 @@ class ListViewModel(
             is ListAction.OnToggleMultiselectItem -> toggleMultiselectItem(action.icalEntryId)
             ListAction.OnClearMultiselectItems -> { _state.update { it.copy(multiselectItems = null) } }
             is ListAction.OnShowDeleteSelectedItemsDialog -> { _state.update { it.copy(showDeleteSelectedItemsDialog = action.showDialog) }}
-            is ListAction.OnSwipeToDelete -> {
-                // Select (never toggle) the swiped entry so it is part of the dialog and the swiped box resets on dismiss
-                _state.update { it.copy(
-                    multiselectItems = (it.multiselectItems ?: emptyList()).let { items -> if(action.icalEntryId in items) items else items + action.icalEntryId },
-                    showDeleteSelectedItemsDialog = true
-                ) }
-            }
             ListAction.OnDeleteSelectedItems -> onDeleteSelectedItems()
-            is ListAction.OnShowMoveSelectedItemsDialog -> { _state.update { it.copy(showMoveSelectedItemsDialog = action.showDialog) }}
+            is ListAction.OnShowSwipeToDeleteDialog -> { _state.update { it.copy(showSwipeToDeleteDialog = action.icalEntryId) } }
+            is ListAction.OnDeleteEntry -> onDeleteEntry(action.icalEntryId)
+            is ListAction.OnShowMoveOrCopySelectedItemsDialog -> { _state.update { it.copy(showMoveOrCopySelectedItemsDialog = action.mode) }}
             is ListAction.OnMoveSelectedItems -> onMoveSelectedItems(action.targetCalendarId)
+            is ListAction.OnCopySelectedItems -> onCopySelectedItems(action.targetCalendarId)
             is ListAction.OnUpdateOrderNo -> onUpdateOrderNo(action.fromIndex, action.toIndex)
             ListAction.OnPersistOrderNo -> onPersistOrderNo()
             is ListAction.OnToggleListGroupExpanded -> onToggleListGroupExpanded(action.listGroup)
@@ -282,6 +280,9 @@ class ListViewModel(
             is ListAction.OnTogglePinEntry -> { onUpdatePinOfSelectedItems(action.pin) }
             is ListAction.OnGoToSelectedDate -> { onGoToDate(action.selectedDate) }
             is ListAction.OnToggleProgress -> { onUpdateProgress(action.icalEntryId) }
+            is ListAction.OnScrollToTop -> { _state.update { it.copy(scrollToTop = action.scroll) }}
+            is ListAction.OnShowEmptyTrashbinDialog -> { _state.update { it.copy(showEmptyTrashbinDialog = action.showDialog) } }
+            is ListAction.OnEmptyTrashbin -> { onEmptyTrashbin() }
         }
     }
 
@@ -327,7 +328,7 @@ class ListViewModel(
                 OpenAiCompatibleDataSource(client, baseUrl, model, userAppPreferencesStore.openAiApiKey)
             }
 
-            AiProvider.NONE -> object: AiDeriveEntriesDataSource {
+            AiProvider.DISABLED -> object: AiDeriveEntriesDataSource {
                 override suspend fun deriveEntries(
                     rawText: String,
                     variant: SpectacledVariant,
@@ -366,6 +367,7 @@ class ListViewModel(
                         it.toIcalEntries(calendarId, batchCategory, spectacledVariant, includeSubtasks = createSubtasks)
                     }
                     toInsert.forEach { icalEntryRepository.insertOrUpdateIcalEntry(it) }
+                    alarmCoordinator.reconcile()
 
                     if(toInsert.isNotEmpty()) {
                         syncTrigger.requestImmediate(listOf(calendarId))
@@ -411,7 +413,7 @@ class ListViewModel(
                         icalEntryRepository.updateCategory(
                             id = icalEntry.id,
                             categories = newCategories,
-                            lastModified = IcsDateTime.now(),
+                            lastModified = IcsDateTime.nowUtc(),
                             syncState = icalEntry.syncState.afterLocalEdit()
                         )
                     }
@@ -421,13 +423,19 @@ class ListViewModel(
     }
 
 
-    private fun updateList(listSortedBy: ListSortedBy, listSortedByAscending: Boolean, listFilterCriteria: ListFilterCriteria) {
+    private fun updateList(
+        listSortedBy: ListSortedBy,
+        listSortedByAscending: Boolean,
+        listFilterCriteria: ListFilterCriteria,
+        scrollToTop: Boolean = false
+    ) {
 
         _state.update { it.copy(
             listSortedBy = listSortedBy,
             listSortedByAscending = listSortedByAscending,
             listFilterCriteria = listFilterCriteria,
-            isRefreshing = false
+            isRefreshing = false,
+            scrollToTop = scrollToTop || it.scrollToTop  // don't cancel a scroll still pending
         ).recompute() }
         refreshDragAndDropList()
     }
@@ -439,10 +447,28 @@ class ListViewModel(
 
         viewModelScope.launch {
             // Recurring entries are read-only, so exclude them even if a selection somehow contains one.
-            _state.value.multiselectItems?.let { icalEntryRepository.markAsDeleted(withoutRecurringEntries(it)) }
+            _state.value.multiselectItems?.let { selected ->
+                val ids = withoutRecurringEntries(selected)
+                icalEntryRepository.markAsDeleted(ids)
+                alarmCoordinator.onEntriesDoneOrDeleted(ids)
+            }
             syncTrigger.requestImmediate(listOf(_state.value.calendar.id))
             syncTrigger.triggerWidgetUpdate()
             _state.update { it.copy(multiselectItems = null, showDeleteSelectedItemsDialog = false) }
+        }
+    }
+
+    private fun onDeleteEntry(icalEntryId: Long) {
+        // Close the dialog first so it can neither stay open on missing write access nor hang on a failing delete
+        _state.update { it.copy(showSwipeToDeleteDialog = null) }
+        if(!state.value.calendar.canWriteContent())
+            return
+
+        viewModelScope.launch {
+            icalEntryRepository.markAsDeleted(listOf(icalEntryId))
+            alarmCoordinator.onEntriesDoneOrDeleted(listOf(icalEntryId))
+            syncTrigger.requestImmediate(listOf(_state.value.calendar.id))
+            syncTrigger.triggerWidgetUpdate()
         }
     }
 
@@ -458,7 +484,21 @@ class ListViewModel(
         // Off the Main dispatcher: the use case may download attachments before the local move.
         viewModelScope.launch(ioDispatcher) {
             moveIcalEntriesUseCase.move(ids, targetCalendarId)
-            _state.update { it.copy(multiselectItems = null, showMoveSelectedItemsDialog = false) }
+            _state.update { it.copy(multiselectItems = null, showMoveOrCopySelectedItemsDialog = null) }
+        }
+    }
+
+    private fun onCopySelectedItems(targetCalendarId: Long) {
+
+        // No write access needed on the source: copying out of a read-only collection is allowed,
+        // the dialog only offers writable targets.
+        // Recurring entries are read-only, so exclude them like for a move.
+        val ids = _state.value.multiselectItems?.let { withoutRecurringEntries(it) } ?: return
+
+        // Off the Main dispatcher: the use case may download attachments before the local copy.
+        viewModelScope.launch(ioDispatcher) {
+            moveIcalEntriesUseCase.copy(ids, targetCalendarId)
+            _state.update { it.copy(multiselectItems = null, showMoveOrCopySelectedItemsDialog = null) }
         }
     }
 
@@ -478,7 +518,7 @@ class ListViewModel(
                     icalEntryRepository.updateColor(
                         id = icalEntry.id,
                         color = if(color == Color.Unspecified) null else color,
-                        lastModified = IcsDateTime.now(),
+                        lastModified = IcsDateTime.nowUtc(),
                         syncState = icalEntry.syncState.afterLocalEdit()
                     )
                 }
@@ -511,6 +551,10 @@ class ListViewModel(
                 lastModified = updatedEntry.lastModified,
                 syncState = updatedEntry.syncState
             )
+            if (updatedEntry.isDoneOrCancelled())
+                alarmCoordinator.onEntriesDoneOrDeleted(listOf(updatedEntry.id))
+            else
+                alarmCoordinator.reconcile()
             syncTrigger.requestImmediate(listOf(_state.value.calendar.id))
             syncTrigger.triggerWidgetUpdate()
         }
@@ -592,5 +636,26 @@ class ListViewModel(
 
     private fun onGoToDate(selectedDate: IcsDateTime?) {
         selectedDate?.let { _state.update { it.copy(scrollToDate = selectedDate) } }
+    }
+
+    private fun onEmptyTrashbin() {
+        val calendarId = loadedCalendarId ?: return
+        viewModelScope.launch {
+            icalEntryRepository.deleteTrashedByCalendar(calendarId)
+            // Entries deleted on this device can only be removed for good once the deletion reached
+            // the server. Until then they stay in the trashbin: after the sync they can be emptied
+            // manually, otherwise the regular cleanup during sync purges them later.
+            val notYetSynced = state.value.icalEntries.count { it.syncState == SyncState.LOCAL_DELETED }
+            val message = if (notYetSynced > 0)
+                getPluralString(Res.plurals.trashbin_emptied_x_not_yet_synced, notYetSynced, notYetSynced)
+            else
+                getString(Res.string.trashbin_emptied)
+            _state.update {
+                it.copy(
+                    snackbarText = message,
+                    showEmptyTrashbinDialog = false
+                )
+            }
+        }
     }
 }

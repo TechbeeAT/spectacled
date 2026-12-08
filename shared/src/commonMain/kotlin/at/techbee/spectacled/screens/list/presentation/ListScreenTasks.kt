@@ -55,6 +55,18 @@ fun ListScreenTasks(
         hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
     }
 
+    LaunchedEffect(state.scrollToTop) {
+        if(state.scrollToTop) {
+            // Reset in finally: a user gesture cancels the animation, and a flag left at true
+            // would keep the next scroll request from restarting this effect.
+            try {
+                lazyListState.animateScrollToItem(0)
+            } finally {
+                onAction(ListAction.OnScrollToTop(false))
+            }
+        }
+    }
+
     @Composable
     fun LazyItemScope.getTaskListItem(
         icalEntry: IcalEntry,
@@ -67,7 +79,7 @@ fun ListScreenTasks(
             icalEntry = icalEntry,
             isSelected = state.multiselectItems?.contains(icalEntry.id) == true || isDragging,
             allowEditing = state.calendar.canWriteContent() && !icalEntry.syncState.isDeletedState() && !icalEntry.isRecurring(),
-            deletePending = state.showDeleteSelectedItemsDialog && state.multiselectItems?.contains(icalEntry.id) == true,
+            deletePending = state.showSwipeToDeleteDialog == icalEntry.id,
             onClick = {
                 if (state.multiselectItems == null)
                     onAction(ListAction.OnIcalEntryClicked(icalEntry.id))
@@ -76,7 +88,7 @@ fun ListScreenTasks(
             },
             onLongClick = { onAction(ListAction.OnToggleMultiselectItem(icalEntry.id)) },
             onToggleProgress = { onAction(ListAction.OnToggleProgress(icalEntry.id)) },
-            onSwipeToDelete = { onAction(ListAction.OnSwipeToDelete(icalEntry.id)) },
+            onSwipeToDelete = { onAction(ListAction.OnShowSwipeToDeleteDialog(icalEntry.id)) },
             dragHandle = dragHandle,
             modifier = Modifier
                 .widthIn(max = 700.dp)
@@ -140,7 +152,8 @@ fun ListScreenTasks(
             listSections(
                 sections = state.sections.filter { it.kind != ListSection.Kind.TRASHBIN },
                 collapsedGroups = state.listCollapsedGroups,
-                onToggleGroup = { onAction(ListAction.OnToggleListGroupExpanded(it)) }
+                onToggleGroup = { onAction(ListAction.OnToggleListGroupExpanded(it)) },
+                onRequestEmptyTrashbin = { onAction(ListAction.OnShowEmptyTrashbinDialog(true)) }
             ) { icalEntry, section, _ ->
                 getTaskListItem(
                     icalEntry = icalEntry,
@@ -154,7 +167,8 @@ fun ListScreenTasks(
         listSections(
             sections = state.sections.filter { it.kind == ListSection.Kind.TRASHBIN },
             collapsedGroups = state.listCollapsedGroups,
-            onToggleGroup = { onAction(ListAction.OnToggleListGroupExpanded(it)) }
+            onToggleGroup = { onAction(ListAction.OnToggleListGroupExpanded(it)) },
+            onRequestEmptyTrashbin = { onAction(ListAction.OnShowEmptyTrashbinDialog(true)) }
         ) { icalEntry, section, _ ->
             getTaskListItem(
                 icalEntry = icalEntry,

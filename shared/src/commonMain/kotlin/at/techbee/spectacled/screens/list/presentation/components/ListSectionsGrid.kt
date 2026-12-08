@@ -5,8 +5,6 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridScope
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import at.techbee.spectacled.screens.core.domain.IcalEntry
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListSection
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListSectionHeader
@@ -23,6 +21,7 @@ fun LazyStaggeredGridScope.listSections(
     sections: List<ListSection>,
     collapsedGroups: Set<String>,
     onToggleGroup: (String) -> Unit,
+    onRequestEmptyTrashbin: () -> Unit,
     itemContent: @Composable LazyStaggeredGridItemScope.(entry: IcalEntry, section: ListSection, index: Int) -> Unit
 ) {
     sections.forEach { section ->
@@ -38,7 +37,9 @@ fun LazyStaggeredGridScope.listSections(
                     headerIcon = if(header is ListSectionHeader.Res) header.iconDrawableRes else null,
                     isCollapsed = collapsed,
                     onToggleListGroupExpanded = onToggleGroup,
-                    modifier = if (section.dimmed) Modifier.alpha(0.33f) else Modifier
+                    isTrashbin = section.kind == ListSection.Kind.TRASHBIN,
+                    isDimmed = section.dimmed,
+                    onRequestEmptyTrashbin = onRequestEmptyTrashbin
                 )
             }
         }

@@ -74,9 +74,9 @@ fun ListScreenJournals(
                     onAction(ListAction.OnToggleMultiselectItem(icalEntry.id))
             },
             onLongClick = { onAction(ListAction.OnToggleMultiselectItem(icalEntry.id)) },
-            onSwipeToDelete = { onAction(ListAction.OnSwipeToDelete(icalEntry.id)) },
+            onSwipeToDelete = { onAction(ListAction.OnShowSwipeToDeleteDialog(icalEntry.id)) },
             showDayBlock = showDayBlock,
-            deletePending = state.showDeleteSelectedItemsDialog && state.multiselectItems?.contains(icalEntry.id) == true,
+            deletePending = state.showSwipeToDeleteDialog == icalEntry.id,
             allowEditing = state.calendar.canWriteContent() && !icalEntry.syncState.isDeletedState() && !icalEntry.isRecurring(),
             modifier = Modifier
                 .widthIn(max = 700.dp)
@@ -92,7 +92,7 @@ fun ListScreenJournals(
                 icalEntry = subtask,
                 isSelected = state.multiselectItems?.contains(subtask.id) == true,
                 allowEditing = state.calendar.canWriteContent() && !subtask.syncState.isDeletedState() && !subtask.isRecurring(),
-                deletePending = state.showDeleteSelectedItemsDialog && state.multiselectItems?.contains(subtask.id) == true,
+                deletePending = state.showSwipeToDeleteDialog == subtask.id,
                 onClick = {
                     if (state.multiselectItems == null)
                         onAction(ListAction.OnIcalEntryClicked(subtask.id))
@@ -101,7 +101,7 @@ fun ListScreenJournals(
                 },
                 onLongClick = { onAction(ListAction.OnToggleMultiselectItem(subtask.id)) },
                 onToggleProgress = { onAction(ListAction.OnToggleProgress(subtask.id)) },
-                onSwipeToDelete = { onAction(ListAction.OnSwipeToDelete(subtask.id)) },
+                onSwipeToDelete = { onAction(ListAction.OnShowSwipeToDeleteDialog(subtask.id)) },
                 modifier = Modifier.padding(start = 64.dp, end = 16.dp).then(modifier)
             )
         }
@@ -142,6 +142,18 @@ fun ListScreenJournals(
         }
     }
 
+    LaunchedEffect(state.scrollToTop) {
+        if(state.scrollToTop) {
+            // Reset in finally: a user gesture cancels the animation, and a flag left at true
+            // would keep the next scroll request from restarting this effect.
+            try {
+                lazyListState.animateScrollToItem(0)
+            } finally {
+                onAction(ListAction.OnScrollToTop(false))
+            }
+        }
+    }
+
 
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -152,7 +164,8 @@ fun ListScreenJournals(
         listSections(
             sections = state.sections,
             collapsedGroups = state.listCollapsedGroups,
-            onToggleGroup = { onAction(ListAction.OnToggleListGroupExpanded(it)) }
+            onToggleGroup = { onAction(ListAction.OnToggleListGroupExpanded(it)) },
+            onRequestEmptyTrashbin = { onAction(ListAction.OnShowEmptyTrashbinDialog(true)) }
         ) { icalEntry, section, index ->
 
             if (section.kind == ListSection.Kind.GROUPED) {

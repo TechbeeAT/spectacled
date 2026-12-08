@@ -29,7 +29,11 @@ kotlin {
     // Android target configured via androidLibrary block (replaces androidTarget + android{})
     android {
         namespace = "at.techbee.spectacled.shared"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+        }
         minSdk = libs.versions.android.minSdk.get().toInt()
 
         // Required for Compose Multiplatform resources to be bundled into the AAR
@@ -83,6 +87,7 @@ kotlin {
 
             implementation(libs.aboutlibraries.core)
             implementation(libs.aboutlibraries.compose.m3)
+            implementation(libs.multiplatform.markdown.renderer.m3) // or -m2
 
             implementation(libs.compose.pipette)
 
@@ -173,6 +178,12 @@ sqldelight {
         create("SpectacledDatabase") {
             packageName.set("at.techbee.spectacled.db")
             generateAsync.set(true)
+            // Schema snapshots (<version>.db) used to verify that the .sqm migrations turn every
+            // older database into exactly the schema of the .sq files. 1.db is the schema before
+            // the first migration. After adding a migration, add the snapshot of the new version with
+            // `./gradlew :shared:generateCommonMainSpectacledDatabaseSchema` and keep the existing ones.
+            schemaOutputDirectory.set(file("src/commonMain/sqldelight/databases"))
+            verifyMigrations.set(true)
         }
     }
 }
