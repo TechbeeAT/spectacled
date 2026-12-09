@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
@@ -80,8 +81,10 @@ import at.techbee.spectacled.screens.core.domain.Attachment
 import at.techbee.spectacled.screens.core.domain.CalendarComponent
 import at.techbee.spectacled.screens.core.domain.IcalEntry
 import at.techbee.spectacled.screens.core.domain.Status
+import at.techbee.spectacled.screens.core.presentation.MarkdownListContinuation
 import at.techbee.spectacled.screens.core.presentation.MarkdownTransformation
 import at.techbee.spectacled.screens.core.presentation.applyMarkdownFormat
+import at.techbee.spectacled.screens.core.presentation.applyMarkdownLineFormat
 import at.techbee.spectacled.screens.core.presentation.components.WavyHorizontalDivider
 import at.techbee.spectacled.screens.details.presentation.components.AlarmCard
 import at.techbee.spectacled.screens.details.presentation.components.AlarmPermissionHint
@@ -319,6 +322,7 @@ fun DetailsScreen(
 
                 BasicTextField(
                     state = summaryState,
+                    inputTransformation = MarkdownListContinuation,
                     textStyle = MaterialTheme.typography.headlineMedium.copy(color = LocalContentColor.current, textDirection = TextDirection.Content),
                     enabled = state.allowEditing(),
                     onTextLayout = { getResult -> summaryLayoutResult = getResult() },
@@ -364,6 +368,7 @@ fun DetailsScreen(
 
             BasicTextField(
                 state = descriptionState,
+                inputTransformation = MarkdownListContinuation,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(color = LocalContentColor.current, textDirection = TextDirection.Content),
                 enabled = state.allowEditing(),
                 onTextLayout = { getResult -> descriptionLayoutResult = getResult() },
@@ -581,20 +586,23 @@ fun DetailsScreen(
             enter = expandVertically(expandFrom = Alignment.Top),
             exit = shrinkVertically(shrinkTowards = Alignment.Top)
         ) {
-            FormattingBar(
-                onFormat = { format ->
-                    when (lastFocusedField) {
-                        EditorField.SUMMARY -> {
-                            summaryState.edit { applyMarkdownFormat(format) }
-                            summaryFocusRequester.requestFocus()
-                        }
-                        EditorField.DESCRIPTION -> {
-                            descriptionState.edit { applyMarkdownFormat(format) }
-                            descriptionFocusRequester.requestFocus()
-                        }
-                        null -> {}
+            fun formatFocusedEditor(transform: TextFieldBuffer.() -> Unit) {
+                when (lastFocusedField) {
+                    EditorField.SUMMARY -> {
+                        summaryState.edit(transform)
+                        summaryFocusRequester.requestFocus()
                     }
-                },
+                    EditorField.DESCRIPTION -> {
+                        descriptionState.edit(transform)
+                        descriptionFocusRequester.requestFocus()
+                    }
+                    null -> {}
+                }
+            }
+
+            FormattingBar(
+                onFormat = { format -> formatFocusedEditor { applyMarkdownFormat(format) } },
+                onLineFormat = { lineFormat -> formatFocusedEditor { applyMarkdownLineFormat(lineFormat) } },
                 onReleaseFocus = {
                     focusManager.clearFocus()
                     keyboardController?.hide()

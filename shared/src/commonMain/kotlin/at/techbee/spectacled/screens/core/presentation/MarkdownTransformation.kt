@@ -10,9 +10,11 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.em
 
 /**
- * Renders the app's inline Markdown (`*bold*`, `_italic_`, `~underline~`, URLs).
+ * Renders the app's Markdown: inline `*bold*`, `_italic_`, `~underline~` and URLs, plus the line
+ * formats `# heading` (levels 1 to 6) and `- list item`.
  *
  * Used as the [OutputTransformation] of the state-based `BasicTextField(state = ...)` editors, and
  * via [formatAnnotatedString] for read-only text such as list items. Offsets never change (the
@@ -21,10 +23,15 @@ import androidx.compose.ui.text.style.TextDecoration
  */
 class MarkdownTransformation(
     val localContentColor: Color,
-    val linkColor: Color = Color(0xFF2196F3)
+    val linkColor: Color = Color(0xFF2196F3),
+    /** Whether headings are enlarged; off for compact previews, where they stay bold only. */
+    val scaleHeadings: Boolean = true
 ) : OutputTransformation {
 
     val tagAlpha = 0.33f
+
+    /** Font size of heading levels 1 to 6, relative to the text around them. */
+    private val headingFontSizes = listOf(1.5.em, 1.3.em, 1.15.em, 1.05.em, 1.em, 1.em)
 
     override fun TextFieldBuffer.transformOutput() {
         formatAnnotatedString(asCharSequence().toString()).spanStyles.forEach {
@@ -89,6 +96,35 @@ class MarkdownTransformation(
 
         val result = builder.toAnnotatedString()
         val finalBuilder = AnnotatedString.Builder(result)
+
+        // Line-level formatting. The inline pass above keeps every character (delimiters are only
+        // faded), so offsets in the input are offsets in the result.
+        var lineStart = 0
+        input.split('\n').forEach { line ->
+            val lineEnd = lineStart + line.length
+
+            // Headings: "# Title" to "###### Title"
+            MarkdownLineFormat.HEADING.prefixRegex.find(line)?.let { match ->
+                val level = match.groupValues[1].length
+                finalBuilder.addStyle(
+                    SpanStyle(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = if (scaleHeadings) headingFontSizes.getOrElse(level - 1) { 1.em } else 1.em
+                    ),
+                    lineStart,
+                    lineEnd
+                )
+                finalBuilder.addStyle(SpanStyle(localContentColor.copy(alpha = tagAlpha)), lineStart, lineStart + level)
+            }
+
+            // List items: "- item", also indented
+            MarkdownLineFormat.LIST.prefixRegex.find(line)?.let { match ->
+                val markerPosition = lineStart + match.groupValues[1].length
+                finalBuilder.addStyle(SpanStyle(color = linkColor, fontWeight = FontWeight.Bold), markerPosition, markerPosition + 1)
+            }
+
+            lineStart = lineEnd + 1
+        }
 
         val linkStyle = SpanStyle(
             color = linkColor,
