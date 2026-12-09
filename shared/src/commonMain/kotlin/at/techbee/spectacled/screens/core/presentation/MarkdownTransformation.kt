@@ -94,7 +94,7 @@ class MarkdownTransformation(
             color = linkColor,
             textDecoration = TextDecoration.Underline
         )
-        findUrls(input).forEach { (range, url) ->
+        findUrls(input).forEach { [range, url] ->
             finalBuilder.addStyle(linkStyle, range.first, range.last + 1)
             finalBuilder.addLink(
                 LinkAnnotation.Url(url, styles = TextLinkStyles(style = linkStyle)),

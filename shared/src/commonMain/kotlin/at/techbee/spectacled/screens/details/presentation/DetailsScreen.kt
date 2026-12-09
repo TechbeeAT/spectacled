@@ -467,7 +467,7 @@ fun DetailsScreen(
                     .thenBy { it.orderNo ?: it.created.instant.toEpochMilliseconds() }
             )
 
-            val (deletedSubtasks, activeSortedSubtasks) = sortedSubtasks.partition { it.syncState.isDeletedState() }
+            val [deletedSubtasks, activeSortedSubtasks] = sortedSubtasks.partition { it.syncState.isDeletedState() }
 
             AnimatedVisibility(activeSortedSubtasks.isNotEmpty()) {
                 ReorderableColumn(
@@ -678,7 +678,7 @@ private fun Modifier.openLinkOnTap(
             // The state-based editor's OutputTransformation can only add styles, not link
             // annotations, so the URL is resolved from the text itself.
             val url = MarkdownTransformation.findUrls(text.text)
-                .firstOrNull { (range, _) -> offset in range }
+                .firstOrNull { [range, _] -> offset in range }
                 ?.second ?: continue
 
             try {
