@@ -5,11 +5,11 @@ import androidx.compose.foundation.text.input.insert
 import androidx.compose.ui.text.TextRange
 
 /**
- * The inline formatting options supported by [MarkdownVisualTransformation].
+ * The inline formatting options supported by [MarkdownTransformation].
  *
  * Each option is a single delimiter character that both opens and closes a span, e.g. `*bold*`.
  * Keeping the delimiters here means the formatter (this file) and the renderer
- * ([MarkdownVisualTransformation]) share a single source of truth.
+ * ([MarkdownTransformation]) share a single source of truth.
  */
 enum class MarkdownFormat(val tag: Char) {
     BOLD('*'),

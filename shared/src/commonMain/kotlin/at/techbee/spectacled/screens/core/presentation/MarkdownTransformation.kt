@@ -9,20 +9,27 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 
-class MarkdownVisualTransformation(
+/**
+ * Renders the app's inline Markdown (`*bold*`, `_italic_`, `~underline~`, URLs).
+ *
+ * Used as the [OutputTransformation] of the state-based `BasicTextField(state = ...)` editors, and
+ * via [formatAnnotatedString] for read-only text such as list items. Offsets never change (the
+ * delimiters stay visible, only faded), so the editor only gets styles added. Link annotations
+ * cannot be added in an [OutputTransformation]; editors resolve link taps via [findUrls].
+ */
+class MarkdownTransformation(
     val localContentColor: Color,
     val linkColor: Color = Color(0xFF2196F3)
-) : VisualTransformation {
+) : OutputTransformation {
 
     val tagAlpha = 0.33f
 
-    override fun filter(text: AnnotatedString): TransformedText {
-        return TransformedText(formatAnnotatedString(text), OffsetMapping.Identity)
+    override fun TextFieldBuffer.transformOutput() {
+        formatAnnotatedString(asCharSequence().toString()).spanStyles.forEach {
+            addStyle(it.item, it.start, it.end)
+        }
     }
 
     fun formatAnnotatedString(text: String?) = formatAnnotatedString(AnnotatedString(text ?: ""))
@@ -114,18 +121,3 @@ class MarkdownVisualTransformation(
     }
 }
 
-/**
- * Renders the same Markdown styling as [MarkdownVisualTransformation] in a state-based
- * `BasicTextField(state = ...)`. The offsets are unchanged (delimiters stay visible, only faded), so
- * only styles are added and the text itself is left alone. Link annotations cannot be added here;
- * tapping a link is handled by the caller via [MarkdownVisualTransformation.findUrls].
- */
-class MarkdownOutputTransformation(
-    private val markdown: MarkdownVisualTransformation
-) : OutputTransformation {
-    override fun TextFieldBuffer.transformOutput() {
-        markdown.formatAnnotatedString(asCharSequence().toString()).spanStyles.forEach {
-            addStyle(it.item, it.start, it.end)
-        }
-    }
-}

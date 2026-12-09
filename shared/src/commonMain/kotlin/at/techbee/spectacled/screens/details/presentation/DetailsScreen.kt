@@ -81,8 +81,7 @@ import at.techbee.spectacled.screens.core.domain.Attachment
 import at.techbee.spectacled.screens.core.domain.CalendarComponent
 import at.techbee.spectacled.screens.core.domain.IcalEntry
 import at.techbee.spectacled.screens.core.domain.Status
-import at.techbee.spectacled.screens.core.presentation.MarkdownOutputTransformation
-import at.techbee.spectacled.screens.core.presentation.MarkdownVisualTransformation
+import at.techbee.spectacled.screens.core.presentation.MarkdownTransformation
 import at.techbee.spectacled.screens.core.presentation.applyMarkdownFormat
 import at.techbee.spectacled.screens.core.presentation.components.WavyHorizontalDivider
 import at.techbee.spectacled.screens.details.presentation.components.AlarmCard
@@ -188,8 +187,8 @@ fun DetailsScreen(
 
     val contentColor = LocalContentColor.current
     val linkColor = MaterialTheme.colorScheme.primary
-    val markdownOutputTransformation = remember(contentColor, linkColor) {
-        MarkdownOutputTransformation(MarkdownVisualTransformation(localContentColor = contentColor, linkColor = linkColor))
+    val markdownTransformation = remember(contentColor, linkColor) {
+        MarkdownTransformation(localContentColor = contentColor, linkColor = linkColor)
     }
 
     // Which editor a formatting-bar tap should act on: the one that was last focused.
@@ -329,7 +328,7 @@ fun DetailsScreen(
                     textStyle = MaterialTheme.typography.headlineMedium.copy(color = LocalContentColor.current, textDirection = TextDirection.Content),
                     enabled = state.allowEditing(),
                     onTextLayout = { getResult -> summaryLayoutResult = getResult() },
-                    outputTransformation = markdownOutputTransformation,
+                    outputTransformation = markdownTransformation,
                     cursorBrush = SolidColor(LocalContentColor.current),
                     decorator = { innerTextField ->
                         Box {
@@ -374,7 +373,7 @@ fun DetailsScreen(
                 textStyle = MaterialTheme.typography.bodyMedium.copy(color = LocalContentColor.current, textDirection = TextDirection.Content),
                 enabled = state.allowEditing(),
                 onTextLayout = { getResult -> descriptionLayoutResult = getResult() },
-                outputTransformation = markdownOutputTransformation,
+                outputTransformation = markdownTransformation,
                 cursorBrush = SolidColor(LocalContentColor.current),
                 decorator = { innerTextField ->
                     Box {
@@ -657,7 +656,7 @@ private fun RecurringReadOnlyBanner(modifier: Modifier = Modifier) {
 private enum class EditorField { SUMMARY, DESCRIPTION }
 
 /**
- * Opens a URL (as found by [MarkdownVisualTransformation.findUrls]) when the user taps directly on it.
+ * Opens a URL (as found by [MarkdownTransformation.findUrls]) when the user taps directly on it.
  *
  * The tap position is validated against the laid-out text before the link is resolved:
  * [TextLayoutResult.getOffsetForPosition] clamps out-of-bounds positions to the nearest character,
@@ -687,7 +686,7 @@ private fun Modifier.openLinkOnTap(
 
             // The state-based editor's OutputTransformation can only add styles, not link
             // annotations, so the URL is resolved from the text itself.
-            val url = MarkdownVisualTransformation.findUrls(text.text)
+            val url = MarkdownTransformation.findUrls(text.text)
                 .firstOrNull { (range, _) -> offset in range }
                 ?.second ?: continue
 
