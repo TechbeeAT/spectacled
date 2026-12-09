@@ -114,8 +114,8 @@ fun DetailsScreenRoot(
     detailsViewModel: DetailsViewModel,
     onNavigate: (Route) -> Unit,
     onNavigateUp: () -> Unit,
-    removeSafeAreaPaddingValues: Boolean = false,
-    modifier: Modifier = Modifier.fillMaxSize()
+    modifier: Modifier = Modifier,
+    removeSafeAreaPaddingValues: Boolean = false
 ) {
     val detailsState by detailsViewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -560,7 +560,8 @@ private fun DetailsScreenRoot_Preview() {
     DetailsScreenRoot(
         detailsViewModel = koinViewModel<DetailsViewModel>(),
         onNavigate = {},
-        onNavigateUp = {}
+        onNavigateUp = {},
+        modifier = Modifier.fillMaxSize()
     )
 }
 

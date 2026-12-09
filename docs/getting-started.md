@@ -10,7 +10,7 @@ It takes about five minutes, most of which is creating an account with a
 provider.
 
 > **Prefer to watch?** The same walkthrough is available as a video:
-> <https://youtu.be/lu-Grqnp4no>
+> <https://youtu.be/q8FdECUVJBs>
 
 ---
 
@@ -49,8 +49,8 @@ used with Spectacled Tasks. If you're picking a host yourself, confirm
 
 ## 1. Open the app
 
-On first launch, Spectacled asks for exactly one thing: where your data should
-live. A welcome sheet appears over the app with two options.
+On first launch, Spectacled asks where your data should live. A welcome sheet
+appears over the app with two options.
 
 <img src="screenshots/s1_add_account.png" width="320" alt="App welcome screen">
 
@@ -60,6 +60,20 @@ live. A welcome sheet appears over the app with two options.
 
 Nothing is stored anywhere until you complete one of these, and neither option
 creates an account with us - there isn't one to create.
+
+**Using the web app?** Browsers don't let a web page talk directly to a CalDAV
+server on another domain, so the web version asks one extra question first:
+**which proxy to use**. Both options above stay greyed out until you've picked
+one:
+
+- **My own proxy server** (recommended) - you run the small proxy yourself, so
+  nobody else is in between.
+- **Spectacled proxy (hosted by us)** - no setup needed, but your CalDAV user
+  name and password pass through a server we operate. You'll be asked to
+  confirm this before it's used.
+
+You can change this later under **Settings → Proxy server**. The Android, iOS,
+and desktop apps skip this step.
 
 ---
 
