@@ -26,6 +26,12 @@ val xxxKey = localProperties.getProperty("XXX_API_KEY") ?: System.getenv("XXX_AP
  */
 
 kotlin {
+    compilerOptions {
+        // expect/actual classes are still Beta (KT-61573); the platform abstractions rely on them,
+        // so silence the per-declaration warning.
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+
     // Android target configured via androidLibrary block (replaces androidTarget + android{})
     android {
         namespace = "at.techbee.spectacled.shared"
