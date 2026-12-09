@@ -1,14 +1,17 @@
 package at.techbee.spectacled.screens.core.presentation
 
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.delete
+import androidx.compose.foundation.text.input.insert
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.TextFieldValue
 
 /**
- * The inline formatting options supported by [MarkdownVisualTransformation].
+ * The inline formatting options supported by [MarkdownTransformation].
  *
  * Each option is a single delimiter character that both opens and closes a span, e.g. `*bold*`.
  * Keeping the delimiters here means the formatter (this file) and the renderer
- * ([MarkdownVisualTransformation]) share a single source of truth.
+ * ([MarkdownTransformation]) share a single source of truth.
  */
 enum class MarkdownFormat(val tag: Char) {
     BOLD('*'),
@@ -17,88 +20,75 @@ enum class MarkdownFormat(val tag: Char) {
 }
 
 /**
- * Applies [format] to this [TextFieldValue] and returns the new value, ready to be assigned back to
- * the editor's state. Intended to be called from a formatting button.
+ * Applies [format] to the text held by this [TextFieldBuffer], i.e. inside `TextFieldState.edit { }`.
+ * Intended to be called from a formatting button.
  *
  * - If text is selected, the selection is wrapped with the format's delimiter on each side and stays
  *   selected afterwards.
  * - If nothing is selected, an empty delimiter pair is inserted at the caret and the caret is placed
  *   between the two delimiters, ready for the user to type.
  */
-fun TextFieldValue.applyMarkdownFormat(format: MarkdownFormat): TextFieldValue {
-    val tag = format.tag
+fun TextFieldBuffer.applyMarkdownFormat(format: MarkdownFormat) {
+    val tag = format.tag.toString()
 
-    return if (selection.collapsed) {
+    if (selection.collapsed) {
         // No selection: insert an empty tag pair and place the caret between the tags.
         val at = selection.start
-        val newText = buildString {
-            append(text, 0, at)
-            append(tag)
-            append(tag)
-            append(text, at, text.length)
-        }
-        copy(text = newText, selection = TextRange(at + 1))
+        insert(at, tag + tag)
+        selection = TextRange(at + 1)
     } else {
         // Selection: wrap it and keep the same text selected (shifted by the opening delimiter).
         val start = selection.min
         val end = selection.max
-        val newText = buildString {
-            append(text, 0, start)
-            append(tag)
-            append(text, start, end)
-            append(tag)
-            append(text, end, text.length)
-        }
-        copy(text = newText, selection = TextRange(start + 1, end + 1))
+        insert(end, tag)
+        insert(start, tag)
+        selection = TextRange(start + 1, end + 1)
     }
 }
-
-/** Wraps the selection (or inserts a tag pair at the caret) with the bold delimiter. */
-fun TextFieldValue.formatBold(): TextFieldValue = applyMarkdownFormat(MarkdownFormat.BOLD)
-
-/** Wraps the selection (or inserts a tag pair at the caret) with the italic delimiter. */
-fun TextFieldValue.formatItalic(): TextFieldValue = applyMarkdownFormat(MarkdownFormat.ITALIC)
-
-/** Wraps the selection (or inserts a tag pair at the caret) with the underline delimiter. */
-fun TextFieldValue.formatUnderline(): TextFieldValue = applyMarkdownFormat(MarkdownFormat.UNDERLINE)
 
 
 private val markdownListItemRegex = Regex("""^(\s*)- (.*)$""")
 
 /**
- * Continues a Markdown list ("- item") when Enter was just typed in this new value, coming from
- * [previous]. Intended to be called from the editor's onValueChange, before storing the value.
+ * Continues a Markdown list ("- item") when Enter was just typed, given the text from before the
+ * edit, [originalText]. Used by [MarkdownListContinuation]; called on the buffer of the edit.
  *
  * - Enter at the end of (or inside) a list item starts the next line with the same indentation and "- ".
  * - Enter on an empty list item ("- " alone) ends the list: the marker is removed instead.
- * - Anything else (typing, pasting, deleting, Enter outside a list) is returned unchanged.
+ * - Anything else (typing, pasting, deleting, Enter outside a list) leaves the buffer unchanged.
  */
-fun TextFieldValue.continueMarkdownList(previous: TextFieldValue): TextFieldValue {
+fun TextFieldBuffer.continueMarkdownList(originalText: CharSequence) {
+    val text = asCharSequence().toString()
     // Only a single typed newline at the caret, nothing else changed
-    if (!selection.collapsed || text.length != previous.text.length + 1) return this
+    if (!selection.collapsed || text.length != originalText.length + 1) return
     val newlineAt = selection.start - 1
-    if (newlineAt < 0 || text[newlineAt] != '\n') return this
-    if (text.removeRange(newlineAt, newlineAt + 1) != previous.text) return this
+    if (newlineAt < 0 || text[newlineAt] != '\n') return
+    if (text.removeRange(newlineAt, newlineAt + 1) != originalText.toString()) return
 
     val lineStart = text.lastIndexOf('\n', newlineAt - 1) + 1
     val line = text.substring(lineStart, newlineAt)
-    val match = markdownListItemRegex.find(line) ?: return this
+    val match = markdownListItemRegex.find(line) ?: return
     val indent = match.groupValues[1]
     val itemText = match.groupValues[2]
 
-    return if (itemText.isBlank()) {
+    if (itemText.isBlank()) {
         // Empty item: drop the marker and the newline just typed, the caret stays on that line.
-        val newText = text.removeRange(lineStart, newlineAt + 1)
-        copy(text = newText, selection = TextRange(lineStart))
+        delete(lineStart, newlineAt + 1)
+        selection = TextRange(lineStart)
     } else {
         val marker = "$indent- "
-        val newText = text.substring(0, newlineAt + 1) + marker + text.substring(newlineAt + 1)
-        copy(text = newText, selection = TextRange(newlineAt + 1 + marker.length))
+        insert(newlineAt + 1, marker)
+        selection = TextRange(newlineAt + 1 + marker.length)
     }
 }
 
+/** [InputTransformation] that continues or ends Markdown lists on Enter, see [continueMarkdownList]. */
+object MarkdownListContinuation : InputTransformation {
+    override fun TextFieldBuffer.transformInput() = continueMarkdownList(originalText)
+}
 
-/** The line formatting options supported by [MarkdownVisualTransformation], applied with [applyMarkdownLineFormat]. */
+
+/** The line formatting options supported by [MarkdownTransformation], applied with [applyMarkdownLineFormat]. */
 enum class MarkdownLineFormat {
     HEADING,
     LIST
@@ -111,8 +101,8 @@ private val markdownHeadingPrefixRegex = Regex("""^#{1,6} """)
 private val markdownListPrefixRegex = Regex("""^(\s*)- """)
 
 /**
- * Applies the line format [format] and returns the new value. Intended to be called from a
- * formatting button.
+ * Applies the line format [format] to the text held by this [TextFieldBuffer], i.e. inside
+ * `TextFieldState.edit { }`. Intended to be called from a formatting button.
  *
  * - [MarkdownLineFormat.HEADING] cycles the caret's line through "# ", "## ", "### " and no heading.
  * - [MarkdownLineFormat.LIST] toggles "- " on every line touched by the selection (or the caret's
@@ -120,7 +110,8 @@ private val markdownListPrefixRegex = Regex("""^(\s*)- """)
  *
  * The selection keeps covering the same text.
  */
-fun TextFieldValue.applyMarkdownLineFormat(format: MarkdownLineFormat): TextFieldValue {
+fun TextFieldBuffer.applyMarkdownLineFormat(format: MarkdownLineFormat) {
+    val text = asCharSequence().toString()
     val firstLineStart = text.lastIndexOf('\n', selection.min - 1) + 1
     val lastLineEnd = text.indexOf('\n', selection.max).let { if (it == -1) text.length else it }
     val lines = text.substring(firstLineStart, lastLineEnd).split('\n')
@@ -159,6 +150,7 @@ fun TextFieldValue.applyMarkdownLineFormat(format: MarkdownLineFormat): TextFiel
         return offset + delta
     }
 
-    val newText = text.substring(0, firstLineStart) + newLines.joinToString("\n") + text.substring(lastLineEnd)
-    return copy(text = newText, selection = TextRange(shift(selection.start), shift(selection.end)))
+    val newSelection = TextRange(shift(selection.start), shift(selection.end))
+    replace(firstLineStart, lastLineEnd, newLines.joinToString("\n"))
+    selection = newSelection
 }

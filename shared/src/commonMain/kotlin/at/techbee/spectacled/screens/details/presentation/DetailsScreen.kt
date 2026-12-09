@@ -18,6 +18,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
@@ -41,6 +44,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -60,13 +64,10 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -80,10 +81,10 @@ import at.techbee.spectacled.screens.core.domain.Attachment
 import at.techbee.spectacled.screens.core.domain.CalendarComponent
 import at.techbee.spectacled.screens.core.domain.IcalEntry
 import at.techbee.spectacled.screens.core.domain.Status
-import at.techbee.spectacled.screens.core.presentation.MarkdownVisualTransformation
+import at.techbee.spectacled.screens.core.presentation.MarkdownListContinuation
+import at.techbee.spectacled.screens.core.presentation.MarkdownTransformation
 import at.techbee.spectacled.screens.core.presentation.applyMarkdownFormat
 import at.techbee.spectacled.screens.core.presentation.applyMarkdownLineFormat
-import at.techbee.spectacled.screens.core.presentation.continueMarkdownList
 import at.techbee.spectacled.screens.core.presentation.components.WavyHorizontalDivider
 import at.techbee.spectacled.screens.details.presentation.components.AlarmCard
 import at.techbee.spectacled.screens.details.presentation.components.AlarmPermissionHint
@@ -155,20 +156,36 @@ fun DetailsScreen(
     var summaryLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
     var descriptionLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
 
-    // The editors are driven by TextFieldValue (not a plain String) so we know the cursor/selection,
-    // which the formatting bar needs. The domain state stays a String: onValueChange still emits the
-    // plain text via onAction. We hold the value locally and only re-seed it from the domain state
-    // when the incoming text actually differs (external loads, AI processing, copy) — never on our
-    // own keystrokes — so the caret is not reset mid-typing.
-    var summaryValue by remember { mutableStateOf(TextFieldValue(state.icalEntry.summary ?: "")) }
+    // The editors are driven by TextFieldState (not a plain String) so we know the cursor/selection,
+    // which the formatting bar needs. The domain state stays a String. Each effect restarts whenever
+    // the domain text changes: it re-seeds the field only if the incoming text actually differs
+    // (external loads, AI processing, copy, undo) — never on our own keystrokes, so the caret is not
+    // reset mid-typing — and then forwards every edit (typing and the formatting bar) to the domain.
+    // Text equal to the domain value (the initial value, or the re-seed itself) is not sent back.
+    // Known race (accepted for now): a keystroke landing between a domain update and this effect's
+    // restart is undone by the re-seed. If "characters vanish when typing fast" is ever reported, let
+    // the ViewModel signal explicit text replacements (load, undo/redo, AI, copy) instead of comparing.
+    val summaryState = rememberTextFieldState(state.icalEntry.summary ?: "")
     LaunchedEffect(state.icalEntry.summary) {
         val incoming = state.icalEntry.summary ?: ""
-        if (incoming != summaryValue.text) summaryValue = TextFieldValue(incoming, TextRange(incoming.length))
+        if (incoming != summaryState.text.toString()) summaryState.setTextAndPlaceCursorAtEnd(incoming)
+        snapshotFlow { summaryState.text.toString() }.collect { text ->
+            if (text != incoming) onAction(DetailsAction.OnUpdateSummary(text))
+        }
     }
-    var descriptionValue by remember { mutableStateOf(TextFieldValue(state.icalEntry.description ?: "")) }
+    val descriptionState = rememberTextFieldState(state.icalEntry.description ?: "")
     LaunchedEffect(state.icalEntry.description) {
         val incoming = state.icalEntry.description ?: ""
-        if (incoming != descriptionValue.text) descriptionValue = TextFieldValue(incoming, TextRange(incoming.length))
+        if (incoming != descriptionState.text.toString()) descriptionState.setTextAndPlaceCursorAtEnd(incoming)
+        snapshotFlow { descriptionState.text.toString() }.collect { text ->
+            if (text != incoming) onAction(DetailsAction.OnUpdateDescription(text))
+        }
+    }
+
+    val contentColor = LocalContentColor.current
+    val linkColor = MaterialTheme.colorScheme.primary
+    val markdownTransformation = remember(contentColor, linkColor) {
+        MarkdownTransformation(localContentColor = contentColor, linkColor = linkColor)
     }
 
     // Which editor a formatting-bar tap should act on: the one that was last focused.
@@ -304,22 +321,15 @@ fun DetailsScreen(
             ) {
 
                 BasicTextField(
-                    value = summaryValue,
-                    onValueChange = {
-                        summaryValue = it
-                        onAction(DetailsAction.OnUpdateSummary(it.text))
-                    },
+                    state = summaryState,
                     textStyle = MaterialTheme.typography.headlineMedium.copy(color = LocalContentColor.current, textDirection = TextDirection.Content),
                     enabled = state.allowEditing(),
-                    onTextLayout = { summaryLayoutResult = it },
-                    visualTransformation = MarkdownVisualTransformation(
-                        localContentColor = LocalContentColor.current,
-                        linkColor = MaterialTheme.colorScheme.primary
-                    ),
+                    onTextLayout = { getResult -> summaryLayoutResult = getResult() },
+                    outputTransformation = markdownTransformation,
                     cursorBrush = SolidColor(LocalContentColor.current),
-                    decorationBox = { innerTextField ->
+                    decorator = { innerTextField ->
                         Box {
-                            if (summaryValue.text.isEmpty()) {
+                            if (summaryState.text.isEmpty()) {
                                 Text(
                                     text = stringResource(Res.string.summary),
                                     style = MaterialTheme.typography.headlineMedium,
@@ -356,23 +366,16 @@ fun DetailsScreen(
             }
 
             BasicTextField(
-                value = descriptionValue,
-                onValueChange = {
-                    val newValue = it.continueMarkdownList(previous = descriptionValue)
-                    descriptionValue = newValue
-                    onAction(DetailsAction.OnUpdateDescription(newValue.text))
-                },
+                state = descriptionState,
+                inputTransformation = MarkdownListContinuation,
                 textStyle = MaterialTheme.typography.bodyMedium.copy(color = LocalContentColor.current, textDirection = TextDirection.Content),
                 enabled = state.allowEditing(),
-                onTextLayout = { descriptionLayoutResult = it },
-                visualTransformation = MarkdownVisualTransformation(
-                    localContentColor = LocalContentColor.current,
-                    linkColor = MaterialTheme.colorScheme.primary
-                ),
+                onTextLayout = { getResult -> descriptionLayoutResult = getResult() },
+                outputTransformation = markdownTransformation,
                 cursorBrush = SolidColor(LocalContentColor.current),
-                decorationBox = { innerTextField ->
+                decorator = { innerTextField ->
                     Box {
-                        if (descriptionValue.text.isEmpty()) {
+                        if (descriptionState.text.isEmpty()) {
                             Text(
                                 text = stringResource(Res.string.description),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -471,7 +474,7 @@ fun DetailsScreen(
                     .thenBy { it.orderNo ?: it.created.instant.toEpochMilliseconds() }
             )
 
-            val (deletedSubtasks, activeSortedSubtasks) = sortedSubtasks.partition { it.syncState.isDeletedState() }
+            val [deletedSubtasks, activeSortedSubtasks] = sortedSubtasks.partition { it.syncState.isDeletedState() }
 
             AnimatedVisibility(activeSortedSubtasks.isNotEmpty()) {
                 ReorderableColumn(
@@ -582,16 +585,14 @@ fun DetailsScreen(
             enter = expandVertically(expandFrom = Alignment.Top),
             exit = shrinkVertically(shrinkTowards = Alignment.Top)
         ) {
-            fun formatFocusedEditor(transform: (TextFieldValue) -> TextFieldValue) {
+            fun formatFocusedEditor(transform: TextFieldBuffer.() -> Unit) {
                 when (lastFocusedField) {
                     EditorField.SUMMARY -> {
-                        summaryValue = transform(summaryValue)
-                        onAction(DetailsAction.OnUpdateSummary(summaryValue.text))
+                        summaryState.edit(transform)
                         summaryFocusRequester.requestFocus()
                     }
                     EditorField.DESCRIPTION -> {
-                        descriptionValue = transform(descriptionValue)
-                        onAction(DetailsAction.OnUpdateDescription(descriptionValue.text))
+                        descriptionState.edit(transform)
                         descriptionFocusRequester.requestFocus()
                     }
                     null -> {}
@@ -599,8 +600,8 @@ fun DetailsScreen(
             }
 
             FormattingBar(
-                onFormat = { format -> formatFocusedEditor { it.applyMarkdownFormat(format) } },
-                onLineFormat = { format -> formatFocusedEditor { it.applyMarkdownLineFormat(format) } },
+                onFormat = { format -> formatFocusedEditor { applyMarkdownFormat(format) } },
+                onLineFormat = { format -> formatFocusedEditor { applyMarkdownLineFormat(format) } },
                 onReleaseFocus = {
                     focusManager.clearFocus()
                     keyboardController?.hide()
@@ -656,7 +657,7 @@ private fun RecurringReadOnlyBanner(modifier: Modifier = Modifier) {
 private enum class EditorField { SUMMARY, DESCRIPTION }
 
 /**
- * Opens a [LinkAnnotation.Url] when the user taps directly on it.
+ * Opens a URL (as found by [MarkdownTransformation.findUrls]) when the user taps directly on it.
  *
  * The tap position is validated against the laid-out text before the link is resolved:
  * [TextLayoutResult.getOffsetForPosition] clamps out-of-bounds positions to the nearest character,
@@ -684,12 +685,14 @@ private fun Modifier.openLinkOnTap(
             if (offset !in text.indices) continue
             if (!result.getBoundingBox(offset).contains(position)) continue
 
-            val url = (text.getLinkAnnotations(0, text.length)
-                .firstOrNull { offset >= it.start && offset < it.end }
-                ?.item as? LinkAnnotation.Url) ?: continue
+            // The state-based editor's OutputTransformation can only add styles, not link
+            // annotations, so the URL is resolved from the text itself.
+            val url = MarkdownTransformation.findUrls(text.text)
+                .firstOrNull { [range, _] -> offset in range }
+                ?.second ?: continue
 
             try {
-                uriHandler.openUri(url.url)
+                uriHandler.openUri(url)
                 event.changes.forEach { it.consume() }
             } catch (_: Throwable) {
                 // ignore

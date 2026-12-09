@@ -1,79 +1,80 @@
 package at.techbee.spectacled.screens.core.presentation
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.TextFieldValue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class MarkdownLineFormatTest {
 
-    private fun TextFieldValue.heading() = applyMarkdownLineFormat(MarkdownLineFormat.HEADING)
-    private fun TextFieldValue.list() = applyMarkdownLineFormat(MarkdownLineFormat.LIST)
+    private fun TextFieldState.heading() = apply { edit { applyMarkdownLineFormat(MarkdownLineFormat.HEADING) } }
+    private fun TextFieldState.list() = apply { edit { applyMarkdownLineFormat(MarkdownLineFormat.LIST) } }
+    private val TextFieldState.string get() = text.toString()
 
     @Test
     fun headingCyclesThroughThreeLevelsThenRemoves() {
         // caret inside "Title", on the second line
-        var value = TextFieldValue("Intro\nTitle\nEnd", TextRange(8))
+        val value = TextFieldState("Intro\nTitle\nEnd", TextRange(8))
 
-        value = value.heading()
-        assertEquals("Intro\n# Title\nEnd", value.text)
+        value.heading()
+        assertEquals("Intro\n# Title\nEnd", value.string)
         assertEquals(TextRange(10), value.selection)
 
-        value = value.heading()
-        assertEquals("Intro\n## Title\nEnd", value.text)
+        value.heading()
+        assertEquals("Intro\n## Title\nEnd", value.string)
 
-        value = value.heading()
-        assertEquals("Intro\n### Title\nEnd", value.text)
+        value.heading()
+        assertEquals("Intro\n### Title\nEnd", value.string)
 
-        value = value.heading()
-        assertEquals("Intro\nTitle\nEnd", value.text)
+        value.heading()
+        assertEquals("Intro\nTitle\nEnd", value.string)
         assertEquals(TextRange(8), value.selection)
     }
 
     @Test
     fun headingOnEmptyText() {
-        val value = TextFieldValue("", TextRange(0)).heading()
-        assertEquals("# ", value.text)
+        val value = TextFieldState("", TextRange(0)).heading()
+        assertEquals("# ", value.string)
         assertEquals(TextRange(2), value.selection)
     }
 
     @Test
     fun deeperHeadingIsRemovedByTheButton() {
-        val value = TextFieldValue("#### Deep", TextRange(9)).heading()
-        assertEquals("Deep", value.text)
+        val value = TextFieldState("#### Deep", TextRange(9)).heading()
+        assertEquals("Deep", value.string)
         assertEquals(TextRange(4), value.selection)
     }
 
     @Test
     fun listTogglesCaretLine() {
-        val added = TextFieldValue("one\ntwo", TextRange(5)).list()
-        assertEquals("one\n- two", added.text)
-        assertEquals(TextRange(7), added.selection)
+        val value = TextFieldState("one\ntwo", TextRange(5)).list()
+        assertEquals("one\n- two", value.string)
+        assertEquals(TextRange(7), value.selection)
 
-        val removed = added.list()
-        assertEquals("one\ntwo", removed.text)
-        assertEquals(TextRange(5), removed.selection)
+        value.list()
+        assertEquals("one\ntwo", value.string)
+        assertEquals(TextRange(5), value.selection)
     }
 
     @Test
     fun listAddsToEverySelectedLineAndKeepsSelection() {
         // "pples\nbanan" selected
-        val value = TextFieldValue("apples\nbananas\ncherries", TextRange(1, 12)).list()
-        assertEquals("- apples\n- bananas\ncherries", value.text)
-        assertEquals("pples\n- banan", value.text.substring(value.selection.start, value.selection.end))
+        val value = TextFieldState("apples\nbananas\ncherries", TextRange(1, 12)).list()
+        assertEquals("- apples\n- bananas\ncherries", value.string)
+        assertEquals("pples\n- banan", value.string.substring(value.selection.start, value.selection.end))
     }
 
     @Test
     fun listOnMixedLinesAddsOnlyWhereMissing() {
         val text = "- apples\nbananas"
-        val value = TextFieldValue(text, TextRange(0, text.length)).list()
-        assertEquals("- apples\n- bananas", value.text)
+        val value = TextFieldState(text, TextRange(0, text.length)).list()
+        assertEquals("- apples\n- bananas", value.string)
     }
 
     @Test
     fun listRemovalKeepsIndentation() {
         val text = "- fruit\n  - apples"
-        val value = TextFieldValue(text, TextRange(0, text.length)).list()
-        assertEquals("fruit\n  apples", value.text)
+        val value = TextFieldState(text, TextRange(0, text.length)).list()
+        assertEquals("fruit\n  apples", value.string)
     }
 }
