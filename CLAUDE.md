@@ -70,6 +70,8 @@ per-variant entry (`ListScreenJournals/Notes/Tasks.kt`).
   lives only in `gradle/libs.versions.toml` (`appVersionString` gets a `-<channel>` suffix
   on test releases) and `iosApp/Version.xcconfig` (always numeric); release notes in
   `release-notes/<tag>/`. Tags (`v1.2.3[-internal|-alpha|-beta]`) trigger the store workflows.
+- **F-Droid listing:** fastlane metadata in `android<Variant>App/fastlane/metadata/android/`;
+  changelogs there are named after the build number and written by `/release`.
 - **iOS apps are not Gradle modules.** They are standalone Xcode projects under
   `iosApp/` consuming the shared framework; do not add them to `settings.gradle.kts`
   (there is a comment there explaining why).
