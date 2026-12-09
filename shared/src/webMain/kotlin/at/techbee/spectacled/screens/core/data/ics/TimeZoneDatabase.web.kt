@@ -24,5 +24,5 @@ fun loadTimeZoneDatabase() {
     // The reference keeps the import (and its registration side effect) alive through tree-shaking.
     // On wasmJs, materializing the side-effect-only module as a value throws - harmless, and after
     // the registration has already run at import - so we swallow it.
-    val _ = runCatching { checkNotNull(JsJodaTimeZoneModule) }
+    runCatching { checkNotNull(JsJodaTimeZoneModule) }
 }
