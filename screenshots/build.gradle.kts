@@ -11,7 +11,6 @@ plugins {
 dependencies {
     implementation(projects.shared)
 
-    implementation(compose.desktop.currentOs)
     implementation(libs.compose.runtime)
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
