@@ -4,10 +4,8 @@ import kotlinx.browser.window
 import org.w3c.dom.url.URL
 import org.w3c.files.Blob
 import org.w3c.files.BlobPropertyBag
-import kotlin.js.JsAny
-import kotlin.js.JsNumber
-import kotlin.js.toJsNumber
 
+@OptIn(ExperimentalWasmJsInterop::class)
 actual class PlatformFileLauncher : FileLauncher {
     actual override fun openFile(path: String, mimeType: String?) {
         // Local path opening not supported in browser
