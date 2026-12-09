@@ -602,7 +602,7 @@ fun DetailsScreen(
 
             FormattingBar(
                 onFormat = { format -> formatFocusedEditor { applyMarkdownFormat(format) } },
-                onLineFormat = { format -> formatFocusedEditor { applyMarkdownLineFormat(format) } },
+                onLineFormat = { lineFormat -> formatFocusedEditor { applyMarkdownLineFormat(lineFormat) } },
                 onReleaseFocus = {
                     focusManager.clearFocus()
                     keyboardController?.hide()
