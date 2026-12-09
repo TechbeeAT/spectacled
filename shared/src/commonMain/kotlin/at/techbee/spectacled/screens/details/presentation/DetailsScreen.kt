@@ -42,7 +42,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -155,33 +154,25 @@ fun DetailsScreen(
     var descriptionLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
 
     // The editors are driven by TextFieldState (not a plain String) so we know the cursor/selection,
-    // which the formatting bar needs. The domain state stays a String: edits are forwarded as plain
-    // text via onAction. We hold the state locally and only re-seed it from the domain state when the
-    // incoming text actually differs (external loads, AI processing, copy) — never on our own
-    // keystrokes — so the caret is not reset mid-typing.
+    // which the formatting bar needs. The domain state stays a String. Each effect restarts whenever
+    // the domain text changes: it re-seeds the field only if the incoming text actually differs
+    // (external loads, AI processing, copy, undo) — never on our own keystrokes, so the caret is not
+    // reset mid-typing — and then forwards every edit (typing and the formatting bar) to the domain.
+    // Text equal to the domain value (the initial value, or the re-seed itself) is not sent back.
     val summaryState = rememberTextFieldState(state.icalEntry.summary ?: "")
     LaunchedEffect(state.icalEntry.summary) {
         val incoming = state.icalEntry.summary ?: ""
         if (incoming != summaryState.text.toString()) summaryState.setTextAndPlaceCursorAtEnd(incoming)
+        snapshotFlow { summaryState.text.toString() }.collect { text ->
+            if (text != incoming) onAction(DetailsAction.OnUpdateSummary(text))
+        }
     }
     val descriptionState = rememberTextFieldState(state.icalEntry.description ?: "")
     LaunchedEffect(state.icalEntry.description) {
         val incoming = state.icalEntry.description ?: ""
         if (incoming != descriptionState.text.toString()) descriptionState.setTextAndPlaceCursorAtEnd(incoming)
-    }
-
-    // Forward edits (typing and the formatting bar) to the domain. Text that already matches the
-    // domain (the initial value, or a re-seed from above) is not sent back.
-    val currentIcalEntry by rememberUpdatedState(state.icalEntry)
-    val currentOnAction by rememberUpdatedState(onAction)
-    LaunchedEffect(summaryState) {
-        snapshotFlow { summaryState.text.toString() }.collect { text ->
-            if (text != (currentIcalEntry.summary ?: "")) currentOnAction(DetailsAction.OnUpdateSummary(text))
-        }
-    }
-    LaunchedEffect(descriptionState) {
         snapshotFlow { descriptionState.text.toString() }.collect { text ->
-            if (text != (currentIcalEntry.description ?: "")) currentOnAction(DetailsAction.OnUpdateDescription(text))
+            if (text != incoming) onAction(DetailsAction.OnUpdateDescription(text))
         }
     }
 
