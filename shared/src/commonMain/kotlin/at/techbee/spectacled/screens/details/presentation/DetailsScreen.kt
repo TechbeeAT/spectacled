@@ -18,8 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
@@ -42,9 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -83,6 +79,7 @@ import at.techbee.spectacled.screens.core.domain.IcalEntry
 import at.techbee.spectacled.screens.core.domain.Status
 import at.techbee.spectacled.screens.core.presentation.MarkdownTransformation
 import at.techbee.spectacled.screens.core.presentation.applyMarkdownFormat
+import at.techbee.spectacled.screens.core.presentation.rememberSyncedTextFieldState
 import at.techbee.spectacled.screens.core.presentation.components.WavyHorizontalDivider
 import at.techbee.spectacled.screens.details.presentation.components.AlarmCard
 import at.techbee.spectacled.screens.details.presentation.components.AlarmPermissionHint
@@ -154,35 +151,13 @@ fun DetailsScreen(
     var summaryLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
     var descriptionLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
 
-    // The editors are driven by TextFieldState (not a plain String) so we know the cursor/selection,
-    // which the formatting bar needs. The domain state stays a String: edits are forwarded as plain
-    // text via onAction. We hold the state locally and only re-seed it from the domain state when the
-    // incoming text actually differs (external loads, AI processing, copy) — never on our own
-    // keystrokes — so the caret is not reset mid-typing.
-    val summaryState = rememberTextFieldState(state.icalEntry.summary ?: "")
-    LaunchedEffect(state.icalEntry.summary) {
-        val incoming = state.icalEntry.summary ?: ""
-        if (incoming != summaryState.text.toString()) summaryState.setTextAndPlaceCursorAtEnd(incoming)
+    // The editors are driven by TextFieldState so the formatting bar knows the cursor/selection;
+    // the domain state stays a plain String.
+    val summaryState = rememberSyncedTextFieldState(state.icalEntry.summary ?: "") {
+        onAction(DetailsAction.OnUpdateSummary(it))
     }
-    val descriptionState = rememberTextFieldState(state.icalEntry.description ?: "")
-    LaunchedEffect(state.icalEntry.description) {
-        val incoming = state.icalEntry.description ?: ""
-        if (incoming != descriptionState.text.toString()) descriptionState.setTextAndPlaceCursorAtEnd(incoming)
-    }
-
-    // Forward edits (typing and the formatting bar) to the domain. Text that already matches the
-    // domain (the initial value, or a re-seed from above) is not sent back.
-    val currentIcalEntry by rememberUpdatedState(state.icalEntry)
-    val currentOnAction by rememberUpdatedState(onAction)
-    LaunchedEffect(summaryState) {
-        snapshotFlow { summaryState.text.toString() }.collect { text ->
-            if (text != (currentIcalEntry.summary ?: "")) currentOnAction(DetailsAction.OnUpdateSummary(text))
-        }
-    }
-    LaunchedEffect(descriptionState) {
-        snapshotFlow { descriptionState.text.toString() }.collect { text ->
-            if (text != (currentIcalEntry.description ?: "")) currentOnAction(DetailsAction.OnUpdateDescription(text))
-        }
+    val descriptionState = rememberSyncedTextFieldState(state.icalEntry.description ?: "") {
+        onAction(DetailsAction.OnUpdateDescription(it))
     }
 
     val contentColor = LocalContentColor.current
