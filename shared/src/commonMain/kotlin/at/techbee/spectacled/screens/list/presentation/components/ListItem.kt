@@ -26,7 +26,6 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.SyncProblem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -54,7 +53,7 @@ import at.techbee.spectacled.screens.core.domain.Status
 import at.techbee.spectacled.screens.core.domain.SyncState
 import at.techbee.spectacled.screens.core.formatLocalized
 import at.techbee.spectacled.screens.core.getPlatform
-import at.techbee.spectacled.screens.core.presentation.MarkdownTransformation
+import at.techbee.spectacled.screens.core.presentation.rememberMarkdownPreview
 import at.techbee.spectacled.screens.core.presentation.components.SpecialRoundedCard
 import at.techbee.spectacled.theme.getColorSchemeForSeedColor
 import org.jetbrains.compose.resources.stringResource
@@ -173,7 +172,7 @@ fun ListItem(
 
                                     if (icalEntry.summary?.isBlank() == false)
                                         Text(
-                                            text = MarkdownTransformation(LocalContentColor.current, scaleHeadings = false).formatAnnotatedString(icalEntry.summary),
+                                            text = rememberMarkdownPreview(icalEntry.summary),
                                             style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Content),
                                             textDecoration = if (icalEntry.status == Status.CANCELLED) TextDecoration.LineThrough else null,
                                             maxLines = 3,
@@ -184,7 +183,7 @@ fun ListItem(
 
                                     if (icalEntry.description?.isBlank() == false)
                                         Text(
-                                            text = MarkdownTransformation(LocalContentColor.current, scaleHeadings = false).formatAnnotatedString(icalEntry.description),
+                                            text = rememberMarkdownPreview(icalEntry.description),
                                             style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
                                             textDecoration = if (icalEntry.status == Status.CANCELLED) TextDecoration.LineThrough else null,
                                             maxLines = 5,

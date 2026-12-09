@@ -2,6 +2,9 @@ package at.techbee.spectacled.screens.core.presentation
 
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
@@ -157,3 +160,15 @@ class MarkdownTransformation(
     }
 }
 
+/**
+ * [text] formatted as a compact, read-only Markdown preview (headings not enlarged), e.g. for list
+ * rows. The result is kept across recompositions and only rebuilt when the text or the content
+ * colour changes.
+ */
+@Composable
+fun rememberMarkdownPreview(text: String?): AnnotatedString {
+    val contentColor = LocalContentColor.current
+    return remember(text, contentColor) {
+        MarkdownTransformation(contentColor, scaleHeadings = false).formatAnnotatedString(text)
+    }
+}
