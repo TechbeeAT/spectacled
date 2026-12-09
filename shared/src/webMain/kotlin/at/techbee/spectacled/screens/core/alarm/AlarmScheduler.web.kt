@@ -13,6 +13,7 @@ import org.koin.core.component.inject
  * those missed while it was closed are shown when it is opened again. Notifications go through the
  * browser's Notification API ([WebNotifications]); a click focuses the tab and opens the entry.
  */
+@OptIn(ExperimentalWasmJsInterop::class)
 actual class PlatformAlarmScheduler : AlarmScheduler, KoinComponent {
 
     private val alarmCoordinator: AlarmCoordinator by inject()
