@@ -46,12 +46,14 @@ import spectacled.shared.generated.resources.undo
 /**
  * Slim formatting bar (bold / italic / underline / heading / list) meant to sit just above the software keyboard.
  * The buttons are made non-focusable so tapping them does not steal focus from the editor and hide
- * the keyboard.
+ * the keyboard. The line formats (heading / list) are only enabled where [allowLineFormats] says so,
+ * i.e. in multi-line text such as the description.
  */
 @Composable
 fun FormattingBar(
     onFormat: (MarkdownFormat) -> Unit,
     onLineFormat: (MarkdownLineFormat) -> Unit,
+    allowLineFormats: Boolean,
     onReleaseFocus: () -> Unit,
     onUndo: () -> Unit,
     allowUndo: Boolean,
@@ -110,12 +112,14 @@ fun FormattingBar(
             }
             IconButton(
                 onClick = { onLineFormat(MarkdownLineFormat.HEADING) },
+                enabled = allowLineFormats,
                 modifier = Modifier.focusProperties { canFocus = false }
             ) {
                 Icon(Icons.Default.Title, contentDescription = stringResource(Res.string.format_heading))
             }
             IconButton(
                 onClick = { onLineFormat(MarkdownLineFormat.LIST) },
+                enabled = allowLineFormats,
                 modifier = Modifier.focusProperties { canFocus = false }
             ) {
                 Icon(Icons.AutoMirrored.Filled.FormatListBulleted, contentDescription = stringResource(Res.string.format_list))
@@ -142,6 +146,7 @@ private fun FormattingBar_Preview() {
             FormattingBar(
                 onFormat = {},
                 onLineFormat = {},
+                allowLineFormats = true,
                 onReleaseFocus = {},
                 onUndo = {},
                 allowUndo = true,
@@ -161,6 +166,7 @@ private fun FormattingBar_BlockUndo_Preview() {
             FormattingBar(
                 onFormat = {},
                 onLineFormat = {},
+                allowLineFormats = true,
                 onReleaseFocus = {},
                 onUndo = {},
                 allowUndo = false,

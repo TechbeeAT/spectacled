@@ -47,37 +47,52 @@ fun TextFieldBuffer.applyMarkdownFormat(format: MarkdownFormat) {
 }
 
 
-private val markdownListItemRegex = Regex("""^(\s*)- (.*)$""")
+/**
+ * The line formatting options supported by [MarkdownTransformation], applied with [applyMarkdownLineFormat].
+ *
+ * [prefixRegex] matches the format's marker at the start of a line and is shared by the formatter
+ * (this file) and the renderer ([MarkdownTransformation]); group 1 holds the hashes of a heading
+ * and the indentation of a list item.
+ */
+enum class MarkdownLineFormat(val prefixRegex: Regex) {
+    HEADING(Regex("""^(#{1,6}) """)),
+    LIST(Regex("""^([ \t]*)- """))
+}
 
 /**
- * Continues a Markdown list ("- item") when Enter was just typed, given the text from before the
- * edit, [originalText]. Used by [MarkdownListContinuation]; called on the buffer of the edit.
+ * Continues a Markdown list ("- item") when Enter was just typed into this buffer. Used by
+ * [MarkdownListContinuation]; [originalText] is the text from before the edit.
  *
- * - Enter at the end of (or inside) a list item starts the next line with the same indentation and "- ".
- * - Enter on an empty list item ("- " alone) ends the list: the marker is removed instead.
+ * - Enter at the end of (or inside) a list item starts the next line with the same indentation and
+ *   "- "; spaces the caret was followed by are dropped, so splitting "- a b" gives "- a" and "- b".
+ * - Enter on an empty list item ("- " with nothing else on the line) ends the list: the marker is
+ *   removed instead.
  * - Anything else (typing, pasting, deleting, Enter outside a list) leaves the buffer unchanged.
  */
 fun TextFieldBuffer.continueMarkdownList(originalText: CharSequence) {
-    val text = asCharSequence().toString()
-    // Only a single typed newline at the caret, nothing else changed
-    if (!selection.collapsed || text.length != originalText.length + 1) return
+    val current = asCharSequence()
+    // Only a single typed newline at the caret, nothing else changed. The cheap checks come first,
+    // the full comparison only runs once a newline really was typed.
+    if (!selection.collapsed || current.length != originalText.length + 1) return
     val newlineAt = selection.start - 1
-    if (newlineAt < 0 || text[newlineAt] != '\n') return
+    if (newlineAt < 0 || current[newlineAt] != '\n') return
+    val text = current.toString()
     if (text.removeRange(newlineAt, newlineAt + 1) != originalText.toString()) return
 
     val lineStart = text.lastIndexOf('\n', newlineAt - 1) + 1
     val line = text.substring(lineStart, newlineAt)
-    val match = markdownListItemRegex.find(line) ?: return
+    val match = MarkdownLineFormat.LIST.prefixRegex.find(line) ?: return
     val indent = match.groupValues[1]
-    val itemText = match.groupValues[2]
+    val restAfterCaret = text.substring(newlineAt + 1).substringBefore('\n')
 
-    if (itemText.isBlank()) {
+    if (line.substring(match.value.length).isBlank() && restAfterCaret.isBlank()) {
         // Empty item: drop the marker and the newline just typed, the caret stays on that line.
         delete(lineStart, newlineAt + 1)
         selection = TextRange(lineStart)
     } else {
         val marker = "$indent- "
-        insert(newlineAt + 1, marker)
+        val spacesAfterCaret = restAfterCaret.length - restAfterCaret.trimStart(' ', '\t').length
+        replace(newlineAt + 1, newlineAt + 1 + spacesAfterCaret, marker)
         selection = TextRange(newlineAt + 1 + marker.length)
     }
 }
@@ -87,26 +102,18 @@ object MarkdownListContinuation : InputTransformation {
     override fun TextFieldBuffer.transformInput() = continueMarkdownList(originalText)
 }
 
-
-/** The line formatting options supported by [MarkdownTransformation], applied with [applyMarkdownLineFormat]. */
-enum class MarkdownLineFormat {
-    HEADING,
-    LIST
-}
-
 /** Deepest heading level the heading button cycles through before removing the heading again. */
 private const val MAX_HEADING_LEVEL_FROM_BUTTON = 3
-
-private val markdownHeadingPrefixRegex = Regex("""^#{1,6} """)
-private val markdownListPrefixRegex = Regex("""^(\s*)- """)
 
 /**
  * Applies the line format [format] to the text held by this [TextFieldBuffer], i.e. inside
  * `TextFieldState.edit { }`. Intended to be called from a formatting button.
  *
  * - [MarkdownLineFormat.HEADING] cycles the caret's line through "# ", "## ", "### " and no heading.
- * - [MarkdownLineFormat.LIST] toggles "- " on every line touched by the selection (or the caret's
- *   line): added to all of them, or removed from all of them if they all are list items already.
+ *   A list item becomes a heading (its "- " marker is replaced).
+ * - [MarkdownLineFormat.LIST] toggles "- " on every non-blank line touched by the selection (or on
+ *   the caret's line, even if blank): added to all of them, or removed from all of them if they all
+ *   are list items already.
  *
  * The selection keeps covering the same text.
  */
@@ -119,17 +126,25 @@ fun TextFieldBuffer.applyMarkdownLineFormat(format: MarkdownLineFormat) {
     val newLines = when (format) {
         MarkdownLineFormat.HEADING -> {
             val line = lines.first()
-            val prefix = markdownHeadingPrefixRegex.find(line)?.value
-            val level = prefix?.length?.minus(1) ?: 0
-            val newPrefix = if (level in 1 until MAX_HEADING_LEVEL_FROM_BUTTON) "#".repeat(level + 1) + " "
-                else if (level == 0) "# " else ""
-            listOf(newPrefix + line.removePrefix(prefix ?: "")) + lines.drop(1)
+            val headingPrefix = MarkdownLineFormat.HEADING.prefixRegex.find(line)?.value
+            val level = headingPrefix?.length?.minus(1) ?: 0
+            val newPrefix = when (level) {
+                0 -> "# "
+                in 1 until MAX_HEADING_LEVEL_FROM_BUTTON -> "#".repeat(level + 1) + " "
+                else -> ""
+            }
+            val content = headingPrefix?.let { line.removePrefix(it) }
+                ?: MarkdownLineFormat.LIST.prefixRegex.replace(line, "")
+            listOf(newPrefix + content) + lines.drop(1)
         }
         MarkdownLineFormat.LIST -> {
-            if (lines.all { markdownListPrefixRegex.containsMatchIn(it) })
-                lines.map { line -> markdownListPrefixRegex.replace(line) { it.groupValues[1] } }
+            val listRegex = MarkdownLineFormat.LIST.prefixRegex
+            // Blank lines inside a selection are left alone, unless there is nothing else to format.
+            fun isTarget(line: String) = line.isNotBlank() || lines.all { it.isBlank() }
+            if (lines.filter(::isTarget).all { listRegex.containsMatchIn(it) })
+                lines.map { line -> listRegex.replace(line) { it.groupValues[1] } }
             else
-                lines.map { line -> if (markdownListPrefixRegex.containsMatchIn(line)) line else "- $line" }
+                lines.map { line -> if (!isTarget(line) || listRegex.containsMatchIn(line)) line else "- $line" }
         }
     }
 

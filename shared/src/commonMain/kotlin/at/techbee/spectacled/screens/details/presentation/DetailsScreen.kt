@@ -601,7 +601,12 @@ fun DetailsScreen(
 
             FormattingBar(
                 onFormat = { format -> formatFocusedEditor { applyMarkdownFormat(format) } },
-                onLineFormat = { format -> formatFocusedEditor { applyMarkdownLineFormat(format) } },
+                // Headings and lists only make sense in the description, not in the one-line summary.
+                onLineFormat = { format ->
+                    if (lastFocusedField == EditorField.DESCRIPTION)
+                        formatFocusedEditor { applyMarkdownLineFormat(format) }
+                },
+                allowLineFormats = lastFocusedField == EditorField.DESCRIPTION,
                 onReleaseFocus = {
                     focusManager.clearFocus()
                     keyboardController?.hide()

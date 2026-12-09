@@ -23,13 +23,13 @@ import androidx.compose.ui.unit.em
  */
 class MarkdownTransformation(
     val localContentColor: Color,
-    val linkColor: Color = Color(0xFF2196F3)
+    val linkColor: Color = Color(0xFF2196F3),
+    /** Whether headings are enlarged; off for compact previews, where they stay bold only. */
+    val scaleHeadings: Boolean = true
 ) : OutputTransformation {
 
     val tagAlpha = 0.33f
 
-    private val headingRegex = Regex("""^(#{1,6})\s""")
-    private val listItemRegex = Regex("""^(\s*)-\s""")
     /** Font size of heading levels 1 to 6, relative to the text around them. */
     private val headingFontSizes = listOf(1.5.em, 1.3.em, 1.15.em, 1.05.em, 1.em, 1.em)
 
@@ -104,12 +104,12 @@ class MarkdownTransformation(
             val lineEnd = lineStart + line.length
 
             // Headings: "# Title" to "###### Title"
-            headingRegex.find(line)?.let { match ->
+            MarkdownLineFormat.HEADING.prefixRegex.find(line)?.let { match ->
                 val level = match.groupValues[1].length
                 finalBuilder.addStyle(
                     SpanStyle(
                         fontWeight = FontWeight.Bold,
-                        fontSize = headingFontSizes.getOrElse(level - 1) { 1.em }
+                        fontSize = if (scaleHeadings) headingFontSizes.getOrElse(level - 1) { 1.em } else 1.em
                     ),
                     lineStart,
                     lineEnd
@@ -118,7 +118,7 @@ class MarkdownTransformation(
             }
 
             // List items: "- item", also indented
-            listItemRegex.find(line)?.let { match ->
+            MarkdownLineFormat.LIST.prefixRegex.find(line)?.let { match ->
                 val markerPosition = lineStart + match.groupValues[1].length
                 finalBuilder.addStyle(SpanStyle(color = linkColor, fontWeight = FontWeight.Bold), markerPosition, markerPosition + 1)
             }

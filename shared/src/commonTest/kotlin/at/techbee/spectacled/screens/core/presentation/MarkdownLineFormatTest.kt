@@ -77,4 +77,28 @@ class MarkdownLineFormatTest {
         val value = TextFieldState(text, TextRange(0, text.length)).list()
         assertEquals("fruit\n  apples", value.string)
     }
+
+    @Test
+    fun listSkipsBlankLinesInSelection() {
+        val text = "a\n\nb"
+        val added = TextFieldState(text, TextRange(0, text.length)).list()
+        assertEquals("- a\n\n- b", added.string)
+
+        added.list()
+        assertEquals(text, added.string)
+    }
+
+    @Test
+    fun listOnBlankCaretLineStartsAList() {
+        val value = TextFieldState("one\n", TextRange(4)).list()
+        assertEquals("one\n- ", value.string)
+        assertEquals(TextRange(6), value.selection)
+    }
+
+    @Test
+    fun headingReplacesListMarker() {
+        val value = TextFieldState("- milk", TextRange(6)).heading()
+        assertEquals("# milk", value.string)
+        assertEquals(TextRange(6), value.selection)
+    }
 }

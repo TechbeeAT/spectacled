@@ -173,7 +173,7 @@ fun ListItem(
 
                                     if (icalEntry.summary?.isBlank() == false)
                                         Text(
-                                            text = MarkdownTransformation(LocalContentColor.current).formatAnnotatedString(icalEntry.summary),
+                                            text = MarkdownTransformation(LocalContentColor.current, scaleHeadings = false).formatAnnotatedString(icalEntry.summary),
                                             style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.Content),
                                             textDecoration = if (icalEntry.status == Status.CANCELLED) TextDecoration.LineThrough else null,
                                             maxLines = 3,
@@ -184,7 +184,7 @@ fun ListItem(
 
                                     if (icalEntry.description?.isBlank() == false)
                                         Text(
-                                            text = MarkdownTransformation(LocalContentColor.current).formatAnnotatedString(icalEntry.description),
+                                            text = MarkdownTransformation(LocalContentColor.current, scaleHeadings = false).formatAnnotatedString(icalEntry.description),
                                             style = MaterialTheme.typography.bodyMedium.copy(textDirection = TextDirection.Content),
                                             textDecoration = if (icalEntry.status == Status.CANCELLED) TextDecoration.LineThrough else null,
                                             maxLines = 5,
