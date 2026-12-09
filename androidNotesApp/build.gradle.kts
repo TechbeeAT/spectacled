@@ -32,17 +32,27 @@ android {
         versionCode = libs.versions.appBuildNumber.get().toInt()
         versionName = libs.versions.appVersionString.get()
     }
+    // The dependency metadata block is encrypted with Google's key; F-Droid rejects APKs
+    // that carry it. Play still gets it through the bundle.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = true
+    }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
     signingConfigs {
-        create("spectacled") {
-            storeFile = file(signingValue("ANDROID_KEYSTORE") ?: "/dev/null")
-            storePassword = signingValue("ANDROID_KEYSTORE_PASSWORD")
-            keyAlias = signingValue("ANDROID_KEY_ALIAS_NOTES")
-            keyPassword = signingValue("ANDROID_KEY_PASSWORD_NOTES")
+        // Only with a keystore (CI or local.properties). Without one, e.g. on F-Droid's
+        // build server, the release build is left unsigned instead of failing.
+        signingValue("ANDROID_KEYSTORE")?.let { keystore ->
+            create("spectacled") {
+                storeFile = file(keystore)
+                storePassword = signingValue("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("ANDROID_KEY_ALIAS_NOTES")
+                keyPassword = signingValue("ANDROID_KEY_PASSWORD_NOTES")
+            }
         }
     }
     buildTypes {

@@ -1,6 +1,6 @@
 ---
 name: release
-description: Prepare a Spectacled release for a version and channel the user names - set the version (with the channel suffix for test releases) and build number, write cumulative release notes since the last production release (or since the v1.0.81-beta baseline before the first one), and open a release PR. Tagging stays manual after the merge.
+description: Prepare a Spectacled release for a version and channel the user names - set the version (with the channel suffix for test releases) and build number, write cumulative release notes since the last production release (or since the v1.0.81-beta baseline before the first one), including the F-Droid changelogs for beta and production, and open a release PR. Tagging stays manual after the merge.
 argument-hint: <version> <internal|alpha|beta|production> [build-number]
 disable-model-invocation: true
 ---
@@ -36,6 +36,8 @@ Check these and stop on any failure:
    in `origin/main:gradle/libs.versions.toml` and with the patch numbers of the existing
    `v1.0.*` tags (on 1.0.x the patch number has been the build number).
 4. `release-notes/<tag>/` does not exist on `origin/main`.
+5. For beta and production only: no `android*App/fastlane/metadata/android/en-US/changelogs/<build>.txt`
+   exists on `origin/main` yet.
 
 If the version is not higher than the numeric part of the current `appVersionString`
 (ignore any `-<channel>` suffix), warn and ask once. Do not refuse: the user may have a
@@ -52,6 +54,7 @@ Print the following, then wait for an explicit yes:
 Version   1.0.81-beta (81)  ->  <app version string> (<build>)
 Channel   <channel>    Tag after merge: <tag>
 Notes     since <baseline tag>  (N commits)  [+ introduction, before the first production release]
+F-Droid   changelogs/<build>.txt for all three apps  (beta and production only)
 Branch    release/<tag>
 ```
 
@@ -143,7 +146,21 @@ The App Store "Werbetext" (Promotional Text, 170 characters) is marketing copy t
 tied to a version, and the user edits it by hand. For a production release, you may
 suggest a new one in the PR description, but do not write a file for it.
 
-Show both drafts to the user and apply their edits before continuing.
+**`android<Variant>App/fastlane/metadata/android/en-US/changelogs/<build>.txt`** (beta and
+production only): the F-Droid changelog, one file in each of `androidJournalsApp`,
+`androidNotesApp` and `androidTasksApp`. F-Droid shows the file whose name is the
+`versionCode` (the build number) of the version it built, and it reads the file from the
+tagged commit, so it has to be in this release commit. F-Droid has no internal or alpha
+track, so those releases get no file.
+
+Start from the `whatsnew-en-US` text: plain text, **at most 500 characters**, checked with
+`wc -m`. F-Droid only ships the Android apps, so leave out lines that only concern iOS,
+Desktop or Web, and use the room for an Android change instead. Do not add a line for a
+change that only affects how the app is installed from Google Play. All three files get
+the same text, because the notes describe the family, not one app. Keep "Full release
+notes on GitHub." when it was in the store text.
+
+Show all drafts to the user and apply their edits before continuing.
 
 ## 5. Set the version
 
@@ -166,13 +183,15 @@ themselves, because jpackage accepts only numeric versions.
 
 1. Create the branch: `git switch -c release/<tag> origin/main`. If the session prescribes
    a branch (cloud sessions do), use that branch instead.
-2. Make one commit: `Release <tag>`, containing the two version files and
-   `release-notes/<tag>/`.
+2. Make one commit: `Release <tag>`, containing the two version files,
+   `release-notes/<tag>/` and, for beta and production, the three F-Droid
+   `changelogs/<build>.txt` files.
 3. Push with `git push -u origin <branch>`.
 4. Open a PR against `main` titled `Release <tag>`. The body contains:
    - the version/build change and the channel
    - which baseline tag the notes count from (and whether they include the introduction)
-   - the store text, and the GitHub notes in a `<details>` block
+   - the store text, the F-Droid changelog if it differs from it, and the GitHub notes in a
+     `<details>` block
    - the commands to run after merging:
 
      ```bash
