@@ -1,8 +1,8 @@
 package at.techbee.spectacled.screens.details.presentation
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -131,10 +130,10 @@ fun DetailsScreen(
 
     // hide deleted subtasks by default
     var showDeletedSubtasks by remember { mutableStateOf(false) }
+    val isEditorFocused = summaryIsFocused || descriptionIsFocused
 
     // Report whether a text field is being edited so the caller can hide the FAB (if space is short), which would
     // otherwise sit right above the keyboard and cover the field (SwiftUI resizes the view on iOS).
-    val isEditorFocused = summaryIsFocused || descriptionIsFocused
     LaunchedEffect(isEditorFocused) { onEditorFocusChanged(isEditorFocused) }
 
     val focusManager = LocalFocusManager.current
@@ -214,10 +213,16 @@ fun DetailsScreen(
     }
 
 
-    Box(modifier = modifier) {
+    // The formatting bar sits below the scrolling content rather than on top of it, so it never
+    // covers the content. Note that the TextFieldValue-based BasicTextField only brings the cursor
+    // into view when it gains focus, not while typing or when the keyboard and bar shrink the
+    // viewport, so the cursor of a long description can still end up out of view until the
+    // editors move to BasicTextField(TextFieldState).
+    Column(modifier = modifier) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .weight(1f)
                 .nestedScroll(nestedScrollConnection)
                 .verticalScroll(scrollState)
         ) {
@@ -390,7 +395,7 @@ fun DetailsScreen(
                     showKeyboardOnFocus = true
                 ),
                 modifier = Modifier
-                    .weight(1f)
+                    .fillMaxWidth()
                     .heightIn(min = 200.dp)
                     .focusRequester(descriptionFocusRequester)
                     .onFocusChanged {
@@ -401,27 +406,21 @@ fun DetailsScreen(
             )
 
             AnimatedVisibility(state.icalEntry.url != null) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-
-                    UrlCard(
-                        url = state.icalEntry.url ?: Url(""),
-                        allowEditing = state.allowEditing(),
-                        onClick = onAction,
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    )
-                }
+                UrlCard(
+                    url = state.icalEntry.url ?: Url(""),
+                    allowEditing = state.allowEditing(),
+                    onClick = onAction,
+                    modifier = Modifier.padding(vertical = 8.dp).fillMaxWidth()
+                )
             }
 
             AnimatedVisibility(state.icalEntry.location != null) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-
-                    LocationCard(
-                        location = state.icalEntry.location?:"",
-                        allowEditing = state.allowEditing(),
-                        onClick = onAction,
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    )
-                }
+                LocationCard(
+                    location = state.icalEntry.location?:"",
+                    allowEditing = state.allowEditing(),
+                    onClick = onAction,
+                    modifier = Modifier.padding(vertical = 8.dp).fillMaxWidth()
+                )
             }
 
             AnimatedVisibility(state.icalEntry.alarms.isNotEmpty()) {
@@ -471,7 +470,6 @@ fun DetailsScreen(
                 }
             }
 
-            //HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp, horizontal = 8.dp))
             WavyHorizontalDivider(modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
 
             val sortedSubtasks = state.subtasks.sortedWith(
@@ -481,59 +479,62 @@ fun DetailsScreen(
 
             val (deletedSubtasks, activeSortedSubtasks) = sortedSubtasks.partition { it.syncState.isDeletedState() }
 
-            ReorderableColumn(
-                list = activeSortedSubtasks,
-                onSettle = { fromIndex, toIndex ->
-                    onAction(
-                        DetailsAction.OnPersistOrderNo(
-                            activeSortedSubtasks.toMutableList().apply {
-                            add(toIndex, removeAt(fromIndex))
-                        }.map { it.id }
-                    ))
-                },
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-            ) { _, subtask, isDragging ->
+            AnimatedVisibility(activeSortedSubtasks.isNotEmpty()) {
+                ReorderableColumn(
+                    list = activeSortedSubtasks,
+                    onSettle = { fromIndex, toIndex ->
+                        onAction(
+                            DetailsAction.OnPersistOrderNo(
+                                activeSortedSubtasks.toMutableList().apply {
+                                    add(toIndex, removeAt(fromIndex))
+                                }.map { it.id }
+                            ))
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                ) { _, subtask, isDragging ->
 
-                key(subtask.id) {
-                    ReorderableItem {
-                        TaskListItem(
-                            icalEntry = subtask,
-                            isSelected = isDragging,
-                            allowEditing = state.allowEditing() && !subtask.isRecurring(),
-                            deletePending = state.deleteSubtaskId == subtask.id,
-                            onClick = { onAction(DetailsAction.OnNavigateToIcalEntryId(subtask.id)) },
-                            onLongClick = {},
-                            onToggleProgress = {
-                                onAction(
-                                    DetailsAction.OnUpdateSubtaskProgress(
-                                        if (subtask.getProgressTriState() == ToggleableState.On) 0L else 100L,
-                                        subtask.id
-                                    )
-                                )
-                            },
-                            onSwipeToDelete = {
-                                if(state.allowEditing())
-                                    onAction(DetailsAction.OnShowDeleteSubtaskDialog(subtask.id))
-                            },
-                            dragHandle = {
-                                if(state.allowEditing()) {
-                                    IconButton(
-                                        onClick = {},
-                                        modifier = with(this) {
-                                            Modifier.draggableHandle()
-                                        }
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.DragIndicator,
-                                            contentDescription = stringResource(Res.string.drag_handle)
+                    key(subtask.id) {
+                        ReorderableItem {
+                            TaskListItem(
+                                icalEntry = subtask,
+                                isSelected = isDragging,
+                                allowEditing = state.allowEditing() && !subtask.isRecurring(),
+                                deletePending = state.deleteSubtaskId == subtask.id,
+                                onClick = { onAction(DetailsAction.OnNavigateToIcalEntryId(subtask.id)) },
+                                onLongClick = {},
+                                onToggleProgress = {
+                                    onAction(
+                                        DetailsAction.OnUpdateSubtaskProgress(
+                                            if (subtask.getProgressTriState() == ToggleableState.On) 0L else 100L,
+                                            subtask.id
                                         )
+                                    )
+                                },
+                                onSwipeToDelete = {
+                                    if(state.allowEditing())
+                                        onAction(DetailsAction.OnShowDeleteSubtaskDialog(subtask.id))
+                                },
+                                dragHandle = {
+                                    if(state.allowEditing()) {
+                                        IconButton(
+                                            onClick = {},
+                                            modifier = with(this) {
+                                                Modifier.draggableHandle()
+                                            }
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.DragIndicator,
+                                                contentDescription = stringResource(Res.string.drag_handle)
+                                            )
+                                        }
                                     }
                                 }
-                            }
-                        )
+                            )
+                        }
                     }
                 }
             }
+
 
             AnimatedVisibility(!showDeletedSubtasks && deletedSubtasks.isNotEmpty()) {
                 TextButton(onClick = { showDeletedSubtasks = true }) {
@@ -573,17 +574,19 @@ fun DetailsScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(112.dp))  // scroll until all is above fab
+            // Leave room to scroll everything above the FAB.
+            Spacer(modifier = Modifier.height(112.dp))
         }
 
-        // Formatting toolbar anchored to the bottom of the (IME-inset) content area, i.e. just above
-        // the software keyboard. Shown only while an editor is focused; a tap applies the format to
-        // whichever editor was focused last and hands focus straight back so the keyboard/selection stay.
+        // Formatting toolbar below the scrolling content, at the bottom of the (IME-inset) area, i.e.
+        // just above the software keyboard. Shown only while an editor is focused; a tap applies the
+        // format to whichever editor was focused last and hands focus straight back so the
+        // keyboard/selection stay. It expands/shrinks (rather than slides) because it takes layout
+        // space: the scroll viewport resizes along with it instead of jumping.
         AnimatedVisibility(
-            visible = isEditorFocused && state.allowEditing(),
-            enter = slideInVertically { it },
-            exit = slideOutVertically { it },
-            modifier = Modifier.align(Alignment.BottomCenter)
+            visible = isEditorFocused  && state.allowEditing(),
+            enter = expandVertically(expandFrom = Alignment.Top),
+            exit = shrinkVertically(shrinkTowards = Alignment.Top)
         ) {
             FormattingBar(
                 onFormat = { format ->
@@ -606,7 +609,8 @@ fun DetailsScreen(
                 onUndo = { onAction(DetailsAction.OnUndo) },
                 allowUndo = state.changeBackstack.size > 1,
                 onRedo = { onAction(DetailsAction.OnRedo) },
-                allowRedo = state.allowRedo()
+                allowRedo = state.allowRedo(),
+                modifier = Modifier.padding(top = 8.dp)
             )
         }
     }
