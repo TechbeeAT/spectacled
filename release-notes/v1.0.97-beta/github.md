@@ -32,7 +32,7 @@ All three are available on Android, iOS, Web and Desktop (Windows, macOS, Linux)
 - iOS: alarms now show up as notifications at the set time, and tapping one opens the entry (#223)
 - The About screen now links to Spectacled on Mastodon
 - You can now empty the trashbin of a folder by hand, in all three apps. Entries deleted on this device that have not reached the server yet are removed after the next sync, and the app tells you how many (#280)
-- Editing screen: the formatting bar now has buttons for headings and bullet lists, in the summary and the description. Pressing Enter in a list starts the next item, and pressing it on an empty item ends the list (#290)
+- Editing screen: the formatting bar now has buttons for headings and bullet lists, in the summary and the description. Pressing Enter in a list starts the next item, and pressing it on an empty item ends the list. Thanks to @glt248 for contributing this! (#279, #290)
 
 ### Improvements
 - The AI provider setting now shows "Disabled" instead of "None" when no provider is chosen
