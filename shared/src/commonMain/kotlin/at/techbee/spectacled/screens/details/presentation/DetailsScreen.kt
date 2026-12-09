@@ -159,6 +159,9 @@ fun DetailsScreen(
     // (external loads, AI processing, copy, undo) — never on our own keystrokes, so the caret is not
     // reset mid-typing — and then forwards every edit (typing and the formatting bar) to the domain.
     // Text equal to the domain value (the initial value, or the re-seed itself) is not sent back.
+    // Known race (accepted for now): a keystroke landing between a domain update and this effect's
+    // restart is undone by the re-seed. If "characters vanish when typing fast" is ever reported, let
+    // the ViewModel signal explicit text replacements (load, undo/redo, AI, copy) instead of comparing.
     val summaryState = rememberTextFieldState(state.icalEntry.summary ?: "")
     LaunchedEffect(state.icalEntry.summary) {
         val incoming = state.icalEntry.summary ?: ""
