@@ -1,6 +1,7 @@
 package at.techbee.spectacled.screens.core.presentation
 
 import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.insert
 import androidx.compose.ui.text.TextRange
 
 /**
