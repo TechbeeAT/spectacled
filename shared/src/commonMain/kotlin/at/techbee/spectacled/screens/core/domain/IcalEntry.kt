@@ -161,6 +161,13 @@ data class IcalEntry(
 
     fun isDoneOrCancelled() = isTask() && (percentComplete == 100L || status == Status.COMPLETED || status == Status.CANCELLED)
 
+    /**
+     * A cancelled task keeps its progress as it is: the checkbox and the progress slider can't
+     * change it (that would silently turn it into IN-PROCESS/COMPLETED) until the user picks
+     * another status again.
+     */
+    fun isProgressLocked() = isTask() && status == Status.CANCELLED
+
     val categoriesWithoutPinned: List<String>
         get() = categories.filterNot { it == PINNED_CATEGORY }
 

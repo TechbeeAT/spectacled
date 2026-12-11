@@ -108,6 +108,15 @@ class IcalEntryTest {
     }
 
     @Test
+    fun progressIsLockedOnlyForCancelledTasks() {
+        assertTrue(IcalEntry.newTask().copy(status = Status.CANCELLED).isProgressLocked())
+        listOf(null, Status.NEEDS_ACTION, Status.IN_PROCESS, Status.COMPLETED).forEach { status ->
+            assertFalse(IcalEntry.newTask().copy(status = status).isProgressLocked(), "status $status")
+        }
+        assertFalse(IcalEntry.newJournal().copy(status = Status.CANCELLED).isProgressLocked(), "not a task")
+    }
+
+    @Test
     fun progressTriStateFollowsPercentComplete() {
         val task = IcalEntry.newTask()
         assertEquals(ToggleableState.Off, task.copy(percentComplete = 0L).getProgressTriState())
