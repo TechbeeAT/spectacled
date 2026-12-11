@@ -1,6 +1,7 @@
 package at.techbee.spectacled.screens.list.presentation
 
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -27,11 +28,13 @@ import at.techbee.spectacled.screens.core.ioDispatcher
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListFilterCriteria
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListSortedBy
 import io.ktor.client.HttpClient
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import spectacled.shared.generated.resources.Res
@@ -167,7 +170,11 @@ class ListViewModel(
                     navigateUp = false
                 ).recompute() }
 
-                refreshDragAndDropList()
+                // This collector runs on ioDispatcher, but dragAndDropList is read by the
+                // LazyColumn/LazyStaggeredGrid on the UI thread. Mutating it from here let the
+                // UI observe it half-updated (e.g. right after clear()) and crash with an
+                // IndexOutOfBoundsException while a sync was writing entries.
+                withContext(Dispatchers.Main) { refreshDragAndDropList() }
             }
     }
 
@@ -175,12 +182,15 @@ class ListViewModel(
      * Re-seeds [dragAndDropList] from the entries the state currently displays.
      * The drag-and-drop list is a snapshot list the UI mutates directly while dragging (that is what
      * keeps the reorder jitter-free), so it is not derived from the state automatically.
+     *
+     * Must be called on the Main thread, and swaps the content in one snapshot so readers never
+     * see the empty or unsorted intermediate states.
      */
     private fun refreshDragAndDropList() {
-        dragAndDropList.apply {
-            clear()
-            addAll(_state.value.displayedEntries)
-            sortBy { icalEntry -> icalEntry.orderNo ?: Long.MAX_VALUE }
+        val entries = _state.value.displayedEntries.sortedBy { icalEntry -> icalEntry.orderNo ?: Long.MAX_VALUE }
+        Snapshot.withMutableSnapshot {
+            dragAndDropList.clear()
+            dragAndDropList.addAll(entries)
         }
     }
 
