@@ -540,6 +540,9 @@ class ListViewModel(
             // Recurring entries are read-only (this app has no recurrence support).
             if(icalEntry.isRecurring())
                 return@launch
+            // A cancelled task's progress only changes once its status is changed back.
+            if(icalEntry.isProgressLocked())
+                return@launch
 
             val newPercent = if(icalEntry.percentComplete in 0L .. 99L) 100L else 0L
             val updatedEntry = icalEntry.withProgressUpdated(newPercent)
