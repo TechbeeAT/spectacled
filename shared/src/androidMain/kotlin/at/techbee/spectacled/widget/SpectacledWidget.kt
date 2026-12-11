@@ -52,6 +52,7 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import androidx.glance.text.FontStyle
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
@@ -78,6 +79,7 @@ import spectacled.shared.generated.resources.Res
 import spectacled.shared.generated.resources.widget_configure
 import spectacled.shared.generated.resources.widget_new_entry
 import spectacled.shared.generated.resources.widget_no_entries
+import spectacled.shared.generated.resources.widget_no_summary_or_description
 import spectacled.shared.generated.resources.widget_open_calendar
 import spectacled.shared.generated.resources.widget_select_calendar
 import spectacled.shared.generated.resources.widget_subtask
@@ -96,6 +98,7 @@ class SpectacledWidget : GlanceAppWidget(), KoinComponent {
         val configureText: String,
         val selectCalendarText: String,
         val noEntriesText: String,
+        val noSummaryOrDescriptionText: String,
         val subtaskText: String
     ) {
         companion object {
@@ -105,6 +108,7 @@ class SpectacledWidget : GlanceAppWidget(), KoinComponent {
                 configureText = getString(Res.string.widget_configure),
                 selectCalendarText = getString(Res.string.widget_select_calendar),
                 noEntriesText = getString(Res.string.widget_no_entries),
+                noSummaryOrDescriptionText = getString(Res.string.widget_no_summary_or_description),
                 subtaskText = getString(Res.string.widget_subtask),
             )
         }
@@ -305,15 +309,18 @@ class SpectacledWidget : GlanceAppWidget(), KoinComponent {
 
             Column(modifier = GlanceModifier.defaultWeight()) {
 
-                Text(
-                    text = entry.summary ?: "No Title",
-                    style = TextStyle(
-                        fontWeight = FontWeight.Bold,
-                        color = GlanceTheme.colors.onSurface,
-                        textDecoration = if (entry.status == Status.CANCELLED) TextDecoration.LineThrough else null
-                    ),
-                    maxLines = 1
-                )
+                entry.summary?.let {
+                    Text(
+                        text = it,
+                        style = TextStyle(
+                            fontWeight = FontWeight.Bold,
+                            color = GlanceTheme.colors.onSurface,
+                            textDecoration = if (entry.status == Status.CANCELLED) TextDecoration.LineThrough else null
+                        ),
+                        maxLines = 1
+                    )
+                }
+
                 entry.description?.let {
                     Spacer(GlanceModifier.height(2.dp))
                     Text(
@@ -323,6 +330,13 @@ class SpectacledWidget : GlanceAppWidget(), KoinComponent {
                             textDecoration = if (entry.status == Status.CANCELLED) TextDecoration.LineThrough else null
                         ),
                         maxLines = 2
+                    )
+                }
+
+                if(entry.summary.isNullOrBlank() && entry.description.isNullOrBlank()) {
+                    Text(
+                        text = widgetTexts.noSummaryOrDescriptionText,
+                        style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontStyle = FontStyle.Italic),
                     )
                 }
             }
