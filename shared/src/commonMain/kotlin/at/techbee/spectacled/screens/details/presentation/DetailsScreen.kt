@@ -360,7 +360,7 @@ fun DetailsScreen(
                     val entryTriState = state.icalEntry.getProgressTriState()
                     TriStateCheckbox(
                         state = entryTriState,
-                        enabled = state.allowEditing(),
+                        enabled = state.allowEditing() && !state.icalEntry.isProgressLocked(),
                         onClick = { onAction(DetailsAction.OnUpdateProgress(if (entryTriState == ToggleableState.On) 0 else 100)) }
                     )
                 }

@@ -55,11 +55,13 @@ import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
+import androidx.glance.text.TextDecoration
 import androidx.glance.text.TextStyle
 import at.techbee.spectacled.SpectacledVariant
 import at.techbee.spectacled.screens.core.SetTaskDoneUseCase
 import at.techbee.spectacled.screens.core.domain.Calendar
 import at.techbee.spectacled.screens.core.domain.IcalEntry
+import at.techbee.spectacled.screens.core.domain.Status
 import at.techbee.spectacled.screens.core.domain.repository.CalendarRepository
 import at.techbee.spectacled.screens.core.domain.repository.IcalEntryRepository
 import at.techbee.spectacled.screens.core.getAndroidLogoResId
@@ -307,7 +309,8 @@ class SpectacledWidget : GlanceAppWidget(), KoinComponent {
                     text = entry.summary ?: "No Title",
                     style = TextStyle(
                         fontWeight = FontWeight.Bold,
-                        color = GlanceTheme.colors.onSurface
+                        color = GlanceTheme.colors.onSurface,
+                        textDecoration = if (entry.status == Status.CANCELLED) TextDecoration.LineThrough else null
                     ),
                     maxLines = 1
                 )
@@ -316,7 +319,8 @@ class SpectacledWidget : GlanceAppWidget(), KoinComponent {
                     Text(
                         text = it.replace("\n", " "),
                         style = TextStyle(
-                            color = GlanceTheme.colors.onSurfaceVariant
+                            color = GlanceTheme.colors.onSurfaceVariant,
+                            textDecoration = if (entry.status == Status.CANCELLED) TextDecoration.LineThrough else null
                         ),
                         maxLines = 2
                     )
@@ -324,7 +328,9 @@ class SpectacledWidget : GlanceAppWidget(), KoinComponent {
             }
 
             if(entry.isTask()) {
-                if(allowEditing)
+                // Glance's CheckBox can't be disabled: like for read-only entries, a cancelled task
+                // gets none, as its progress only changes once the status is changed in the app.
+                if(allowEditing && !entry.isProgressLocked())
                     CheckBox(
                         checked = entry.percentComplete == 100L,
                         onCheckedChange = actionRunCallback<ToggleTaskAction>(
