@@ -475,4 +475,9 @@
         <item quantity="one">%1$d Eintrag wurde nicht entfernt, weil seine Löschung noch nicht synchronisiert wurde. Sie können es entfernen, sobald es synchronisiert ist.</item>
         <item quantity="other">%1$d Einträge wurden nicht entfernt, weil ihre Löschung noch nicht synchronisiert wurde. Sie können sie entfernen, sobald sie synchronisiert sind.</item>
     </plurals>
+    <string name="format_heading">Überschrift</string>
+    <string name="format_list">Liste</string>
+    <string name="account_error_not_caldav">Diese Adresse scheint kein CalDAV-Server zu sein. Bitte geben Sie die CalDAV-Adresse Ihres Servers ein, z.B. https://cloud.example.com/remote.php/dav</string>
+    <string name="account_error_server_unreachable">Der Server konnte nicht erreicht werden. Bitte überprüfen Sie die Adresse auf eventuelle Tippfehler.</string>
+    <string name="widget_no_summary_or_description">Keine Zusammenfassung oder Beschreibung</string>
 </resources>

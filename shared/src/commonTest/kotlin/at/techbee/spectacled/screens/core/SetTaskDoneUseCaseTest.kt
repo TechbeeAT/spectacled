@@ -80,6 +80,7 @@ class SetTaskDoneUseCaseTest {
             task(2L).copy(syncState = SyncState.LOCAL_DELETED),
             task(3L).copy(extraProperties = listOf(RawIcsProperty("RRULE", "RRULE:FREQ=DAILY"))),
             task(4L).copy(calendarComponent = CalendarComponent.VJOURNAL),
+            task(7L).copy(status = Status.CANCELLED),     // progress only changes once the status is changed back
             task(6L, calendarId = 99L)    // calendar is gone
         )
         val fixture = Fixture(entries, listOf(writable, readOnly))

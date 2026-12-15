@@ -128,7 +128,7 @@ fun TaskListItem(
                     leadingIcon = { dragHandle() },
                     trailingIcon = {
                         TriStateCheckbox(
-                            enabled = allowEditing && !icalEntry.syncState.isDeletedState(),
+                            enabled = allowEditing && !icalEntry.syncState.isDeletedState() && !icalEntry.isProgressLocked(),
                             state = icalEntry.getProgressTriState(),
                             onClick = {
                                 onToggleProgress()

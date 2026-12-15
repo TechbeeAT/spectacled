@@ -72,6 +72,9 @@ fun TaskStatusProgressPickerBottomSheet(
             modifier = Modifier.fillMaxWidth()
         ) {
 
+            // A cancelled task keeps its progress until another status is picked below.
+            val progressEnabled = status != Status.CANCELLED
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp, start = 16.dp)
@@ -84,6 +87,7 @@ fun TaskStatusProgressPickerBottomSheet(
                     //intRangeSteps = 100,
                     //steps = 20,
                     onValueChange = { newPercent -> onProgressUpdated(newPercent.toLong()) },
+                    enabled = progressEnabled,
                     modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
                 )
 
@@ -94,7 +98,8 @@ fun TaskStatusProgressPickerBottomSheet(
                         100L -> ToggleableState.On
                         else -> ToggleableState.Indeterminate
                     },
-                    onClick = { onProgressUpdated(if(percentComplete == 100L) 0L else 100L) }
+                    onClick = { onProgressUpdated(if(percentComplete == 100L) 0L else 100L) },
+                    enabled = progressEnabled
                 )
             }
 

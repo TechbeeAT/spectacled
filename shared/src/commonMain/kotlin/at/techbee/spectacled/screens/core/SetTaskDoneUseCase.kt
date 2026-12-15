@@ -17,15 +17,16 @@ class SetTaskDoneUseCase(
 ) {
 
     /**
-     * Returns false if nothing was changed: the entry is gone, not a task, or read-only - recurring,
-     * deleted, or in a calendar the user may not write to.
+     * Returns false if nothing was changed: the entry is gone, not a task, cancelled (its progress
+     * only changes once the status is changed back), or read-only - recurring, deleted, or in a
+     * calendar the user may not write to.
      */
     suspend fun updateProgress(icalEntryId: Long, done: Boolean): Boolean {
         val icalEntry = icalEntryRepository.getIcalEntryById(icalEntryId) ?: return false
         // Deleted and recurring entries are read-only (this app has no recurrence support), so
         // ignore the request even if a stale widget or notification still offers it. Same for a
         // calendar without write access, where an alarm notification still offers it.
-        if (!icalEntry.isTask() || icalEntry.syncState.isDeletedState() || icalEntry.isRecurring())
+        if (!icalEntry.isTask() || icalEntry.syncState.isDeletedState() || icalEntry.isRecurring() || icalEntry.isProgressLocked())
             return false
         // The server would reject the change on the next sync.
         if (calendarRepository.getCalendarById(icalEntry.calendarId)?.canWriteContent() != true)

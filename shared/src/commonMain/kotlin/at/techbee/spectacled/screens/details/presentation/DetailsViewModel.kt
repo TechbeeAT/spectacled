@@ -849,6 +849,9 @@ class DetailsViewModel(
 
         if(!state.value.allowEditing())
             return
+        // A cancelled task's progress only changes once its status is changed back.
+        if(state.value.icalEntry.isProgressLocked())
+            return
 
         _state.update {
             it.copy(icalEntry = it.icalEntry.withProgressUpdated(percent))
@@ -863,6 +866,8 @@ class DetailsViewModel(
         val subtask = _state.value.subtasks.find { it.id == subtaskIcalEntryId } ?: return
         // A recurring subtask is read-only even if its parent isn't (no recurrence support).
         if(subtask.isRecurring())
+            return
+        if(subtask.isProgressLocked())
             return
 
         val updatedSubtask = subtask.withProgressUpdated(percent)
