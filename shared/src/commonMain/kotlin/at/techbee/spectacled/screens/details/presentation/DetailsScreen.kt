@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
@@ -187,24 +188,20 @@ fun DetailsScreen(
         }
     }
 
-    // Keep the description's cursor visible while editing. The text field scrolls its cursor into
-    // view only when the cursor, the selection or the field's own size changes. Tapping a long
-    // description does that while the screen is still full height; the keyboard and the formatting
-    // bar then shrink the viewport from below, and the scroll container only keeps the field's whole
-    // bounds in view, which does nothing for a field taller than the viewport. So we bring the cursor
-    // into view ourselves whenever it moves, the text is laid out again or the viewport changes size.
-    val descriptionBringIntoViewRequester = remember { BringIntoViewRequester() }
+    // Keep the editors' cursors visible while editing (see rememberCursorInViewRequester).
     var viewportHeight by remember { mutableIntStateOf(0) }
-    LaunchedEffect(descriptionIsFocused) {
-        if (!descriptionIsFocused) return@LaunchedEffect
-        snapshotFlow { Triple(descriptionState.selection, descriptionLayoutResult, viewportHeight) }
-            .collectLatest { (selection, layoutResult, _) ->
-                if (layoutResult == null) return@collectLatest
-                // MarkdownTransformation only adds styles, so text offsets equal layout offsets.
-                val cursorOffset = selection.end.coerceIn(0, layoutResult.layoutInput.text.length)
-                descriptionBringIntoViewRequester.bringIntoView(layoutResult.getCursorRect(cursorOffset))
-            }
-    }
+    val summaryBringIntoViewRequester = rememberCursorInViewRequester(
+        isFocused = summaryIsFocused,
+        state = summaryState,
+        layoutResult = { summaryLayoutResult },
+        viewportHeight = { viewportHeight }
+    )
+    val descriptionBringIntoViewRequester = rememberCursorInViewRequester(
+        isFocused = descriptionIsFocused,
+        state = descriptionState,
+        layoutResult = { descriptionLayoutResult },
+        viewportHeight = { viewportHeight }
+    )
 
     val contentColor = LocalContentColor.current
     val linkColor = MaterialTheme.colorScheme.primary
@@ -370,6 +367,7 @@ fun DetailsScreen(
                         showKeyboardOnFocus = true
                     ),
                     modifier = Modifier
+                        .bringIntoViewRequester(summaryBringIntoViewRequester)
                         .focusRequester(summaryFocusRequester)
                         .onFocusChanged {
                             summaryIsFocused = it.isFocused
@@ -680,6 +678,38 @@ private fun RecurringReadOnlyBanner(modifier: Modifier = Modifier) {
 
 /** The two rich-text editors on the details screen; used to route formatting-bar taps. */
 private enum class EditorField { SUMMARY, DESCRIPTION }
+
+/**
+ * Keeps an editor's cursor visible while it is focused. Apply the returned requester to the text
+ * field with [bringIntoViewRequester].
+ *
+ * The text field scrolls its cursor into view only when the cursor, the selection or the field's
+ * own size changes. Tapping a long text does that while the screen is still full height; the
+ * keyboard and the formatting bar then shrink the viewport from below, and the scroll container
+ * only keeps the field's whole bounds in view, which does nothing for a field taller than the
+ * viewport. So the cursor is brought into view whenever it moves, the text is laid out again or the
+ * viewport changes size.
+ */
+@Composable
+private fun rememberCursorInViewRequester(
+    isFocused: Boolean,
+    state: TextFieldState,
+    layoutResult: () -> TextLayoutResult?,
+    viewportHeight: () -> Int
+): BringIntoViewRequester {
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(isFocused, state) {
+        if (!isFocused) return@LaunchedEffect
+        snapshotFlow { Triple(state.selection, layoutResult(), viewportHeight()) }
+            .collectLatest { (selection, result, _) ->
+                if (result == null) return@collectLatest
+                // MarkdownTransformation only adds styles, so text offsets equal layout offsets.
+                val cursorOffset = selection.end.coerceIn(0, result.layoutInput.text.length)
+                requester.bringIntoView(result.getCursorRect(cursorOffset))
+            }
+    }
+    return requester
+}
 
 /**
  * Opens a URL (as found by [MarkdownTransformation.findUrls]) when the user taps directly on it.
