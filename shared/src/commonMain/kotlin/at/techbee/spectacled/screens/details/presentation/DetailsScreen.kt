@@ -14,11 +14,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
@@ -41,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -59,6 +63,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalUriHandler
@@ -96,6 +101,7 @@ import at.techbee.spectacled.screens.details.presentation.components.UrlCard
 import at.techbee.spectacled.screens.list.presentation.components.MetaInfoCard
 import at.techbee.spectacled.screens.list.presentation.components.TaskListItem
 import io.ktor.http.Url
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableColumn
@@ -182,6 +188,21 @@ fun DetailsScreen(
         }
     }
 
+    // Keep the editors' cursors visible while editing (see rememberCursorInViewRequester).
+    var viewportHeight by remember { mutableIntStateOf(0) }
+    val summaryBringIntoViewRequester = rememberCursorInViewRequester(
+        isFocused = summaryIsFocused,
+        state = summaryState,
+        layoutResult = { summaryLayoutResult },
+        viewportHeight = { viewportHeight }
+    )
+    val descriptionBringIntoViewRequester = rememberCursorInViewRequester(
+        isFocused = descriptionIsFocused,
+        state = descriptionState,
+        layoutResult = { descriptionLayoutResult },
+        viewportHeight = { viewportHeight }
+    )
+
     val contentColor = LocalContentColor.current
     val linkColor = MaterialTheme.colorScheme.primary
     val markdownTransformation = remember(contentColor, linkColor) {
@@ -209,16 +230,15 @@ fun DetailsScreen(
     }
 
 
-    // The formatting bar sits below the scrolling content rather than on top of it, so it never
-    // covers the content. Note that the TextFieldValue-based BasicTextField only brings the cursor
-    // into view when it gains focus, not while typing or when the keyboard and bar shrink the
-    // viewport, so the cursor of a long description can still end up out of view until the
-    // editors move to BasicTextField(TextFieldState).
+    // The formatting bar sits below the scrolling content rather than on top of it, so the scroll
+    // viewport ends at the bar's top edge and anything brought into view lands above the bar.
     Column(modifier = modifier) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
+                // Measured before verticalScroll, so this is the viewport height.
+                .onSizeChanged { viewportHeight = it.height }
                 .nestedScroll(nestedScrollConnection)
                 .verticalScroll(scrollState)
         ) {
@@ -347,6 +367,7 @@ fun DetailsScreen(
                         showKeyboardOnFocus = true
                     ),
                     modifier = Modifier
+                        .bringIntoViewRequester(summaryBringIntoViewRequester)
                         .focusRequester(summaryFocusRequester)
                         .onFocusChanged {
                             summaryIsFocused = it.isFocused
@@ -395,6 +416,7 @@ fun DetailsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 200.dp)
+                    .bringIntoViewRequester(descriptionBringIntoViewRequester)
                     .focusRequester(descriptionFocusRequester)
                     .onFocusChanged {
                         descriptionIsFocused = it.isFocused
@@ -656,6 +678,38 @@ private fun RecurringReadOnlyBanner(modifier: Modifier = Modifier) {
 
 /** The two rich-text editors on the details screen; used to route formatting-bar taps. */
 private enum class EditorField { SUMMARY, DESCRIPTION }
+
+/**
+ * Keeps an editor's cursor visible while it is focused. Apply the returned requester to the text
+ * field with [bringIntoViewRequester].
+ *
+ * The text field scrolls its cursor into view only when the cursor, the selection or the field's
+ * own size changes. Tapping a long text does that while the screen is still full height; the
+ * keyboard and the formatting bar then shrink the viewport from below, and the scroll container
+ * only keeps the field's whole bounds in view, which does nothing for a field taller than the
+ * viewport. So the cursor is brought into view whenever it moves, the text is laid out again or the
+ * viewport changes size.
+ */
+@Composable
+private fun rememberCursorInViewRequester(
+    isFocused: Boolean,
+    state: TextFieldState,
+    layoutResult: () -> TextLayoutResult?,
+    viewportHeight: () -> Int
+): BringIntoViewRequester {
+    val requester = remember { BringIntoViewRequester() }
+    LaunchedEffect(isFocused, state) {
+        if (!isFocused) return@LaunchedEffect
+        snapshotFlow { Triple(state.selection, layoutResult(), viewportHeight()) }
+            .collectLatest { (selection, result, _) ->
+                if (result == null) return@collectLatest
+                // MarkdownTransformation only adds styles, so text offsets equal layout offsets.
+                val cursorOffset = selection.end.coerceIn(0, result.layoutInput.text.length)
+                requester.bringIntoView(result.getCursorRect(cursorOffset))
+            }
+    }
+    return requester
+}
 
 /**
  * Opens a URL (as found by [MarkdownTransformation.findUrls]) when the user taps directly on it.
