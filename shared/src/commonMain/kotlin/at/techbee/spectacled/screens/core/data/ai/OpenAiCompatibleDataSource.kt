@@ -10,6 +10,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
+import io.ktor.http.isSuccess
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.addJsonObject
@@ -26,7 +27,7 @@ import spectacled.shared.generated.resources.ai_response_no_text
  * Derives entries via any server that speaks the OpenAI `POST /v1/chat/completions` API - i.e. an
  * open-source model the user runs themselves (Ollama, LM Studio, llama.cpp server, LocalAI, ...).
  * Fits the app's self-hosting ethos and works on every platform since it is plain HTTP over the
- * shared [HttpClient] (including its proxy interceptor, which covers Web/CORS).
+ * [HttpClient] it is given - in the app the proxy-free [AiHttpClient].
  *
  * [baseUrl] is the server root, e.g. `http://localhost:11434`; `/v1/chat/completions` is appended.
  * [model] is the served model name, e.g. `llama3.2`. [apiKey] is optional - sent as a bearer token
@@ -61,7 +62,7 @@ class OpenAiCompatibleDataSource(
         val endpoint = normalizedBaseUrl.trimEnd('/') + "/v1/chat/completions"
 
         return try {
-            val response = client.post(endpoint) {
+            val httpResponse = client.post(endpoint) {
                 contentType(ContentType.Application.Json)
                 if (!apiKey.isNullOrBlank()) header(HttpHeaders.Authorization, "Bearer $apiKey")
                 setBody(buildJsonObject {
@@ -77,7 +78,15 @@ class OpenAiCompatibleDataSource(
                         }
                     }
                 })
-            }.body<OpenAiChatResponseDto>()
+            }
+            // The shared client doesn't fail on error statuses, and an error body would decode into
+            // an empty choices list - so check first and pass the server's reason on.
+            if (!httpResponse.status.isSuccess())
+                return AiDeriveEntriesResult.Failed(
+                    message = getString(Res.string.ai_response_failed),
+                    details = httpResponse.aiErrorDetails()
+                )
+            val response = httpResponse.body<OpenAiChatResponseDto>()
 
             val text = response.choices.firstOrNull()?.message?.content
                 ?: return AiDeriveEntriesResult.Failed(getString(Res.string.ai_response_no_text))

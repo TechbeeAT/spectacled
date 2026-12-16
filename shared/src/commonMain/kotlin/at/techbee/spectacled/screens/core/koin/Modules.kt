@@ -7,6 +7,7 @@ import at.techbee.spectacled.screens.core.SetTaskDoneUseCase
 import at.techbee.spectacled.screens.core.getPlatform
 import at.techbee.spectacled.screens.core.alarm.AlarmCoordinator
 import at.techbee.spectacled.screens.core.data.HttpClientFactory
+import at.techbee.spectacled.screens.core.data.ai.AiHttpClient
 import at.techbee.spectacled.screens.core.data.UserAppPreferencesStore
 import at.techbee.spectacled.screens.core.data.WebProxyPolicy
 import at.techbee.spectacled.screens.core.data.getPlatformEngine
@@ -38,6 +39,8 @@ val sharedModule = module {
             proxyUrlProvider = { WebProxyPolicy.effectiveProxyUrl(getPlatform().webOrigin, preferences.userProxyServer) }
         )
     }
+    // AI requests get their own client: never proxied, longer timeouts (see AiHttpClient).
+    single { AiHttpClient.create(getPlatformEngine()) }
     singleOf(::CalendarRepositoryImpl) { bind<CalendarRepository>() }
     singleOf(::IcalEntryRepositoryImpl) { bind<IcalEntryRepository>() }
 

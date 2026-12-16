@@ -35,7 +35,9 @@ object HttpClientFactory {
         engine: HttpClientEngine,
         jsonContentNegotiation: Boolean = true,
         // Resolved per request so the in-app "Proxy server" setting takes effect without an app restart.
-        proxyUrlProvider: () -> String? = { null }
+        proxyUrlProvider: () -> String? = { null },
+        requestTimeoutMillis: Long = 30_000,
+        socketTimeoutMillis: Long = 30_000,
     ): HttpClient {
         return HttpClient(engine) {
             followRedirects = false
@@ -76,9 +78,9 @@ object HttpClientFactory {
             }
 
             install(HttpTimeout) {
-                requestTimeoutMillis = 30_000
+                this.requestTimeoutMillis = requestTimeoutMillis
                 connectTimeoutMillis = 10_000
-                socketTimeoutMillis = 30_000
+                this.socketTimeoutMillis = socketTimeoutMillis
             }
 
             if (jsonContentNegotiation) {
