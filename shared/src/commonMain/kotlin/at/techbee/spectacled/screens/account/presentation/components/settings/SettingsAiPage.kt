@@ -19,7 +19,6 @@ import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -124,7 +123,6 @@ fun SettingsAiPage(
 }
 
 /** URL, model and API key fields for [provider], shown or labelled according to its [AiProvider] properties. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AiProviderSettings(
     provider: AiProvider,
