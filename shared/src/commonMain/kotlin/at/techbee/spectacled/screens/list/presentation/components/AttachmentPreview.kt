@@ -101,7 +101,7 @@ fun AttachmentPreview(
                 modifier = Modifier
                     .height(150.dp)
                     .clip(RoundedCornerShape(8.dp)),
-                contentScale = ContentScale.FillBounds
+                contentScale = ContentScale.FillHeight
             )
         }
     }
