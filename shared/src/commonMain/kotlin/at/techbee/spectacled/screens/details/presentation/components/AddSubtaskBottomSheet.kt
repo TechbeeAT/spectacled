@@ -1,6 +1,5 @@
 package at.techbee.spectacled.screens.details.presentation.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -72,20 +72,19 @@ fun AddSubtaskBottomSheet(
         onDismiss = { onDismiss() },
         headline = stringResource(Res.string.add_subtask),
         menuActionRight = {
-            AnimatedVisibility(subtaskSummary.isNotBlank()) {
-                TextButton(
-                    onClick = { onAddSubtask() }
-                ) {
+            TextButton(
+                onClick = {
+                    if(subtaskSummary.isNotBlank())
+                        onAddSubtask()
+                    else
+                        onDismiss()
+                }
+            ) {
+                if(subtaskSummary.isNotBlank())
                     Text(stringResource(Res.string.add_subtask))
-                }
-            }
-
-            AnimatedVisibility(!subtaskSummary.isNotBlank()) {
-                TextButton(
-                    onClick = { onDismiss() }
-                ) {
+                else
                     Text(stringResource(Res.string.done))
-                }
+
             }
         },
     ) {
@@ -110,7 +109,8 @@ fun AddSubtaskBottomSheet(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
                     autoCorrectEnabled = false,
-                    imeAction = ImeAction.Done
+                    imeAction = ImeAction.Done,
+                    capitalization = KeyboardCapitalization.Sentences
                 ),
                 keyboardActions = KeyboardActions(
                     onDone = { onAddSubtask() }
