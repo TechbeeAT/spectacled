@@ -1,11 +1,11 @@
 package at.techbee.spectacled.screens.list.presentation.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -39,8 +39,8 @@ import org.koin.compose.koinInject
 @Composable
 fun AttachmentPreview(
     attachment: Attachment,
-    fileManager: FileManager = koinInject<FileManager>(),
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    fileManager: FileManager = koinInject<FileManager>()
 ) {
 
     var drawingPaths by remember { mutableStateOf<List<PathData>?>(null) }
@@ -66,7 +66,7 @@ fun AttachmentPreview(
         contentAlignment = Alignment.TopStart
     ) {
 
-        AnimatedVisibility(drawingPaths?.isNotEmpty() == true) {
+        if(drawingPaths?.isNotEmpty() == true) {
             Canvas(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
@@ -94,16 +94,14 @@ fun AttachmentPreview(
                     }
                 }
             }
-        }
-
-        AnimatedVisibility(imagePreview != null) {
+        } else if(imagePreview != null) {
             AsyncImage(
                 model = imagePreview,
                 contentDescription = null,
                 modifier = Modifier
-                    .padding(8.dp)
+                    .height(150.dp)
                     .clip(RoundedCornerShape(8.dp)),
-                contentScale = ContentScale.Fit
+                contentScale = ContentScale.FillBounds
             )
         }
     }

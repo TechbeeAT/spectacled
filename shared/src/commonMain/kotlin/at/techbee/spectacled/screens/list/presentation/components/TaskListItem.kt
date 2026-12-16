@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -95,7 +97,7 @@ fun TaskListItem(
     }
 
     // SwipeToDismissBox re-runs onDismiss whenever the lambda instance changes while the box is still
-    // dismissed. Keep the instance stable so a recomposition of the caller can't re-trigger the delete.
+    // dismissed. Keep the instance stable so a recomposition of the caller can't re-trigger the deletion.
     val currentOnSwipeToDelete by rememberUpdatedState(onSwipeToDelete)
     val onDismiss: (SwipeToDismissBoxValue) -> Unit = remember {
         { direction: SwipeToDismissBoxValue -> if (direction != SwipeToDismissBoxValue.Settled) currentOnSwipeToDelete() }
@@ -232,11 +234,20 @@ fun TaskListItem(
                                 }
                             }
 
-                            icalEntry.attachments.filter { it.isSVG() || it.isImage() }.forEach {
-                                AttachmentPreview(
-                                    attachment = it,
-                                    modifier = Modifier.fillMaxWidth().heightIn(max = 200.dp).padding(8.dp)
-                                )
+                            val attachmentsWithPreviews = icalEntry.attachments.filter { it.isSVG() || it.isImage() }
+                            if(attachmentsWithPreviews.isNotEmpty()) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(8.dp)
+                                ) {
+                                    attachmentsWithPreviews.forEach {
+                                        AttachmentPreview(
+                                            attachment = it,
+                                            modifier = Modifier.height(150.dp).width(100.dp)
+                                        )
+                                    }
+                                }
                             }
                         }
                     },
