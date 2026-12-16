@@ -12,12 +12,12 @@ import at.techbee.spectacled.screens.core.PlatformSyncTrigger
 import at.techbee.spectacled.screens.core.Platforms
 import at.techbee.spectacled.screens.core.ShareContent
 import at.techbee.spectacled.screens.core.SyncCoordinator
+import at.techbee.spectacled.screens.core.alarm.AlarmCoordinator
 import at.techbee.spectacled.screens.core.data.PlatformCredentialStore
 import at.techbee.spectacled.screens.core.data.PlatformUserAppPreferencesStore
 import at.techbee.spectacled.screens.core.data.ics.IcsDateTime
 import at.techbee.spectacled.screens.core.data.webdav.WebDavRemoteIcalEntryDataSource
 import at.techbee.spectacled.screens.core.domain.Alarm
-import at.techbee.spectacled.screens.core.alarm.AlarmCoordinator
 import at.techbee.spectacled.screens.core.domain.Attachment
 import at.techbee.spectacled.screens.core.domain.AttachmentSyncState
 import at.techbee.spectacled.screens.core.domain.EditedTaskDate
@@ -64,8 +64,6 @@ import spectacled.shared.generated.resources.entry_successfully_saved
 import spectacled.shared.generated.resources.sync_conflict_detected
 import spectacled.shared.generated.resources.unexpected_error_occurred
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.ExperimentalTime
-import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -207,7 +205,6 @@ class DetailsViewModel(
     }
 
 
-    @OptIn(ExperimentalUuidApi::class)
     fun loadCopy(icalEntryIdToCopy: Long, isRestoredCopy: Boolean = false) {
         viewModelScope.launch {
             //saveIcalEntry(false)
@@ -280,7 +277,7 @@ class DetailsViewModel(
     private suspend fun observeSubtasks() {
         _state.map { it.icalEntry.calendarId to it.icalEntry.uid }
             .distinctUntilChanged()
-            .flatMapLatest { (calendarId, uid) ->
+            .flatMapLatest { [calendarId, uid] ->
                 icalEntryRepository.getSubtasksByParentUid(calendarId, uid)
             }
             .collect { subtasks ->
@@ -403,7 +400,6 @@ class DetailsViewModel(
     }
 
 
-    @OptIn(ExperimentalTime::class)
     private fun onUpdateSummary(newSummary: String) {
 
         if(!state.value.allowEditing())
@@ -420,7 +416,6 @@ class DetailsViewModel(
         }
     }
 
-    @OptIn(ExperimentalTime::class)
     private fun onUpdateDescription(newDescription: String) {
 
         if(!state.value.allowEditing())
@@ -597,7 +592,6 @@ class DetailsViewModel(
         }
     }
 
-    @OptIn(ExperimentalTime::class)
     private fun onUpdateDtStart(newDtStart: IcsDateTime?) {
 
         if(!state.value.allowEditing())
@@ -618,7 +612,7 @@ class DetailsViewModel(
             }
 
             // keep the start before the due: the start was just set, so the due follows it
-            val (dtStart, due) = keepStartBeforeDue(
+            val [dtStart, due] = keepStartBeforeDue(
                 dtStart = newDtStart,
                 due = newDue,
                 edited = EditedTaskDate.START,
@@ -637,7 +631,6 @@ class DetailsViewModel(
         }
     }
 
-    @OptIn(ExperimentalTime::class)
     private fun onUpdateDue(newDue: IcsDateTime?) {
 
         if(!state.value.allowEditing())
@@ -655,7 +648,7 @@ class DetailsViewModel(
             }
 
             // keep the start before the due: the due was just set, so the start follows it
-            val (dtStart, due) = keepStartBeforeDue(
+            val [dtStart, due] = keepStartBeforeDue(
                 dtStart = newDtStart,
                 due = newDue,
                 edited = EditedTaskDate.DUE,
@@ -924,7 +917,6 @@ class DetailsViewModel(
     // they sync to any CalDAV server without needing server-side attachment support. Because the
     // whole object is re-uploaded on every edit — and servers cap object size — oversized files are
     // guarded against (see MAX_INLINE_ATTACHMENT_BYTES / INLINE_ATTACHMENT_WARN_BYTES).
-    @OptIn(ExperimentalTime::class)
     private fun onAddAttachment(fileName: String, bytes: ByteArray, mimeType: String?, isInline: Boolean = true) {
 
         if(!state.value.allowEditing())
@@ -973,7 +965,6 @@ class DetailsViewModel(
     // Adds a linked (remote-URL) attachment: only the pointer is stored, the bytes stay on their
     // server. Serialized as ATTACH:<url>, it works on any CalDAV server. The URL is not fetched here
     // — download happens lazily in onOpenAttachment — so there is no size guard and no disk I/O.
-    @OptIn(ExperimentalTime::class)
     private fun onAddUrlAttachment(url: Url) {
 
         if(!state.value.allowEditing())
@@ -1160,7 +1151,6 @@ class DetailsViewModel(
         }
     }
 
-    @OptIn(ExperimentalTime::class)
     private fun onUndo() {
 
         if(!state.value.allowEditing())
@@ -1186,7 +1176,6 @@ class DetailsViewModel(
         }
     }
 
-    @OptIn(ExperimentalTime::class)
     private fun onRedo() {
 
         if(!state.value.allowRedo())
