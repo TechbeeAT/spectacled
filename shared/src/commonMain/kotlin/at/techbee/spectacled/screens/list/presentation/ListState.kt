@@ -87,8 +87,8 @@ data class ListState(
     val showDateSelectorBottomSheet: Boolean = false,
 
     val aiProvider: AiProvider = AiProvider.DISABLED,
-    val claudeApiKeyPresent: Boolean = false,
-    val openAiBaseUrlPresent: Boolean = false,
+    /** Whether [aiProvider]'s own settings are complete, see [AiProvider.isConfigured]. */
+    val isAiProviderConfigured: Boolean = false,
     val showDeriveEntriesBottomSheet: Boolean = false,
     val aiDerivedEntriesResult: AiDeriveEntriesResult? = null,
 
@@ -123,10 +123,6 @@ data class ListState(
     /** True when there is nothing to show outside the trashbin (drives the empty-state overlay). */
     val isDisplayEmpty: Boolean
         get() = sections.none { it.kind != ListSection.Kind.TRASHBIN && it.entries.isNotEmpty() }
-
-    val isAiProviderConfigured: Boolean
-        get() = (aiProvider == AiProvider.CLAUDE && claudeApiKeyPresent)
-                || (aiProvider == AiProvider.OPENAI_COMPATIBLE && openAiBaseUrlPresent)
 
     fun recompute(): ListState {
         val baseList = getBaseList(icalEntries)

@@ -30,7 +30,7 @@ theme/
 screens/
   core/                   everything shared across features — start here for sync/iCalendar
     data/                 webdav/ (CalDAV client), ics/ (iCalendar primitives),
-                          repository/ (impls), ai/ + claude/, CredentialsStore,
+                          repository/ (impls), ai/, CredentialsStore,
                           HttpClientFactory, UserAppPreferencesStore
     domain/               IcalEntry, Calendar, Attachment, … + repository/ interfaces
     mapper/               ics/ (parse + serialize), dto/ (db rows ⇄ domain)
