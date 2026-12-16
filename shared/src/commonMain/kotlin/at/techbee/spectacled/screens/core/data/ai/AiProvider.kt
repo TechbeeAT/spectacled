@@ -105,11 +105,12 @@ enum class AiProvider(
         apiType = AiApiType.OPENAI_CHAT_COMPLETIONS,
         fixedBaseUrl = "https://api.openai.com",
         knownModels = listOf(
-            "gpt-5-nano",
-            "gpt-5-mini",
-            "gpt-5",
+            "gpt-6-luna",
+            "gpt-6.1-terra",
+            "gpt-6.2-sol",
         ),
-        defaultModel = "gpt-5-mini",
+        // OpenAI's named replacement for gpt-5-mini, which was shut down on 2026-12-11.
+        defaultModel = "gpt-6.1-terra",
         modelHint = null,
         apiKeyRequired = true,
         apiKeyUrl = "https://platform.openai.com/api-keys",   // TODO: Replace with affiliate link

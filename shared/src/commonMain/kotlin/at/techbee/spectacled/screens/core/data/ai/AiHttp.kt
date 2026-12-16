@@ -13,7 +13,7 @@ import kotlinx.serialization.json.jsonObject
 
 /**
  * Time an AI request may take. Far above the shared client's 30 s: models answer only once they
- * are done, and reasoning models (gpt-5-*, Claude with long input) or a local model on modest
+ * are done, and reasoning models (OpenAI's, Claude with long input) or a local model on modest
  * hardware routinely need more than a minute before the first byte arrives.
  */
 const val AI_REQUEST_TIMEOUT_MILLIS = 180_000L
