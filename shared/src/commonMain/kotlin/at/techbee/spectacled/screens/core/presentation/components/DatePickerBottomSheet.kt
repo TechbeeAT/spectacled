@@ -20,6 +20,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -43,7 +48,8 @@ fun DatePickerBottomSheet(
     onDismiss: () -> Unit,
     onEditTime: () -> Unit,
     selectableDates: SelectableDates = DatePickerDefaults.AllDates,
-    allowMoveToTime: Boolean = false
+    allowMoveToTime: Boolean = false,
+    setDateOnOpen: Boolean = true
 ) {
 
     val datePickerState = rememberDatePickerState(
@@ -51,11 +57,23 @@ fun DatePickerBottomSheet(
         selectableDates = selectableDates
     )
 
+    // The picker starts with icsDateTime's day selected. Unless setDateOnOpen asks for it, only a
+    // day the user picks is handed over: handing over the day it starts with could write back an
+    // outdated value, e.g. a time that the time sheet saved just before switching to this sheet.
+    var handledDateMillis by remember {
+        mutableStateOf(if (setDateOnOpen) null else datePickerState.selectedDateMillis)
+    }
+    // The latest values, not those of the composition that opened the sheet: the time may have
+    // changed since then.
+    val currentIcsDateTime by rememberUpdatedState(icsDateTime)
+    val currentOnDateSelected by rememberUpdatedState(onDateSelected)
+
     LaunchedEffect(datePickerState.selectedDateMillis) {
-        datePickerState.selectedDateMillis?.let { millis ->
-            val updated = icsDateTime.updateWithDatePickerMillis(millis)
-            onDateSelected(updated)
-        }
+        val millis = datePickerState.selectedDateMillis ?: return@LaunchedEffect
+        if (millis == handledDateMillis)
+            return@LaunchedEffect
+        handledDateMillis = millis
+        currentOnDateSelected(currentIcsDateTime.updateWithDatePickerMillis(millis))
     }
 
     BottomSheetWithMenu(
