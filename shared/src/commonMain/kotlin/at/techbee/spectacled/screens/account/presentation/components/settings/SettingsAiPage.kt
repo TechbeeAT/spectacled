@@ -270,3 +270,47 @@ private fun SettingsAiPage_Preview() {
         }
     }
 }
+
+@Preview
+@Composable
+private fun SettingsAiPage_Claude_Preview() {
+    AppTheme(spectacledVariant = SpectacledVariant.JOURNALS) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(8.dp)
+            ) {
+                AiProviderSettings(AiProvider.CLAUDE, UserAppPreferencesStore.getEmptyPreferenceStoreForPreview())
+            }
+    }
+}
+
+@Preview
+@Composable
+private fun SettingsAiPage_ChatGPT_Preview() {
+    AppTheme(spectacledVariant = SpectacledVariant.JOURNALS) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(8.dp)
+        ) {
+            AiProviderSettings(AiProvider.CHATGPT, UserAppPreferencesStore.getEmptyPreferenceStoreForPreview())
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun SettingsAiPage_OpenAICompatible_Preview() {
+    AppTheme(spectacledVariant = SpectacledVariant.JOURNALS) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(8.dp)
+        ) {
+            AiProviderSettings(AiProvider.OPENAI_COMPATIBLE, UserAppPreferencesStore.getEmptyPreferenceStoreForPreview())
+        }
+    }
+}
+
+
