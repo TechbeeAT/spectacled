@@ -336,7 +336,7 @@
     <string name="advanced">Erweitert</string>
     <string name="anthropic_api_key">Anthropic API-Schlüssel</string>
     <string name="anthropic_api_key_info">Nur für das Erstellen mit KI verwendet, nur auf diesem Gerät gespeichert.</string>
-    <string name="get_an_api_key">Erhalten Sie einen API-Schlüssel</string>
+    <string name="get_an_api_key">API-Schlüssel erstellen</string>
     <string name="ai_provider">KI-Anbieter</string>
     <string name="ai_provider_openai">Open-Source Modell (benutzerdefinierter Endpunkt)</string>
     <string name="ai_provider_none">Keiner</string>
@@ -480,4 +480,7 @@
     <string name="account_error_not_caldav">Diese Adresse scheint kein CalDAV-Server zu sein. Bitte geben Sie die CalDAV-Adresse Ihres Servers ein, z.B. https://cloud.example.com/remote.php/dav</string>
     <string name="account_error_server_unreachable">Der Server konnte nicht erreicht werden. Bitte überprüfen Sie die Adresse auf eventuelle Tippfehler.</string>
     <string name="widget_no_summary_or_description">Keine Zusammenfassung oder Beschreibung</string>
+    <string name="openai_hosted_api_key">OpenAI API Schlüssel</string>
+    <string name="ai_api_key_required">Dieser Anbieter braucht einen API-Schlüssel.</string>
+    <string name="ai_api_key_info">Nur für das Erstellen mit KI verwendet, nur auf diesem Gerät gespeichert.</string>
 </resources>
