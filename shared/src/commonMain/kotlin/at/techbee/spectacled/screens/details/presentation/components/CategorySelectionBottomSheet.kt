@@ -47,6 +47,7 @@ import at.techbee.spectacled.theme.AppTheme
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import spectacled.shared.generated.resources.Res
+import spectacled.shared.generated.resources.add
 import spectacled.shared.generated.resources.categories_show_all
 import spectacled.shared.generated.resources.category
 import spectacled.shared.generated.resources.create_category
@@ -78,6 +79,12 @@ fun CategorySelectionBottomSheet(
             .sortedBy { !selectedCategories.contains(it) }
     }
 
+    fun onAddCategory() {
+        onCategoryAdded(searchQuery)
+        searchQuery = ""
+        showAllCategories = false
+    }
+
 
     LaunchedEffect(Unit) {
         delay(300.milliseconds)
@@ -89,9 +96,17 @@ fun CategorySelectionBottomSheet(
         headline = stringResource(Res.string.category),
         menuActionRight = {
             TextButton(
-                onClick = { onDismiss() },
+                onClick = {
+                    if(searchQuery.isNotBlank())
+                        onAddCategory()
+                    else
+                        onDismiss()
+                },
             ) {
-                Text(stringResource(Res.string.done))
+                if(searchQuery.isNotBlank())
+                    Text(stringResource(Res.string.add))
+                 else
+                    Text(stringResource(Res.string.done))
             }
         },
     ) {
@@ -140,11 +155,8 @@ fun CategorySelectionBottomSheet(
                 trailingIcon = {
                     IconButton(
                         onClick = {
-                            if (searchQuery.isNotBlank()) {
-                                onCategoryAdded(searchQuery)
-                                searchQuery = ""
-                                showAllCategories = false
-                            }
+                            if (searchQuery.isNotBlank())
+                                onAddCategory()
                             keyboardController?.hide()
                         },
                         enabled = searchQuery.isNotBlank(),
@@ -159,11 +171,8 @@ fun CategorySelectionBottomSheet(
                 ),
                 keyboardActions = KeyboardActions(
                     onDone = {
-                        if (searchQuery.isNotBlank()) {
-                            onCategoryAdded(searchQuery)
-                            searchQuery = ""
-                            showAllCategories = false
-                        }
+                        if (searchQuery.isNotBlank())
+                            onAddCategory()
                     }
                 ),
                 shape = MaterialTheme.shapes.small,
