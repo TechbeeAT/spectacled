@@ -16,10 +16,10 @@ import at.techbee.spectacled.screens.core.data.ai.AiApiType
 import at.techbee.spectacled.screens.core.data.ai.AiDeriveEntriesDataSource
 import at.techbee.spectacled.screens.core.data.ai.AiDeriveEntriesResult
 import at.techbee.spectacled.screens.core.data.ai.AiHttpClient
+import at.techbee.spectacled.screens.core.data.ai.KtorRemoteClaudeDataSource
 import at.techbee.spectacled.screens.core.data.ai.OpenAiCompatibleDataSource
 import at.techbee.spectacled.screens.core.data.ai.newAiBatchCategory
 import at.techbee.spectacled.screens.core.data.ai.toIcalEntries
-import at.techbee.spectacled.screens.core.data.claude.KtorRemoteClaudeDataSource
 import at.techbee.spectacled.screens.core.data.ics.IcsDateTime
 import at.techbee.spectacled.screens.core.domain.IcalEntry
 import at.techbee.spectacled.screens.core.domain.SyncState

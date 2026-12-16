@@ -1,11 +1,6 @@
-package at.techbee.spectacled.screens.core.data.claude
+package at.techbee.spectacled.screens.core.data.ai
 
 import at.techbee.spectacled.SpectacledVariant
-import at.techbee.spectacled.screens.core.data.ai.AiDeriveEntriesDataSource
-import at.techbee.spectacled.screens.core.data.ai.AiDeriveEntriesResult
-import at.techbee.spectacled.screens.core.data.ai.aiErrorDetails
-import at.techbee.spectacled.screens.core.data.ai.buildDeriveEntriesPrompt
-import at.techbee.spectacled.screens.core.data.ai.parseDerivedEntries
 import io.github.aakira.napier.Napier
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -15,6 +10,8 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -27,7 +24,7 @@ import spectacled.shared.generated.resources.ai_response_no_text
 /**
  * Derives entries via the Anthropic Messages API using the user's own [claudeUserApiKey] and the
  * selected [model] (an Anthropic model id - see
- * [at.techbee.spectacled.screens.core.data.ai.AiProvider.CLAUDE]). [baseUrl] is the server root
+ * [AiProvider.CLAUDE]). [baseUrl] is the server root
  * (`https://api.anthropic.com`); `/v1/messages` is appended. The prompt and response parsing are
  * shared with every other [AiDeriveEntriesDataSource] (see [buildDeriveEntriesPrompt] /
  * [parseDerivedEntries]); only the request transport is Claude-specific.
@@ -90,3 +87,17 @@ class KtorRemoteClaudeDataSource(
         }
     }
 }
+
+
+@Serializable
+data class ClaudeResponseDto(
+    @SerialName("content") val content: List<ClaudeContentDto>
+) {
+
+}
+
+@Serializable
+data class ClaudeContentDto(
+    @SerialName("type") val type: String,
+    @SerialName("text") val text: String
+)

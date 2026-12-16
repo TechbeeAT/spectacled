@@ -12,7 +12,7 @@ import kotlinx.serialization.Serializable
 /**
  * Transport-agnostic DTO for AI-derived entries. Named generically (not Claude-specific) on purpose
  * so future AI calls can reuse it; the concrete API request lives in the Claude data source
- * ([at.techbee.spectacled.screens.core.data.claude.KtorRemoteClaudeDataSource]).
+ * ([KtorRemoteClaudeDataSource]).
  *
  * The DTO is recursive - a subtask is just another [AiDerivedEntryDto] - which mirrors the app's own
  * arbitrary-depth `parentUid` model. There is deliberately no "type" field: the kind of the
