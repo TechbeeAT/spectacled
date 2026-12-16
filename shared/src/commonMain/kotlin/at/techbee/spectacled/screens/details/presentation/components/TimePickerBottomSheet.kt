@@ -199,7 +199,10 @@ fun TimePickerBottomSheet(
             )
 
             TextButton(
-                onClick = { onEditDate() },
+                onClick = {
+                    commitPendingTime()   // before the date sheet opens, so it works on the new time
+                    onEditDate()
+                },
             ) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

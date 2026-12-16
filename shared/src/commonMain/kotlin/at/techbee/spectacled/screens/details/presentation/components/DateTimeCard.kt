@@ -75,14 +75,19 @@ fun DateTimeCard(
             allowNoDate = allowNoDate,
             selectableDates = selectableDates,
             allowMoveToTime = true,
+            setDateOnOpen = icsDateTime == null,   // a new date is set right away, an existing one only when another day is picked
             onDateSelected = {
                 if (it == null || selectableDates.isSelectableDate(it.toDatePickerMillis()))
                     onIcsDateTimeUpdated(it)
             },
             onDismiss = { showDatePickerBottomSheet = false },
             onEditTime = {
-                showDatePickerBottomSheet = false
-                showTimePickerBottomSheet = true
+                // the time sheet needs a date; if none could be set (e.g. today isn't selectable),
+                // stay here rather than leaving a time sheet pending that pops up later
+                if (icsDateTime != null) {
+                    showDatePickerBottomSheet = false
+                    showTimePickerBottomSheet = true
+                }
             }
         )
     }
