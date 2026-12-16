@@ -57,7 +57,8 @@ fun DateTimeCard(
     onIcsDateTimeUpdated: (IcsDateTime?) -> Unit,
     modifier: Modifier = Modifier,
     headerText: String? = null,
-    selectableDates: SelectableDates = DatePickerDefaults.AllDates
+    selectableDates: SelectableDates = DatePickerDefaults.AllDates,
+    initialIcsDateTime: IcsDateTime? = null   // what the date picker starts with when there is no date yet
 ) {
 
     var showDatePickerBottomSheet by remember { mutableStateOf(false) }
@@ -68,7 +69,9 @@ fun DateTimeCard(
 
     if (showDatePickerBottomSheet) {
         DatePickerBottomSheet(
-            icsDateTime = icsDateTime ?: if (initializeWithDateOnly) IcsDateTime.today() else IcsDateTime.todayAtStartOfDay(),
+            icsDateTime = icsDateTime
+                ?: initialIcsDateTime
+                ?: if (initializeWithDateOnly) IcsDateTime.today() else IcsDateTime.todayAtStartOfDay(),
             allowNoDate = allowNoDate,
             selectableDates = selectableDates,
             onDateSelected = {

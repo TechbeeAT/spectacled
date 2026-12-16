@@ -79,6 +79,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import at.techbee.spectacled.screens.core.data.ics.IcsDateTime
+import at.techbee.spectacled.screens.core.domain.defaultDueAfter
 import at.techbee.spectacled.screens.core.data.ics.RawIcsProperty
 import at.techbee.spectacled.screens.core.domain.Attachment
 import at.techbee.spectacled.screens.core.domain.CalendarComponent
@@ -282,7 +283,9 @@ fun DetailsScreen(
                             suggestedTimezones = state.latestUsedTimezones,
                             onIcsDateTimeUpdated = { onAction(DetailsAction.OnUpdateDue(it)) },
                             headerText = stringResource(Res.string.date_due),
-                            selectableDates = dueSelectableDates(state.icalEntry.dtStart)
+                            selectableDates = dueSelectableDates(state.icalEntry.dtStart),
+                            // opening the picker already sets this value, so it must not lie before the start
+                            initialIcsDateTime = state.icalEntry.dtStart?.let { defaultDueAfter(it) }
                         )
                     }
 

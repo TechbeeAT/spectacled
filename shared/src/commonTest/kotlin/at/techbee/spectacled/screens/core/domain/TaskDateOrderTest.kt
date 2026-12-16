@@ -98,4 +98,28 @@ class TaskDateOrderTest {
         val result = fix(zoned(16, 10, newYork), zoned(16, 12), EditedTaskDate.START)
         assertEquals(zoned(16, 10, newYork) to zoned(16, 17), result)
     }
+
+    @Test
+    fun dateOnly_overDstChange_keepsWholeDays() {
+        // 27th-30th March (3 days) over the Vienna spring-forward night (29th), the start is moved
+        // to the 31st -> due on 3rd April, not on the 2nd
+        fun march(d: Int, month: Int = 3) = IcsDateTime(LocalDate(2026, month, d).atStartOfDayIn(TimeZone.UTC), true)
+        val result = fix(march(31), march(30), EditedTaskDate.START, march(27), march(30))
+        assertEquals(march(31) to march(3, month = 4), result)
+    }
+
+    @Test
+    fun defaultDueAfter_isOneHourOrOneDayLater() {
+        assertEquals(floating(16, 11), defaultDueAfter(floating(16, 10)))
+        assertEquals(floating(17, 0, 30), defaultDueAfter(floating(16, 23, 30)))
+        assertEquals(zoned(16, 11), defaultDueAfter(zoned(16, 10)))
+        assertEquals(date(17), defaultDueAfter(date(16)))
+    }
+
+    @Test
+    fun defaultDueAfter_doesNotMoveTheStart() {
+        val start = floating(16, 10)
+        val due = defaultDueAfter(start)
+        assertEquals(start to due, fix(start, due, EditedTaskDate.DUE, start, null))
+    }
 }

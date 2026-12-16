@@ -20,10 +20,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +68,21 @@ fun TimePickerBottomSheet(
     // the sheet (without touching the picker) would fire onTimeUpdated with that seeded value.
     var hasHandledInitialTime by remember { mutableStateOf(false) }
 
+    // The picker reports every value on the way (dragging the dial, typing the hour digit by
+    // digit). Handing each of them over would let a value passed on the way move the other date of
+    // a task (see keepStartBeforeDue), so the time is kept here and handed over once, when the
+    // sheet closes.
+    var pendingTime by remember { mutableStateOf<IcsDateTime?>(null) }
+    val currentOnTimeUpdated by rememberUpdatedState(onTimeUpdated)
+    val commitPendingTime = {
+        pendingTime?.let {
+            pendingTime = null
+            currentOnTimeUpdated(it)
+        }
+    }
+    // also when the sheet leaves the screen without being dismissed (e.g. navigating away)
+    DisposableEffect(Unit) { onDispose { commitPendingTime() } }
+
     LaunchedEffect(timePickerState.minute, timePickerState.hour) {
         if (!hasHandledInitialTime) {
             hasHandledInitialTime = true
@@ -79,14 +96,20 @@ fun TimePickerBottomSheet(
             minute = timePickerState.minute
         )
         val newInstant = newLocalDateTime.toInstant(icsDateTime.timeZone ?: TimeZone.UTC)
-        onTimeUpdated(icsDateTime.copy(instant = newInstant, isDateOnly = false))
+        pendingTime = icsDateTime.copy(instant = newInstant, isDateOnly = false)
     }
 
     BottomSheetWithMenu(
-        onDismiss = { onDismiss() },
+        onDismiss = {
+            commitPendingTime()
+            onDismiss()
+        },
         menuActionRight = {
             TextButton(
-                onClick = { onDismiss() }
+                onClick = {
+                    commitPendingTime()
+                    onDismiss()
+                }
             ) {
                 Text(stringResource(Res.string.done))
             }
@@ -94,6 +117,7 @@ fun TimePickerBottomSheet(
         menuActionLeft = { TextButton(onClick = {
             val newInstant = localDateTime.date.atStartOfDayIn(TimeZone.UTC)
 
+            pendingTime = null   // the time is removed, a time picked before doesn't matter anymore
             onTimeUpdated(
                 icsDateTime.copy(
                     instant = newInstant,
@@ -122,7 +146,7 @@ fun TimePickerBottomSheet(
                         DropdownMenuItem(
                             text = { Text(stringResource(Res.string.no_timezone)) },
                             onClick = {
-                                onTimeUpdated(icsDateTime.withZone(null))
+                                onTimeUpdated((pendingTime ?: icsDateTime).withZone(null)).also { pendingTime = null }
                                 showTimezoneDropdown = false
                             },
                             trailingIcon = {
@@ -138,7 +162,7 @@ fun TimePickerBottomSheet(
                                 DropdownMenuItem(
                                     text = { Text(timezone.id) },
                                     onClick = {
-                                        onTimeUpdated(icsDateTime.withZone(timezone))
+                                        onTimeUpdated((pendingTime ?: icsDateTime).withZone(timezone)).also { pendingTime = null }
                                         showTimezoneDropdown = false
                                     },
                                     trailingIcon = {
@@ -155,7 +179,7 @@ fun TimePickerBottomSheet(
                             DropdownMenuItem(
                                 text = { Text(timezone) },
                                 onClick = {
-                                    onTimeUpdated(icsDateTime.withZone(TimeZone.of(timezone)))
+                                    onTimeUpdated((pendingTime ?: icsDateTime).withZone(TimeZone.of(timezone))).also { pendingTime = null }
                                     showTimezoneDropdown = false
                                 },
                                 trailingIcon = {
