@@ -224,18 +224,36 @@ class SpectacledWidget : GlanceAppWidget(), KoinComponent {
                                 )
 
                                 entries[entry.uid]?.forEach { subEntry ->
-                                    IcalEntryItem(
-                                        entry = subEntry,
-                                        showSubtaskIcon = true,
-                                        widgetTexts = widgetTexts,
-                                        allowEditing = calendar.canWriteContent() && !subEntry.syncState.isDeletedState() && !subEntry.isRecurring(),
-                                        modifier = GlanceModifier
-                                            .clickable(
-                                                onClick = actionStartActivity(
-                                                    getLaunchIntent(context, subEntry.calendarId, subEntry.id)
-                                                )
+                                    Box(
+                                        contentAlignment = Alignment.CenterStart,
+                                        modifier = GlanceModifier.padding(start = 8.dp)
+                                    ) {
+
+                                        Image(
+                                            provider = ImageProvider(R.drawable.ic_sub),
+                                            contentDescription = widgetTexts.subtaskText,
+                                            modifier = GlanceModifier.size(16.dp).padding(end = 4.dp),
+                                            contentScale = ContentScale.FillBounds,
+                                            colorFilter = ColorFilter.tint(GlanceTheme.colors.primary)
+                                        )
+
+                                        Box(
+                                            modifier = GlanceModifier.padding(start = 24.dp)  // padding for Subtasks
+                                        ) {
+                                            IcalEntryItem(
+                                                entry = subEntry,
+                                                widgetTexts = widgetTexts,
+                                                allowEditing = calendar.canWriteContent() && !subEntry.syncState.isDeletedState() && !subEntry.isRecurring(),
+                                                modifier = GlanceModifier
+                                                    .clickable(
+                                                        onClick = actionStartActivity(
+                                                            getLaunchIntent(context, subEntry.calendarId, subEntry.id)
+                                                        )
+                                                    )
                                             )
-                                    )
+                                        }
+                                    }
+
                                 }
 
                                 if (index != mainEntries.lastIndex) {
@@ -285,27 +303,16 @@ class SpectacledWidget : GlanceAppWidget(), KoinComponent {
         entry: IcalEntry,
         allowEditing: Boolean,
         widgetTexts: WidgetTexts,
-        showSubtaskIcon: Boolean = false,
         modifier: GlanceModifier = GlanceModifier
     ) {
 
         Row(modifier = GlanceModifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp, horizontal = 12.dp)
+            .padding(vertical = 4.dp, horizontal = 6.dp)
             .background(GlanceTheme.colors.surface)
             .then(modifier),
             verticalAlignment = Alignment.CenterVertically
         ) {
-
-            if(showSubtaskIcon)
-                Image(
-                    provider = ImageProvider(R.drawable.ic_sub),
-                    contentDescription = widgetTexts.subtaskText,
-                    modifier = GlanceModifier.size(16.dp).padding(end = 4.dp),
-                    contentScale = ContentScale.FillBounds,
-                    colorFilter = ColorFilter.tint(GlanceTheme.colors.onBackground)
-                )
-
 
             Column(modifier = GlanceModifier.defaultWeight()) {
 
