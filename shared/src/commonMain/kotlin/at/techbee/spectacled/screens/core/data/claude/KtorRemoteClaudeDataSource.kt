@@ -3,6 +3,8 @@ package at.techbee.spectacled.screens.core.data.claude
 import at.techbee.spectacled.SpectacledVariant
 import at.techbee.spectacled.screens.core.data.ai.AiDeriveEntriesDataSource
 import at.techbee.spectacled.screens.core.data.ai.AiDeriveEntriesResult
+import at.techbee.spectacled.screens.core.data.ai.aiErrorDetails
+import at.techbee.spectacled.screens.core.data.ai.aiRequestTimeout
 import at.techbee.spectacled.screens.core.data.ai.buildDeriveEntriesPrompt
 import at.techbee.spectacled.screens.core.data.ai.parseDerivedEntries
 import io.github.aakira.napier.Napier
@@ -13,6 +15,7 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import io.ktor.http.isSuccess
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -47,7 +50,8 @@ class KtorRemoteClaudeDataSource(
         val prompt = buildDeriveEntriesPrompt(rawText, variant, createSubtasks, existingCategories)
 
         return try {
-            val response = client.post(baseUrl.trimEnd('/') + "/v1/messages") {
+            val httpResponse = client.post(baseUrl.trimEnd('/') + "/v1/messages") {
+                aiRequestTimeout()
                 contentType(ContentType.Application.Json)
                 header("x-api-key", claudeUserApiKey)
                 header("anthropic-version", "2023-06-01")
@@ -61,7 +65,15 @@ class KtorRemoteClaudeDataSource(
                         }
                     }
                 })
-            }.body<ClaudeResponseDto>()
+            }
+            // The shared client doesn't fail on error statuses; pass the API's reason on instead of
+            // a deserialization error about the missing "content" field.
+            if (!httpResponse.status.isSuccess())
+                return AiDeriveEntriesResult.Failed(
+                    message = getString(Res.string.ai_response_failed),
+                    details = httpResponse.aiErrorDetails()
+                )
+            val response = httpResponse.body<ClaudeResponseDto>()
 
             val text = response.content.firstOrNull { it.type == "text" }?.text
                 ?: return AiDeriveEntriesResult.Failed(getString(Res.string.ai_response_no_text))

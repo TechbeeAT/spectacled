@@ -10,6 +10,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
+import io.ktor.http.isSuccess
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.addJsonObject
@@ -61,7 +62,8 @@ class OpenAiCompatibleDataSource(
         val endpoint = normalizedBaseUrl.trimEnd('/') + "/v1/chat/completions"
 
         return try {
-            val response = client.post(endpoint) {
+            val httpResponse = client.post(endpoint) {
+                aiRequestTimeout()
                 contentType(ContentType.Application.Json)
                 if (!apiKey.isNullOrBlank()) header(HttpHeaders.Authorization, "Bearer $apiKey")
                 setBody(buildJsonObject {
@@ -77,7 +79,15 @@ class OpenAiCompatibleDataSource(
                         }
                     }
                 })
-            }.body<OpenAiChatResponseDto>()
+            }
+            // The shared client doesn't fail on error statuses, and an error body would decode into
+            // an empty choices list - so check first and pass the server's reason on.
+            if (!httpResponse.status.isSuccess())
+                return AiDeriveEntriesResult.Failed(
+                    message = getString(Res.string.ai_response_failed),
+                    details = httpResponse.aiErrorDetails()
+                )
+            val response = httpResponse.body<OpenAiChatResponseDto>()
 
             val text = response.choices.firstOrNull()?.message?.content
                 ?: return AiDeriveEntriesResult.Failed(getString(Res.string.ai_response_no_text))
