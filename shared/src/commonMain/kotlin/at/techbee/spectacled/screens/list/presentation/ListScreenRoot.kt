@@ -89,8 +89,8 @@ fun ListScreenRoot(
     listViewModel: ListViewModel,
     onNavigate: (Route) -> Unit,
     onNavigateUp: () -> Unit,
-    removeSafeAreaPaddingValues: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    removeSafeAreaPaddingValues: Boolean = false
 ) {
 
     val state by listViewModel.state.collectAsState()
@@ -279,7 +279,8 @@ fun ListScreenRoot(
                 allowNoDate = false,
                 selectableDates = selectableDates,
                 onDateSelected = { selectedDate -> listViewModel.onAction(ListAction.OnGoToSelectedDate(selectedDate)) },
-                onDismiss = { listViewModel.onAction(ListAction.OnShowDateSelectorBottomSheet(false)) }
+                onDismiss = { listViewModel.onAction(ListAction.OnShowDateSelectorBottomSheet(false)) },
+                onEditTime = {}  // no-op
             )
         }
 

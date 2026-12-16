@@ -1,12 +1,16 @@
 package at.techbee.spectacled.screens.details.presentation.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
@@ -42,6 +46,7 @@ import kotlinx.datetime.toInstant
 import org.jetbrains.compose.resources.stringResource
 import spectacled.shared.generated.resources.Res
 import spectacled.shared.generated.resources.done
+import spectacled.shared.generated.resources.edit_date
 import spectacled.shared.generated.resources.no_time
 import spectacled.shared.generated.resources.no_timezone
 import spectacled.shared.generated.resources.timezone
@@ -52,7 +57,8 @@ fun TimePickerBottomSheet(
     icsDateTime: IcsDateTime,
     suggestedTimezones: List<TimeZone> = emptyList(),
     onTimeUpdated: (IcsDateTime) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onEditDate: () -> Unit
 ) {
 
     val localDateTime = icsDateTime.toLocalDateTime()
@@ -191,6 +197,20 @@ fun TimePickerBottomSheet(
                     }
                 }
             )
+
+            TextButton(
+                onClick = { onEditDate() },
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(8.dp)
+                ) {
+                    Icon(Icons.Outlined.ChevronLeft, null)
+                    Text(stringResource(Res.string.edit_date))
+                    Icon(Icons.Outlined.CalendarToday, null)
+                }
+            }
         }
     }
 }
@@ -205,7 +225,8 @@ private fun TimePickerBottomSheet_Preview() {
             TimePickerBottomSheet(
                 icsDateTime = IcsDateTime.nowFloating(),
                 onTimeUpdated = {},
-                onDismiss = {}
+                onDismiss = {},
+                onEditDate = {}
             )
         }
     }

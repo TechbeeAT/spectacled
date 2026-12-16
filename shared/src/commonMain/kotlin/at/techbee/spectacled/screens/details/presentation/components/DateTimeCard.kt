@@ -74,11 +74,16 @@ fun DateTimeCard(
                 ?: if (initializeWithDateOnly) IcsDateTime.today() else IcsDateTime.todayAtStartOfDay(),
             allowNoDate = allowNoDate,
             selectableDates = selectableDates,
+            allowMoveToTime = true,
             onDateSelected = {
                 if (it == null || selectableDates.isSelectableDate(it.toDatePickerMillis()))
                     onIcsDateTimeUpdated(it)
             },
-            onDismiss = { showDatePickerBottomSheet = false }
+            onDismiss = { showDatePickerBottomSheet = false },
+            onEditTime = {
+                showDatePickerBottomSheet = false
+                showTimePickerBottomSheet = true
+            }
         )
     }
 
@@ -87,7 +92,11 @@ fun DateTimeCard(
             icsDateTime = icsDateTime,
             suggestedTimezones = suggestedTimezones,
             onTimeUpdated = { onIcsDateTimeUpdated(it) },
-            onDismiss = { showTimePickerBottomSheet = false }
+            onDismiss = { showTimePickerBottomSheet = false },
+            onEditDate = {
+                showTimePickerBottomSheet = false
+                showDatePickerBottomSheet = true
+            }
         )
     }
 
