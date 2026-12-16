@@ -22,17 +22,17 @@ import spectacled.shared.generated.resources.Res
 import spectacled.shared.generated.resources.ai_response_failed
 import spectacled.shared.generated.resources.ai_response_no_text
 
-private const val ANTHROPIC_BASE_URL = "https://api.anthropic.com/v1/messages"
-
 /**
- * Derives entries via the hosted Anthropic API using the user's own [claudeUserApiKey] and the
+ * Derives entries via the Anthropic Messages API using the user's own [claudeUserApiKey] and the
  * selected [model] (an Anthropic model id - see
- * [at.techbee.spectacled.screens.core.data.ai.ClaudeModel]). The prompt and response parsing are
+ * [at.techbee.spectacled.screens.core.data.ai.AiProvider.CLAUDE]). [baseUrl] is the server root
+ * (`https://api.anthropic.com`); `/v1/messages` is appended. The prompt and response parsing are
  * shared with every other [AiDeriveEntriesDataSource] (see [buildDeriveEntriesPrompt] /
  * [parseDerivedEntries]); only the request transport is Claude-specific.
  */
 class KtorRemoteClaudeDataSource(
     val client: HttpClient,
+    val baseUrl: String,
     val model: String,
     val claudeUserApiKey: String
 ) : AiDeriveEntriesDataSource {
@@ -47,7 +47,7 @@ class KtorRemoteClaudeDataSource(
         val prompt = buildDeriveEntriesPrompt(rawText, variant, createSubtasks, existingCategories)
 
         return try {
-            val response = client.post(ANTHROPIC_BASE_URL) {
+            val response = client.post(baseUrl.trimEnd('/') + "/v1/messages") {
                 contentType(ContentType.Application.Json)
                 header("x-api-key", claudeUserApiKey)
                 header("anthropic-version", "2023-06-01")

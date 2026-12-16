@@ -22,12 +22,6 @@ import spectacled.shared.generated.resources.Res
 import spectacled.shared.generated.resources.ai_response_failed
 import spectacled.shared.generated.resources.ai_response_no_text
 
-/** Root of the hosted OpenAI API, used by [AiProvider.CHATGPT]; `/v1/chat/completions` is appended. */
-const val OPENAI_HOSTED_BASE_URL = "https://api.openai.com"
-
-/** Model sent to the hosted OpenAI API while the user has not entered one themselves. */
-const val OPENAI_HOSTED_DEFAULT_MODEL = "gpt-5-mini"
-
 /**
  * Derives entries via any server that speaks the OpenAI `POST /v1/chat/completions` API - i.e. an
  * open-source model the user runs themselves (Ollama, LM Studio, llama.cpp server, LocalAI, ...).
@@ -38,8 +32,7 @@ const val OPENAI_HOSTED_DEFAULT_MODEL = "gpt-5-mini"
  * [model] is the served model name, e.g. `llama3.2`. [apiKey] is optional - sent as a bearer token
  * only when non-blank (Ollama needs none; some servers do).
  *
- * Also backs [AiProvider.CHATGPT], with [baseUrl] set to [OPENAI_HOSTED_BASE_URL] and the user's
- * OpenAI API key.
+ * Also backs the hosted [AiProvider.CHATGPT], with [baseUrl] set to its fixed base URL.
  */
 class OpenAiCompatibleDataSource(
     private val client: HttpClient,

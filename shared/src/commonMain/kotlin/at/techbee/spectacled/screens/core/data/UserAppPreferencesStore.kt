@@ -2,7 +2,6 @@ package at.techbee.spectacled.screens.core.data
 
 import at.techbee.spectacled.SpectacledVariant
 import at.techbee.spectacled.screens.core.data.ai.AiProvider
-import at.techbee.spectacled.screens.core.data.ai.ClaudeModel
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListFilterCriteria
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListLayout
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListSortedBy
@@ -162,12 +161,6 @@ interface UserAppPreferencesStore {
         set(value) = if(value.isNullOrBlank()) this.remove(CLAUDE_USER_API_KEY) else this.saveEncrypted(CLAUDE_USER_API_KEY, value)
     fun getClaudeUserApiKeyAsFlow(): Flow<String?> = this.loadAsFlow(CLAUDE_USER_API_KEY)
 
-    /** Anthropic model id sent on Claude requests. Defaults to [ClaudeModel.DEFAULT]. */
-    var claudeModel: String
-        get() = this.load(CLAUDE_MODEL) ?: ClaudeModel.DEFAULT.id
-        set(value) = this.save(CLAUDE_MODEL, value)
-    fun getClaudeModelAsFlow(): Flow<String> = this.loadAsFlow(CLAUDE_MODEL).map { it ?: ClaudeModel.DEFAULT.id }
-
     var userProxyServer: String?
         get() = this.load(USER_PROXY_SERVER)?.ifEmpty { null }
         set(value) = if(value == null) this.remove(USER_PROXY_SERVER) else this.save(USER_PROXY_SERVER, value)
@@ -183,44 +176,36 @@ interface UserAppPreferencesStore {
         set(value) = if(value.isNullOrBlank()) this.remove(HOSTED_PROXY_CONSENT_URL) else this.save(HOSTED_PROXY_CONSENT_URL, value)
     fun getHostedProxyConsentUrlAsFlow(): Flow<String?> = this.loadAsFlow(HOSTED_PROXY_CONSENT_URL)
 
-    /** Which backend fulfils the "derive entries from text" AI feature. Defaults to [AiProvider.CLAUDE]. */
+    /** Which backend fulfils the "derive entries from text" AI feature. Defaults to [AiProvider.DISABLED]. */
     var aiProvider: AiProvider
         get() = AiProvider.fromString(this.load(AI_PROVIDER))
         set(value) = this.save(AI_PROVIDER, value.name)
     fun getAiProviderAsFlow(): Flow<AiProvider> = this.loadAsFlow(AI_PROVIDER).map { AiProvider.fromString(it) }
 
-    /** Root URL of a self-hosted OpenAI-compatible server (e.g. Ollama at http://localhost:11434). */
-    var openAiBaseUrl: String?
-        get() = this.load(OPENAI_BASE_URL)?.ifEmpty { null }
-        set(value) = if(value.isNullOrBlank()) this.remove(OPENAI_BASE_URL) else this.save(OPENAI_BASE_URL, value)
-    fun getOpenAiBaseUrlAsFlow(): Flow<String?> = this.loadAsFlow(OPENAI_BASE_URL)
+    // Per-provider AI settings. Each provider stores them under its own keys (see AiProvider), so
+    // switching provider keeps every other provider's URL, model and API key. A blank value removes
+    // the key: for the model that means "use the provider's default".
 
-    /** Served model name for the OpenAI-compatible endpoint (e.g. "llama3.2"). */
-    var openAiModel: String?
-        get() = this.load(OPENAI_MODEL)?.ifEmpty { null }
-        set(value) = if(value.isNullOrBlank()) this.remove(OPENAI_MODEL) else this.save(OPENAI_MODEL, value)
-    fun getOpenAiModelAsFlow(): Flow<String?> = this.loadAsFlow(OPENAI_MODEL)
+    /** Server root the user entered; only stored for providers without a fixed base URL. */
+    fun getAiBaseUrl(provider: AiProvider): String? = provider.baseUrlPrefKey?.let { this.load(it)?.ifEmpty { null } }
+    fun setAiBaseUrl(provider: AiProvider, value: String?) = provider.baseUrlPrefKey?.let { key ->
+        if (value.isNullOrBlank()) this.remove(key) else this.save(key, value.trim())
+    }
+    fun getAiBaseUrlAsFlow(provider: AiProvider): Flow<String?> = provider.baseUrlPrefKey?.let { this.loadAsFlow(it) } ?: flowOf(null)
 
-    /** Optional bearer token for the OpenAI-compatible endpoint (Ollama needs none). Stored encrypted. */
-    var openAiApiKey: String?
-        get() = this.load(OPENAI_API_KEY)?.ifEmpty { null }
-        set(value) = if(value.isNullOrBlank()) this.remove(OPENAI_API_KEY) else this.saveEncrypted(OPENAI_API_KEY, value)
-    fun getOpenAiApiKeyAsFlow(): Flow<String?> = this.loadAsFlow(OPENAI_API_KEY)
+    /** Model the user entered or picked; `null` means [AiProvider.defaultModel]. */
+    fun getAiModel(provider: AiProvider): String? = provider.modelPrefKey?.let { this.load(it)?.ifEmpty { null } }
+    fun setAiModel(provider: AiProvider, value: String?) = provider.modelPrefKey?.let { key ->
+        if (value.isNullOrBlank()) this.remove(key) else this.save(key, value.trim())
+    }
+    fun getAiModelAsFlow(provider: AiProvider): Flow<String?> = provider.modelPrefKey?.let { this.loadAsFlow(it) } ?: flowOf(null)
 
-    /**
-     * Model for the hosted OpenAI API (ChatGPT). Kept separate from [openAiModel] so switching between
-     * ChatGPT and a self-hosted endpoint doesn't clobber either. `null` means [OPENAI_HOSTED_DEFAULT_MODEL].
-     */
-    var chatGptModel: String?
-        get() = this.load(CHATGPT_MODEL)?.ifEmpty { null }
-        set(value) = if(value.isNullOrBlank()) this.remove(CHATGPT_MODEL) else this.save(CHATGPT_MODEL, value)
-    fun getChatGptModelAsFlow(): Flow<String?> = this.loadAsFlow(CHATGPT_MODEL)
-
-    /** The user's own OpenAI API key for ChatGPT. Stored encrypted. */
-    var chatGptApiKey: String?
-        get() = this.load(CHATGPT_API_KEY)?.ifEmpty { null }
-        set(value) = if(value.isNullOrBlank()) this.remove(CHATGPT_API_KEY) else this.saveEncrypted(CHATGPT_API_KEY, value)
-    fun getChatGptApiKeyAsFlow(): Flow<String?> = this.loadAsFlow(CHATGPT_API_KEY)
+    /** API key for [provider]. Stored encrypted. */
+    fun getAiApiKey(provider: AiProvider): String? = provider.apiKeyPrefKey?.let { this.load(it)?.ifEmpty { null } }
+    fun setAiApiKey(provider: AiProvider, value: String?) = provider.apiKeyPrefKey?.let { key ->
+        if (value.isNullOrBlank()) this.remove(key) else this.saveEncrypted(key, value.trim())
+    }
+    fun getAiApiKeyAsFlow(provider: AiProvider): Flow<String?> = provider.apiKeyPrefKey?.let { this.loadAsFlow(it) } ?: flowOf(null)
 
 
     companion object {

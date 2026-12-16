@@ -1,6 +1,5 @@
 package at.techbee.spectacled.screens.account.presentation.components.settings
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,8 +7,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -18,6 +19,10 @@ import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,24 +47,18 @@ import androidx.compose.ui.unit.dp
 import at.techbee.spectacled.SpectacledVariant
 import at.techbee.spectacled.screens.core.data.UserAppPreferencesStore
 import at.techbee.spectacled.screens.core.data.ai.AiProvider
-import at.techbee.spectacled.screens.core.data.ai.ClaudeModel
-import at.techbee.spectacled.screens.core.data.ai.OPENAI_HOSTED_DEFAULT_MODEL
 import at.techbee.spectacled.theme.AppTheme
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import spectacled.shared.generated.resources.Res
+import spectacled.shared.generated.resources.ai_api_key_required
 import spectacled.shared.generated.resources.ai_model
 import spectacled.shared.generated.resources.ai_provider
-import spectacled.shared.generated.resources.anthropic_api_key
-import spectacled.shared.generated.resources.anthropic_api_key_info
 import spectacled.shared.generated.resources.get_an_api_key
 import spectacled.shared.generated.resources.ic_ai_model
 import spectacled.shared.generated.resources.ic_ai_server
 import spectacled.shared.generated.resources.ic_passkey
-import spectacled.shared.generated.resources.openai_api_key
 import spectacled.shared.generated.resources.openai_base_url
-import spectacled.shared.generated.resources.openai_hosted_api_key
-import spectacled.shared.generated.resources.openai_info
 import spectacled.shared.generated.resources.show_hide_password
 
 
@@ -67,44 +67,8 @@ fun SettingsAiPage(
     userAppPreferencesStore: UserAppPreferencesStore,
     modifier: Modifier = Modifier
 ) {
-
-    val uriHandler = LocalUriHandler.current
-
     var aiProviderDropdownExpanded by remember { mutableStateOf(false) }
     val aiProvider by userAppPreferencesStore.getAiProviderAsFlow().collectAsState(userAppPreferencesStore.aiProvider)
-
-    var claudeModelDropdownExpanded by remember { mutableStateOf(false) }
-    val claudeModel by userAppPreferencesStore.getClaudeModelAsFlow().collectAsState(userAppPreferencesStore.claudeModel)
-
-    var isClaudeUserApiKeyVisible by remember { mutableStateOf(false) }
-    val claudeUserApiKeyState = rememberTextFieldState(userAppPreferencesStore.claudeUserApiKey ?: "")
-    LaunchedEffect(claudeUserApiKeyState.text) {
-        userAppPreferencesStore.claudeUserApiKey = claudeUserApiKeyState.text.toString()
-    }
-
-    val chatGptModelState = rememberTextFieldState(userAppPreferencesStore.chatGptModel ?: "")
-    LaunchedEffect(chatGptModelState.text) {
-        userAppPreferencesStore.chatGptModel = chatGptModelState.text.toString()
-    }
-    var isChatGptApiKeyVisible by remember { mutableStateOf(false) }
-    val chatGptApiKeyState = rememberTextFieldState(userAppPreferencesStore.chatGptApiKey ?: "")
-    LaunchedEffect(chatGptApiKeyState.text) {
-        userAppPreferencesStore.chatGptApiKey = chatGptApiKeyState.text.toString()
-    }
-
-    val openAiBaseUrlState = rememberTextFieldState(userAppPreferencesStore.openAiBaseUrl ?: "")
-    LaunchedEffect(openAiBaseUrlState.text) {
-        userAppPreferencesStore.openAiBaseUrl = openAiBaseUrlState.text.toString()
-    }
-    val openAiModelState = rememberTextFieldState(userAppPreferencesStore.openAiModel ?: "")
-    LaunchedEffect(openAiModelState.text) {
-        userAppPreferencesStore.openAiModel = openAiModelState.text.toString()
-    }
-    var isOpenAiApiKeyVisible by remember { mutableStateOf(false) }
-    val openAiApiKeyState = rememberTextFieldState(userAppPreferencesStore.openAiApiKey ?: "")
-    LaunchedEffect(openAiApiKeyState.text) {
-        userAppPreferencesStore.openAiApiKey = openAiApiKeyState.text.toString()
-    }
 
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -149,206 +113,149 @@ fun SettingsAiPage(
             modifier = Modifier.widthIn(min = 350.dp).fillMaxWidth()
         )
 
-        AnimatedVisibility(aiProvider == AiProvider.CLAUDE) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                AssistChip(
-                    onClick = { claudeModelDropdownExpanded = true },
-                    label = {
-                        Column(modifier = Modifier.padding(horizontal = 2.dp, vertical = 8.dp)) {
-                            Text(
-                                text = stringResource(Res.string.ai_model),
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                            Text(ClaudeModel.fromId(claudeModel).displayName)
-                        }
+        // Keyed by provider so every field starts from that provider's own stored value; each
+        // provider saves under its own keys, so switching never overwrites another provider's settings.
+        key(aiProvider) {
+            if (aiProvider.apiType != null)
+                AiProviderSettings(aiProvider, userAppPreferencesStore)
+        }
+    }
+}
 
-                        DropdownMenu(
-                            expanded = claudeModelDropdownExpanded,
-                            onDismissRequest = { claudeModelDropdownExpanded = false },
-                        ) {
-                            ClaudeModel.entries.forEach { model ->
-                                DropdownMenuItem(
-                                    text = { Text(model.displayName) },
-                                    onClick = {
-                                        userAppPreferencesStore.claudeModel = model.id
-                                        claudeModelDropdownExpanded = false
-                                    },
-                                )
-                            }
-                        }
-                    },
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_ai_model),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
+/** URL, model and API key fields for [provider], shown or labelled according to its [AiProvider] properties. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AiProviderSettings(
+    provider: AiProvider,
+    userAppPreferencesStore: UserAppPreferencesStore,
+) {
+    val uriHandler = LocalUriHandler.current
+
+    val baseUrlState = rememberTextFieldState(userAppPreferencesStore.getAiBaseUrl(provider) ?: "")
+    LaunchedEffect(baseUrlState.text) {
+        userAppPreferencesStore.setAiBaseUrl(provider, baseUrlState.text.toString())
+    }
+    val modelState = rememberTextFieldState(userAppPreferencesStore.getAiModel(provider) ?: "")
+    LaunchedEffect(modelState.text) {
+        userAppPreferencesStore.setAiModel(provider, modelState.text.toString())
+    }
+    var isApiKeyVisible by remember { mutableStateOf(false) }
+    val apiKeyState = rememberTextFieldState(userAppPreferencesStore.getAiApiKey(provider) ?: "")
+    LaunchedEffect(apiKeyState.text) {
+        userAppPreferencesStore.setAiApiKey(provider, apiKeyState.text.toString())
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+
+        if (provider.fixedBaseUrl == null) {
+            OutlinedTextField(
+                state = baseUrlState,
+                label = { Text(stringResource(Res.string.openai_base_url)) },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(Res.drawable.ic_ai_server),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                },
+                placeholder = { Text("http://localhost:11434") },
+                lineLimits = TextFieldLineLimits.SingleLine,
+                modifier = Modifier.widthIn(min = 350.dp).fillMaxWidth()
+            )
+        }
+
+        // Free text, so any model works - including ones newer than the known list. The known models
+        // are offered as a dropdown; a blank field means the provider's default (shown as placeholder).
+        var modelDropdownExpanded by remember { mutableStateOf(false) }
+        ExposedDropdownMenuBox(
+            expanded = modelDropdownExpanded && provider.knownModels.isNotEmpty(),
+            onExpandedChange = { modelDropdownExpanded = it },
+            modifier = Modifier.widthIn(min = 350.dp).fillMaxWidth()
+        ) {
+            OutlinedTextField(
+                state = modelState,
+                label = { Text(stringResource(Res.string.ai_model)) },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(Res.drawable.ic_ai_model),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                },
+                trailingIcon = if (provider.knownModels.isNotEmpty()) {
+                    {
+                        ExposedDropdownMenuDefaults.TrailingIcon(
+                            expanded = modelDropdownExpanded,
+                            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.SecondaryEditable)
                         )
-                    },
-                    trailingIcon = { Icon(Icons.Outlined.ArrowDropDown, null) },
-                    modifier = Modifier.widthIn(min = 350.dp).fillMaxWidth()
-                )
+                    }
+                } else null,
+                placeholder = (provider.defaultModel ?: provider.modelHint)?.let { { Text(it) } },
+                lineLimits = TextFieldLineLimits.SingleLine,
+                modifier = Modifier
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
+                    .fillMaxWidth()
+            )
 
-                OutlinedSecureTextField(
-                    state = claudeUserApiKeyState,
-                    label = { Text(stringResource(Res.string.anthropic_api_key)) },
-                    textObfuscationMode = if (isClaudeUserApiKeyVisible) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_passkey),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    },
-                    trailingIcon = {
-                        IconButton(onClick = { isClaudeUserApiKeyVisible = !isClaudeUserApiKeyVisible }) {
-                            Crossfade(isClaudeUserApiKeyVisible) { visible ->
-                                if (visible) Icon(
-                                    Icons.Outlined.Visibility,
-                                    contentDescription = stringResource(Res.string.show_hide_password)
-                                ) else Icon(
-                                    Icons.Outlined.VisibilityOff,
-                                    contentDescription = stringResource(Res.string.show_hide_password)
-                                )
-                            }
-                        }
-                    },
-                    supportingText = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = stringResource(Res.string.anthropic_api_key_info),
-                                modifier = Modifier.weight(1f)
-                            )
-                            TextButton(
-                                onClick = { uriHandler.openUri("https://console.anthropic.com/settings/keys") }   // TODO: Replace with affiliate-link?
-                            ) {
-                                Text(stringResource(Res.string.get_an_api_key))
-                            }
-
-                        }
-                    },
-                    modifier = Modifier.widthIn(min = 350.dp).fillMaxWidth()
-                )
+            ExposedDropdownMenu(
+                expanded = modelDropdownExpanded && provider.knownModels.isNotEmpty(),
+                onDismissRequest = { modelDropdownExpanded = false },
+            ) {
+                provider.knownModels.forEach { model ->
+                    DropdownMenuItem(
+                        text = { Text(model) },
+                        onClick = {
+                            modelState.setTextAndPlaceCursorAtEnd(model)
+                            modelDropdownExpanded = false
+                        },
+                        contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+                    )
+                }
             }
         }
 
-        AnimatedVisibility(aiProvider == AiProvider.CHATGPT) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(
-                    state = chatGptModelState,
-                    label = { Text(stringResource(Res.string.ai_model)) },
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_ai_model),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    },
-                    // Blank falls back to OPENAI_HOSTED_DEFAULT_MODEL, so the placeholder shows what is used.
-                    placeholder = { Text(OPENAI_HOSTED_DEFAULT_MODEL) },
-                    modifier = Modifier.widthIn(min = 350.dp).fillMaxWidth()
+        val isApiKeyMissing = provider.apiKeyRequired && apiKeyState.text.isBlank()
+        OutlinedSecureTextField(
+            state = apiKeyState,
+            label = { provider.apiKeyLabelRes?.let { Text(stringResource(it)) } },
+            textObfuscationMode = if (isApiKeyVisible) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
+            isError = isApiKeyMissing,
+            leadingIcon = {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_passkey),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
                 )
-
-                OutlinedSecureTextField(
-                    state = chatGptApiKeyState,
-                    label = { Text(stringResource(Res.string.openai_hosted_api_key)) },
-                    textObfuscationMode = if (isChatGptApiKeyVisible) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_passkey),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
+            },
+            trailingIcon = {
+                IconButton(onClick = { isApiKeyVisible = !isApiKeyVisible }) {
+                    Crossfade(isApiKeyVisible) { visible ->
+                        if (visible) Icon(
+                            Icons.Outlined.Visibility,
+                            contentDescription = stringResource(Res.string.show_hide_password)
+                        ) else Icon(
+                            Icons.Outlined.VisibilityOff,
+                            contentDescription = stringResource(Res.string.show_hide_password)
                         )
-                    },
-                    trailingIcon = {
-                        IconButton(onClick = { isChatGptApiKeyVisible = !isChatGptApiKeyVisible }) {
-                            Crossfade(isChatGptApiKeyVisible) { visible ->
-                                if (visible) Icon(
-                                    Icons.Outlined.Visibility,
-                                    contentDescription = stringResource(Res.string.show_hide_password)
-                                ) else Icon(
-                                    Icons.Outlined.VisibilityOff,
-                                    contentDescription = stringResource(Res.string.show_hide_password)
-                                )
-                            }
+                    }
+                }
+            },
+            supportingText = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        if (isApiKeyMissing)
+                            Text(stringResource(Res.string.ai_api_key_required))
+                        provider.infoRes?.let { Text(stringResource(it)) }
+                    }
+                    provider.apiKeyUrl?.let { url ->
+                        TextButton(onClick = { uriHandler.openUri(url) }) {
+                            Text(stringResource(Res.string.get_an_api_key))
                         }
-                    },
-                    supportingText = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = stringResource(Res.string.anthropic_api_key_info),
-                                modifier = Modifier.weight(1f)
-                            )
-                            TextButton(
-                                onClick = { uriHandler.openUri("https://platform.openai.com/api-keys") }
-                            ) {
-                                Text(stringResource(Res.string.get_an_api_key))
-                            }
-                        }
-                    },
-                    modifier = Modifier.widthIn(min = 350.dp).fillMaxWidth()
-                )
-            }
-        }
-
-        AnimatedVisibility(aiProvider == AiProvider.OPENAI_COMPATIBLE) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                OutlinedTextField(
-                    state = openAiBaseUrlState,
-                    label = { Text(stringResource(Res.string.openai_base_url)) },
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_ai_server),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    },
-                    placeholder = { Text("http://localhost:11434") },
-                    modifier = Modifier.widthIn(min = 350.dp).fillMaxWidth()
-                )
-
-                OutlinedTextField(
-                    state = openAiModelState,
-                    label = { Text(stringResource(Res.string.ai_model)) },
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_ai_model),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    },
-                    placeholder = { Text("llama3.2") },
-                    modifier = Modifier.widthIn(min = 350.dp).fillMaxWidth()
-                )
-
-                OutlinedSecureTextField(
-                    state = openAiApiKeyState,
-                    label = { Text(stringResource(Res.string.openai_api_key)) },
-                    textObfuscationMode = if (isOpenAiApiKeyVisible) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_passkey),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    },
-                    trailingIcon = {
-                        IconButton(onClick = { isOpenAiApiKeyVisible = !isOpenAiApiKeyVisible }) {
-                            Crossfade(isOpenAiApiKeyVisible) { visible ->
-                                if (visible) Icon(
-                                    Icons.Outlined.Visibility,
-                                    contentDescription = stringResource(Res.string.show_hide_password)
-                                ) else Icon(
-                                    Icons.Outlined.VisibilityOff,
-                                    contentDescription = stringResource(Res.string.show_hide_password)
-                                )
-                            }
-                        }
-                    },
-                    supportingText = { Text(stringResource(Res.string.openai_info)) },
-                    modifier = Modifier.widthIn(min = 350.dp).fillMaxWidth()
-                )
-            }
-        }
+                    }
+                }
+            },
+            modifier = Modifier.widthIn(min = 350.dp).fillMaxWidth()
+        )
     }
 }
 

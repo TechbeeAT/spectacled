@@ -14,9 +14,7 @@ import at.techbee.spectacled.screens.core.data.PlatformUserAppPreferencesStore
 import at.techbee.spectacled.screens.core.data.ai.AI_BATCH_CATEGORY_PREFIX
 import at.techbee.spectacled.screens.core.data.ai.AiDeriveEntriesDataSource
 import at.techbee.spectacled.screens.core.data.ai.AiDeriveEntriesResult
-import at.techbee.spectacled.screens.core.data.ai.AiProvider
-import at.techbee.spectacled.screens.core.data.ai.OPENAI_HOSTED_BASE_URL
-import at.techbee.spectacled.screens.core.data.ai.OPENAI_HOSTED_DEFAULT_MODEL
+import at.techbee.spectacled.screens.core.data.ai.AiApiType
 import at.techbee.spectacled.screens.core.data.ai.OpenAiCompatibleDataSource
 import at.techbee.spectacled.screens.core.data.ai.newAiBatchCategory
 import at.techbee.spectacled.screens.core.data.ai.toIcalEntries
@@ -31,15 +29,19 @@ import at.techbee.spectacled.screens.list.presentation.datastructures.ListFilter
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListSortedBy
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import spectacled.shared.generated.resources.Res
+import spectacled.shared.generated.resources.ai_provider_not_configured
 import spectacled.shared.generated.resources.recurring_entry_read_only_snackbar
 import spectacled.shared.generated.resources.trashbin_emptied
 import spectacled.shared.generated.resources.trashbin_emptied_x_not_yet_synced
@@ -115,39 +117,26 @@ class ListViewModel(
             launch { observeCategories() }
 
             launch { observeAiProvider() }
-            launch { observeClaudeApiKey() }
-            launch { observeChatGptApiKey() }
-            launch { observeOpenAiBaseUrl() }
 
             launch { loadAllCollections() }
         }
     }
 
+    /** Tracks the selected provider and whether its own settings are complete enough to use it. */
+    @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun observeAiProvider() {
         userAppPreferencesStore.getAiProviderAsFlow()
-            .collect { aiProvider ->
-                _state.update { it.copy(aiProvider = aiProvider) }
+            .flatMapLatest { provider ->
+                combine(
+                    userAppPreferencesStore.getAiBaseUrlAsFlow(provider),
+                    userAppPreferencesStore.getAiModelAsFlow(provider),
+                    userAppPreferencesStore.getAiApiKeyAsFlow(provider),
+                ) { baseUrl, model, apiKey ->
+                    provider to provider.isConfigured(baseUrl, model, apiKey)
+                }
             }
-    }
-
-    private suspend fun observeClaudeApiKey() {
-        userAppPreferencesStore.getClaudeUserApiKeyAsFlow()
-            .collect { apiKey ->
-                _state.update { it.copy(claudeApiKeyPresent = !apiKey.isNullOrEmpty()) }
-            }
-    }
-
-    private suspend fun observeChatGptApiKey() {
-        userAppPreferencesStore.getChatGptApiKeyAsFlow()
-            .collect { apiKey ->
-                _state.update { it.copy(chatGptApiKeyPresent = !apiKey.isNullOrEmpty()) }
-            }
-    }
-
-    private suspend fun observeOpenAiBaseUrl() {
-        userAppPreferencesStore.getOpenAiBaseUrlAsFlow()
-            .collect { openAiBaseUrl ->
-                _state.update { it.copy(openAiBaseUrlPresent = !openAiBaseUrl.isNullOrEmpty()) }
+            .collect { (provider, configured) ->
+                _state.update { it.copy(aiProvider = provider, isAiProviderConfigured = configured) }
             }
     }
 
@@ -321,60 +310,24 @@ class ListViewModel(
         if(text.isBlank())
             return
 
-        // Pick the configured AI backend. The details of each provider live in its data source;
-        // here we only resolve config and give a provider-appropriate hint when it's missing.
-        val dataSource: AiDeriveEntriesDataSource = when(userAppPreferencesStore.aiProvider) {
-            AiProvider.CLAUDE -> {
-                val apiKey = userAppPreferencesStore.claudeUserApiKey
-                if(apiKey.isNullOrEmpty()) {
-                    _state.update { it.copy(
-                        showDeriveEntriesBottomSheet = false,
-                        snackbarText = "API key not provided. Please update the API key in the settings."
-                    ) }
-                    return
-                }
-                KtorRemoteClaudeDataSource(client, userAppPreferencesStore.claudeModel, apiKey)
-            }
-            AiProvider.CHATGPT -> {
-                val apiKey = userAppPreferencesStore.chatGptApiKey
-                if(apiKey.isNullOrEmpty()) {
-                    _state.update { it.copy(
-                        showDeriveEntriesBottomSheet = false,
-                        snackbarText = "API key not provided. Please update the API key in the settings."
-                    ) }
-                    return
-                }
-                OpenAiCompatibleDataSource(
-                    client = client,
-                    baseUrl = OPENAI_HOSTED_BASE_URL,
-                    model = userAppPreferencesStore.chatGptModel ?: OPENAI_HOSTED_DEFAULT_MODEL,
-                    apiKey = apiKey
-                )
-            }
-            AiProvider.OPENAI_COMPATIBLE -> {
-                val baseUrl = userAppPreferencesStore.openAiBaseUrl
-                val model = userAppPreferencesStore.openAiModel
-                if(baseUrl.isNullOrBlank() || model.isNullOrBlank()) {
-                    _state.update { it.copy(
-                        showDeriveEntriesBottomSheet = false,
-                        snackbarText = "AI endpoint not configured. Set the server URL and model in the settings."
-                    ) }
-                    return
-                }
-                OpenAiCompatibleDataSource(client, baseUrl, model, userAppPreferencesStore.openAiApiKey)
-            }
+        // Resolve the selected provider's settings; everything provider-specific comes from AiProvider.
+        val provider = userAppPreferencesStore.aiProvider
+        val baseUrl = provider.resolveBaseUrl(userAppPreferencesStore.getAiBaseUrl(provider))
+        val model = provider.resolveModel(userAppPreferencesStore.getAiModel(provider))
+        val apiKey = userAppPreferencesStore.getAiApiKey(provider)
 
-            AiProvider.DISABLED -> object: AiDeriveEntriesDataSource {
-                override suspend fun deriveEntries(
-                    rawText: String,
-                    variant: SpectacledVariant,
-                    createSubtasks: Boolean,
-                    existingCategories: List<String>
-                ) =  AiDeriveEntriesResult.Failed(
-                        message = "No AI provider selected.",
-                        details = "Please select an AI provider in the settings."
-                    )
+        if(provider.apiType == null || baseUrl == null || model == null || (provider.apiKeyRequired && apiKey.isNullOrBlank())) {
+            _state.update { it.copy(showDeriveEntriesBottomSheet = false) }
+            viewModelScope.launch {
+                val message = getString(Res.string.ai_provider_not_configured)
+                _state.update { it.copy(snackbarText = message) }
             }
+            return
+        }
+
+        val dataSource: AiDeriveEntriesDataSource = when(provider.apiType) {
+            AiApiType.ANTHROPIC_MESSAGES -> KtorRemoteClaudeDataSource(client, baseUrl, model, apiKey.orEmpty())
+            AiApiType.OPENAI_CHAT_COMPLETIONS -> OpenAiCompatibleDataSource(client, baseUrl, model, apiKey)
         }
 
         _state.update { it.copy(aiDerivedEntriesResult = AiDeriveEntriesResult.Processing) }
