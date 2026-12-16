@@ -30,12 +30,10 @@ import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.DragIndicator
 import androidx.compose.material.icons.outlined.EventRepeat
 import androidx.compose.material.icons.outlined.RestoreFromTrash
-import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -81,6 +79,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import at.techbee.spectacled.screens.core.data.ics.IcsDateTime
+import at.techbee.spectacled.screens.core.domain.defaultDueAfter
 import at.techbee.spectacled.screens.core.data.ics.RawIcsProperty
 import at.techbee.spectacled.screens.core.domain.Attachment
 import at.techbee.spectacled.screens.core.domain.CalendarComponent
@@ -98,6 +97,8 @@ import at.techbee.spectacled.screens.details.presentation.components.DateTimeCar
 import at.techbee.spectacled.screens.details.presentation.components.FormattingBar
 import at.techbee.spectacled.screens.details.presentation.components.LocationCard
 import at.techbee.spectacled.screens.details.presentation.components.UrlCard
+import at.techbee.spectacled.screens.details.presentation.components.dueSelectableDates
+import at.techbee.spectacled.screens.details.presentation.components.startSelectableDates
 import at.techbee.spectacled.screens.list.presentation.components.MetaInfoCard
 import at.techbee.spectacled.screens.list.presentation.components.TaskListItem
 import io.ktor.http.Url
@@ -271,11 +272,7 @@ fun DetailsScreen(
                             suggestedTimezones = state.latestUsedTimezones,
                             onIcsDateTimeUpdated = { onAction(DetailsAction.OnUpdateDtStart(it)) },
                             headerText = stringResource(Res.string.date_start),
-                            selectableDates = if (state.icalEntry.due == null) DatePickerDefaults.AllDates else object : SelectableDates {
-                                override fun isSelectableDate(utcTimeMillis: Long): Boolean {
-                                    return utcTimeMillis < state.icalEntry.due.toDatePickerMillis()
-                                }
-                            }
+                            selectableDates = startSelectableDates(state.icalEntry.due)
                         )
 
                         DateTimeCard(
@@ -286,12 +283,9 @@ fun DetailsScreen(
                             suggestedTimezones = state.latestUsedTimezones,
                             onIcsDateTimeUpdated = { onAction(DetailsAction.OnUpdateDue(it)) },
                             headerText = stringResource(Res.string.date_due),
-                            selectableDates = if (state.icalEntry.dtStart == null) DatePickerDefaults.AllDates else object :
-                                SelectableDates {
-                                override fun isSelectableDate(utcTimeMillis: Long): Boolean {
-                                    return utcTimeMillis > state.icalEntry.dtStart.toDatePickerMillis()
-                                }
-                            }
+                            selectableDates = dueSelectableDates(state.icalEntry.dtStart),
+                            // opening the picker already sets this value, so it must not lie before the start
+                            initialIcsDateTime = state.icalEntry.dtStart?.let { defaultDueAfter(it) }
                         )
                     }
 
