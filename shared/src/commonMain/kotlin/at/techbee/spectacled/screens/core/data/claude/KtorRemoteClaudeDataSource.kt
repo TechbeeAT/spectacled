@@ -4,7 +4,6 @@ import at.techbee.spectacled.SpectacledVariant
 import at.techbee.spectacled.screens.core.data.ai.AiDeriveEntriesDataSource
 import at.techbee.spectacled.screens.core.data.ai.AiDeriveEntriesResult
 import at.techbee.spectacled.screens.core.data.ai.aiErrorDetails
-import at.techbee.spectacled.screens.core.data.ai.aiRequestTimeout
 import at.techbee.spectacled.screens.core.data.ai.buildDeriveEntriesPrompt
 import at.techbee.spectacled.screens.core.data.ai.parseDerivedEntries
 import io.github.aakira.napier.Napier
@@ -51,10 +50,12 @@ class KtorRemoteClaudeDataSource(
 
         return try {
             val httpResponse = client.post(baseUrl.trimEnd('/') + "/v1/messages") {
-                aiRequestTimeout()
                 contentType(ContentType.Application.Json)
                 header("x-api-key", claudeUserApiKey)
                 header("anthropic-version", "2023-06-01")
+                // Lets the web build call the API straight from the browser (CORS); ignored elsewhere.
+                // The key is the user's own and stays on their device, which is the case this is for.
+                header("anthropic-dangerous-direct-browser-access", "true")
                 setBody(buildJsonObject {
                     put("model", model)
                     put("max_tokens", 4096)

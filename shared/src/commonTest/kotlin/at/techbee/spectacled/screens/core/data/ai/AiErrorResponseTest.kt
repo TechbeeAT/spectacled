@@ -5,7 +5,6 @@ import at.techbee.spectacled.screens.core.data.claude.KtorRemoteClaudeDataSource
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
-import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.http.HttpHeaders
@@ -23,8 +22,7 @@ import kotlin.test.assertIs
 class AiErrorResponseTest {
 
     private fun client(status: HttpStatusCode, body: String) = HttpClient(MockEngine) {
-        // Like the real client: per-request timeouts need HttpTimeout, the JSON bodies ContentNegotiation.
-        install(HttpTimeout)
+        // Like the real client: the JSON bodies need ContentNegotiation.
         install(ContentNegotiation) { json() }
         engine {
             addHandler {

@@ -1,7 +1,8 @@
 package at.techbee.spectacled.screens.core.data.ai
 
-import io.ktor.client.plugins.timeout
-import io.ktor.client.request.HttpRequestBuilder
+import at.techbee.spectacled.screens.core.data.HttpClientFactory
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import kotlinx.serialization.json.Json
@@ -17,10 +18,28 @@ import kotlinx.serialization.json.jsonObject
  */
 const val AI_REQUEST_TIMEOUT_MILLIS = 180_000L
 
-/** Overrides the shared client's timeouts for one AI request, see [AI_REQUEST_TIMEOUT_MILLIS]. */
-fun HttpRequestBuilder.aiRequestTimeout() = timeout {
-    requestTimeoutMillis = AI_REQUEST_TIMEOUT_MILLIS
-    socketTimeoutMillis = AI_REQUEST_TIMEOUT_MILLIS
+/**
+ * The [HttpClient] for AI requests, kept apart from the shared one that CalDAV uses.
+ *
+ * It never goes through the web build's CORS proxy: the user's API key and the text they paste go
+ * only to the provider they chose, and a custom endpoint on `localhost` or in the LAN stays reachable
+ * (a remote proxy would resolve those against itself). In the browser this needs the provider to
+ * allow cross-origin requests - Anthropic does with the `anthropic-dangerous-direct-browser-access`
+ * header, OpenAI does, and local servers do once configured (e.g. `OLLAMA_ORIGINS`).
+ *
+ * A wrapper type rather than a named Koin binding, so constructor injection stays by type.
+ */
+class AiHttpClient(val client: HttpClient) {
+    companion object {
+        fun create(engine: HttpClientEngine) = AiHttpClient(
+            HttpClientFactory.create(
+                engine = engine,
+                proxyUrlProvider = { null },
+                requestTimeoutMillis = AI_REQUEST_TIMEOUT_MILLIS,
+                socketTimeoutMillis = AI_REQUEST_TIMEOUT_MILLIS,
+            )
+        )
+    }
 }
 
 /**

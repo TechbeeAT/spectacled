@@ -27,7 +27,7 @@ import spectacled.shared.generated.resources.ai_response_no_text
  * Derives entries via any server that speaks the OpenAI `POST /v1/chat/completions` API - i.e. an
  * open-source model the user runs themselves (Ollama, LM Studio, llama.cpp server, LocalAI, ...).
  * Fits the app's self-hosting ethos and works on every platform since it is plain HTTP over the
- * shared [HttpClient] (including its proxy interceptor, which covers Web/CORS).
+ * [HttpClient] it is given - in the app the proxy-free [AiHttpClient].
  *
  * [baseUrl] is the server root, e.g. `http://localhost:11434`; `/v1/chat/completions` is appended.
  * [model] is the served model name, e.g. `llama3.2`. [apiKey] is optional - sent as a bearer token
@@ -63,7 +63,6 @@ class OpenAiCompatibleDataSource(
 
         return try {
             val httpResponse = client.post(endpoint) {
-                aiRequestTimeout()
                 contentType(ContentType.Application.Json)
                 if (!apiKey.isNullOrBlank()) header(HttpHeaders.Authorization, "Bearer $apiKey")
                 setBody(buildJsonObject {

@@ -15,6 +15,7 @@ import at.techbee.spectacled.screens.core.data.ai.AI_BATCH_CATEGORY_PREFIX
 import at.techbee.spectacled.screens.core.data.ai.AiApiType
 import at.techbee.spectacled.screens.core.data.ai.AiDeriveEntriesDataSource
 import at.techbee.spectacled.screens.core.data.ai.AiDeriveEntriesResult
+import at.techbee.spectacled.screens.core.data.ai.AiHttpClient
 import at.techbee.spectacled.screens.core.data.ai.OpenAiCompatibleDataSource
 import at.techbee.spectacled.screens.core.data.ai.newAiBatchCategory
 import at.techbee.spectacled.screens.core.data.ai.toIcalEntries
@@ -27,7 +28,6 @@ import at.techbee.spectacled.screens.core.domain.repository.IcalEntryRepository
 import at.techbee.spectacled.screens.core.ioDispatcher
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListFilterCriteria
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListSortedBy
-import io.ktor.client.HttpClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -53,7 +53,7 @@ class ListViewModel(
     private val syncTrigger: PlatformSyncTrigger,
     private val userAppPreferencesStore: PlatformUserAppPreferencesStore,
     private val moveIcalEntriesUseCase: MoveIcalEntriesUseCase,
-    private val client: HttpClient,
+    private val aiHttpClient: AiHttpClient,
     private val alarmCoordinator: AlarmCoordinator,
     val spectacledVariant: SpectacledVariant
 ): ViewModel() {
@@ -326,8 +326,8 @@ class ListViewModel(
         }
 
         val dataSource: AiDeriveEntriesDataSource = when(provider.apiType) {
-            AiApiType.ANTHROPIC_MESSAGES -> KtorRemoteClaudeDataSource(client, baseUrl, model, apiKey.orEmpty())
-            AiApiType.OPENAI_CHAT_COMPLETIONS -> OpenAiCompatibleDataSource(client, baseUrl, model, apiKey)
+            AiApiType.ANTHROPIC_MESSAGES -> KtorRemoteClaudeDataSource(aiHttpClient.client, baseUrl, model, apiKey.orEmpty())
+            AiApiType.OPENAI_CHAT_COMPLETIONS -> OpenAiCompatibleDataSource(aiHttpClient.client, baseUrl, model, apiKey)
         }
 
         _state.update { it.copy(aiDerivedEntriesResult = AiDeriveEntriesResult.Processing) }
