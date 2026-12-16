@@ -41,6 +41,7 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import spectacled.shared.generated.resources.Res
+import spectacled.shared.generated.resources.ai_entries_created
 import spectacled.shared.generated.resources.ai_provider_not_configured
 import spectacled.shared.generated.resources.recurring_entry_read_only_snackbar
 import spectacled.shared.generated.resources.trashbin_emptied
@@ -363,9 +364,14 @@ class ListViewModel(
                         syncTrigger.triggerWidgetUpdate()
                     }
 
+                    val createdMessage = if(toInsert.isNotEmpty())
+                        getPluralString(Res.plurals.ai_entries_created, toInsert.size, toInsert.size)
+                    else null
+
                     _state.update { it.copy(
                         aiDerivedEntriesResult = if(toInsert.isEmpty()) AiDeriveEntriesResult.Failed("No entries could be created from the text.") else null,
-                        showDeriveEntriesBottomSheet = toInsert.isEmpty()   // keep open if nothing was created
+                        showDeriveEntriesBottomSheet = toInsert.isEmpty(),   // keep open if nothing was created
+                        snackbarText = createdMessage ?: it.snackbarText
                     ) }
                 }
             }

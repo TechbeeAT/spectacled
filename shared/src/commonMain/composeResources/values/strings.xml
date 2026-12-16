@@ -419,6 +419,10 @@
     <string name="ai_provider_openai">Open-source model (custom endpoint)</string>
     <string name="ai_provider_disabled">Disabled</string>
     <string name="ai_provider_not_configured">Configure your AI provider in the settings to use this feature.</string>
+    <plurals name="ai_entries_created">
+        <item quantity="one">%1$d entry created</item>
+        <item quantity="other">%1$d entries created</item>
+    </plurals>
     <string name="ai_model">Model</string>
     <string name="openai_base_url">Server URL</string>
     <string name="openai_api_key">API key (optional)</string>
