@@ -55,7 +55,9 @@ class KtorRemoteClaudeDataSource(
                 header("anthropic-dangerous-direct-browser-access", "true")
                 setBody(buildJsonObject {
                     put("model", model)
-                    put("max_tokens", 4096)
+                    // Thinking counts toward max_tokens on current models; 4096 could cut the JSON off. ~16k is
+                    // the recommended ceiling for non-streaming requests (keeps them within HTTP timeouts).
+                    put("max_tokens", 16_000)
                     putJsonArray("messages") {
                         addJsonObject {
                             put("role", "user")
@@ -94,8 +96,14 @@ data class ClaudeResponseDto(
     @SerialName("content") val content: List<ClaudeContentDto>
 )
 
+/**
+ * One block of the response's `content`. Only `text` blocks carry [text]: current models think by
+ * default and put a `thinking` block (with an empty `thinking` field unless a summary is requested)
+ * before the answer, and other block types may follow - so [text] is optional and unknown fields are
+ * ignored.
+ */
 @Serializable
 data class ClaudeContentDto(
     @SerialName("type") val type: String,
-    @SerialName("text") val text: String
+    @SerialName("text") val text: String? = null
 )
