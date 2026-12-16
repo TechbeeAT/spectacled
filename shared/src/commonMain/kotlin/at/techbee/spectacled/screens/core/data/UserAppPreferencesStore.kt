@@ -48,6 +48,8 @@ const val CLAUDE_MODEL = "claude_model"
 const val OPENAI_BASE_URL = "openai_base_url"
 const val OPENAI_MODEL = "openai_model"
 const val OPENAI_API_KEY = "openai_api_key"
+const val CHATGPT_MODEL = "chatgpt_model"
+const val CHATGPT_API_KEY = "chatgpt_api_key"
 
 /** Set once the notification permission was asked for on its own, see DetailsScreenRoot. */
 const val NOTIFICATION_PERMISSION_REQUESTED = "notification_permission_requested"
@@ -204,6 +206,21 @@ interface UserAppPreferencesStore {
         get() = this.load(OPENAI_API_KEY)?.ifEmpty { null }
         set(value) = if(value.isNullOrBlank()) this.remove(OPENAI_API_KEY) else this.saveEncrypted(OPENAI_API_KEY, value)
     fun getOpenAiApiKeyAsFlow(): Flow<String?> = this.loadAsFlow(OPENAI_API_KEY)
+
+    /**
+     * Model for the hosted OpenAI API (ChatGPT). Kept separate from [openAiModel] so switching between
+     * ChatGPT and a self-hosted endpoint doesn't clobber either. `null` means [OPENAI_HOSTED_DEFAULT_MODEL].
+     */
+    var chatGptModel: String?
+        get() = this.load(CHATGPT_MODEL)?.ifEmpty { null }
+        set(value) = if(value.isNullOrBlank()) this.remove(CHATGPT_MODEL) else this.save(CHATGPT_MODEL, value)
+    fun getChatGptModelAsFlow(): Flow<String?> = this.loadAsFlow(CHATGPT_MODEL)
+
+    /** The user's own OpenAI API key for ChatGPT. Stored encrypted. */
+    var chatGptApiKey: String?
+        get() = this.load(CHATGPT_API_KEY)?.ifEmpty { null }
+        set(value) = if(value.isNullOrBlank()) this.remove(CHATGPT_API_KEY) else this.saveEncrypted(CHATGPT_API_KEY, value)
+    fun getChatGptApiKeyAsFlow(): Flow<String?> = this.loadAsFlow(CHATGPT_API_KEY)
 
 
     companion object {

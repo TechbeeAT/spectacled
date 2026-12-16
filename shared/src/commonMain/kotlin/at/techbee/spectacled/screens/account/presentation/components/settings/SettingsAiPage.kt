@@ -42,6 +42,7 @@ import at.techbee.spectacled.SpectacledVariant
 import at.techbee.spectacled.screens.core.data.UserAppPreferencesStore
 import at.techbee.spectacled.screens.core.data.ai.AiProvider
 import at.techbee.spectacled.screens.core.data.ai.ClaudeModel
+import at.techbee.spectacled.screens.core.data.ai.OPENAI_HOSTED_DEFAULT_MODEL
 import at.techbee.spectacled.theme.AppTheme
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -56,6 +57,7 @@ import spectacled.shared.generated.resources.ic_ai_server
 import spectacled.shared.generated.resources.ic_passkey
 import spectacled.shared.generated.resources.openai_api_key
 import spectacled.shared.generated.resources.openai_base_url
+import spectacled.shared.generated.resources.openai_hosted_api_key
 import spectacled.shared.generated.resources.openai_info
 import spectacled.shared.generated.resources.show_hide_password
 
@@ -78,6 +80,16 @@ fun SettingsAiPage(
     val claudeUserApiKeyState = rememberTextFieldState(userAppPreferencesStore.claudeUserApiKey ?: "")
     LaunchedEffect(claudeUserApiKeyState.text) {
         userAppPreferencesStore.claudeUserApiKey = claudeUserApiKeyState.text.toString()
+    }
+
+    val chatGptModelState = rememberTextFieldState(userAppPreferencesStore.chatGptModel ?: "")
+    LaunchedEffect(chatGptModelState.text) {
+        userAppPreferencesStore.chatGptModel = chatGptModelState.text.toString()
+    }
+    var isChatGptApiKeyVisible by remember { mutableStateOf(false) }
+    val chatGptApiKeyState = rememberTextFieldState(userAppPreferencesStore.chatGptApiKey ?: "")
+    LaunchedEffect(chatGptApiKeyState.text) {
+        userAppPreferencesStore.chatGptApiKey = chatGptApiKeyState.text.toString()
     }
 
     val openAiBaseUrlState = rememberTextFieldState(userAppPreferencesStore.openAiBaseUrl ?: "")
@@ -212,6 +224,65 @@ fun SettingsAiPage(
                                 Text(stringResource(Res.string.get_an_api_key))
                             }
 
+                        }
+                    },
+                    modifier = Modifier.widthIn(min = 350.dp).fillMaxWidth()
+                )
+            }
+        }
+
+        AnimatedVisibility(aiProvider == AiProvider.CHATGPT) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    state = chatGptModelState,
+                    label = { Text(stringResource(Res.string.ai_model)) },
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_ai_model),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                    // Blank falls back to OPENAI_HOSTED_DEFAULT_MODEL, so the placeholder shows what is used.
+                    placeholder = { Text(OPENAI_HOSTED_DEFAULT_MODEL) },
+                    modifier = Modifier.widthIn(min = 350.dp).fillMaxWidth()
+                )
+
+                OutlinedSecureTextField(
+                    state = chatGptApiKeyState,
+                    label = { Text(stringResource(Res.string.openai_hosted_api_key)) },
+                    textObfuscationMode = if (isChatGptApiKeyVisible) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_passkey),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                    trailingIcon = {
+                        IconButton(onClick = { isChatGptApiKeyVisible = !isChatGptApiKeyVisible }) {
+                            Crossfade(isChatGptApiKeyVisible) { visible ->
+                                if (visible) Icon(
+                                    Icons.Outlined.Visibility,
+                                    contentDescription = stringResource(Res.string.show_hide_password)
+                                ) else Icon(
+                                    Icons.Outlined.VisibilityOff,
+                                    contentDescription = stringResource(Res.string.show_hide_password)
+                                )
+                            }
+                        }
+                    },
+                    supportingText = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = stringResource(Res.string.anthropic_api_key_info),
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(
+                                onClick = { uriHandler.openUri("https://platform.openai.com/api-keys") }
+                            ) {
+                                Text(stringResource(Res.string.get_an_api_key))
+                            }
                         }
                     },
                     modifier = Modifier.widthIn(min = 350.dp).fillMaxWidth()

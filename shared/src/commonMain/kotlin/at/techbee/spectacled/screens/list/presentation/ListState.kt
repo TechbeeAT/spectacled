@@ -88,6 +88,7 @@ data class ListState(
 
     val aiProvider: AiProvider = AiProvider.DISABLED,
     val claudeApiKeyPresent: Boolean = false,
+    val chatGptApiKeyPresent: Boolean = false,
     val openAiBaseUrlPresent: Boolean = false,
     val showDeriveEntriesBottomSheet: Boolean = false,
     val aiDerivedEntriesResult: AiDeriveEntriesResult? = null,
@@ -126,6 +127,7 @@ data class ListState(
 
     val isAiProviderConfigured: Boolean
         get() = (aiProvider == AiProvider.CLAUDE && claudeApiKeyPresent)
+                || (aiProvider == AiProvider.CHATGPT && chatGptApiKeyPresent)
                 || (aiProvider == AiProvider.OPENAI_COMPATIBLE && openAiBaseUrlPresent)
 
     fun recompute(): ListState {

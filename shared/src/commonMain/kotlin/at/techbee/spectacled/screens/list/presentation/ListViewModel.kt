@@ -15,6 +15,8 @@ import at.techbee.spectacled.screens.core.data.ai.AI_BATCH_CATEGORY_PREFIX
 import at.techbee.spectacled.screens.core.data.ai.AiDeriveEntriesDataSource
 import at.techbee.spectacled.screens.core.data.ai.AiDeriveEntriesResult
 import at.techbee.spectacled.screens.core.data.ai.AiProvider
+import at.techbee.spectacled.screens.core.data.ai.OPENAI_HOSTED_BASE_URL
+import at.techbee.spectacled.screens.core.data.ai.OPENAI_HOSTED_DEFAULT_MODEL
 import at.techbee.spectacled.screens.core.data.ai.OpenAiCompatibleDataSource
 import at.techbee.spectacled.screens.core.data.ai.newAiBatchCategory
 import at.techbee.spectacled.screens.core.data.ai.toIcalEntries
@@ -114,6 +116,7 @@ class ListViewModel(
 
             launch { observeAiProvider() }
             launch { observeClaudeApiKey() }
+            launch { observeChatGptApiKey() }
             launch { observeOpenAiBaseUrl() }
 
             launch { loadAllCollections() }
@@ -131,6 +134,13 @@ class ListViewModel(
         userAppPreferencesStore.getClaudeUserApiKeyAsFlow()
             .collect { apiKey ->
                 _state.update { it.copy(claudeApiKeyPresent = !apiKey.isNullOrEmpty()) }
+            }
+    }
+
+    private suspend fun observeChatGptApiKey() {
+        userAppPreferencesStore.getChatGptApiKeyAsFlow()
+            .collect { apiKey ->
+                _state.update { it.copy(chatGptApiKeyPresent = !apiKey.isNullOrEmpty()) }
             }
     }
 
@@ -324,6 +334,22 @@ class ListViewModel(
                     return
                 }
                 KtorRemoteClaudeDataSource(client, userAppPreferencesStore.claudeModel, apiKey)
+            }
+            AiProvider.CHATGPT -> {
+                val apiKey = userAppPreferencesStore.chatGptApiKey
+                if(apiKey.isNullOrEmpty()) {
+                    _state.update { it.copy(
+                        showDeriveEntriesBottomSheet = false,
+                        snackbarText = "API key not provided. Please update the API key in the settings."
+                    ) }
+                    return
+                }
+                OpenAiCompatibleDataSource(
+                    client = client,
+                    baseUrl = OPENAI_HOSTED_BASE_URL,
+                    model = userAppPreferencesStore.chatGptModel ?: OPENAI_HOSTED_DEFAULT_MODEL,
+                    apiKey = apiKey
+                )
             }
             AiProvider.OPENAI_COMPATIBLE -> {
                 val baseUrl = userAppPreferencesStore.openAiBaseUrl
