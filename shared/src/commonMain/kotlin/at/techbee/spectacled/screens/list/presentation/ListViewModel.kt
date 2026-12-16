@@ -12,9 +12,9 @@ import at.techbee.spectacled.screens.core.alarm.AlarmCoordinator
 import at.techbee.spectacled.screens.core.data.PlatformCredentialStore
 import at.techbee.spectacled.screens.core.data.PlatformUserAppPreferencesStore
 import at.techbee.spectacled.screens.core.data.ai.AI_BATCH_CATEGORY_PREFIX
+import at.techbee.spectacled.screens.core.data.ai.AiApiType
 import at.techbee.spectacled.screens.core.data.ai.AiDeriveEntriesDataSource
 import at.techbee.spectacled.screens.core.data.ai.AiDeriveEntriesResult
-import at.techbee.spectacled.screens.core.data.ai.AiApiType
 import at.techbee.spectacled.screens.core.data.ai.OpenAiCompatibleDataSource
 import at.techbee.spectacled.screens.core.data.ai.newAiBatchCategory
 import at.techbee.spectacled.screens.core.data.ai.toIcalEntries
@@ -135,7 +135,7 @@ class ListViewModel(
                     provider to provider.isConfigured(baseUrl, model, apiKey)
                 }
             }
-            .collect { (provider, configured) ->
+            .collect { [provider, configured] ->
                 _state.update { it.copy(aiProvider = provider, isAiProviderConfigured = configured) }
             }
     }

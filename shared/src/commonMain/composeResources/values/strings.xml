@@ -411,7 +411,7 @@
     <string name="anthropic_api_key">Anthropic API key</string>
     <string name="openai_hosted_api_key">OpenAI API key</string>
     <string name="ai_api_key_required">This provider needs an API key.</string>
-    <string name="anthropic_api_key_info">Used only for the "Create with AI" action, stored on this device only.</string>
+    <string name="ai_api_key_info">Used only for the "Create with AI" action, stored on this device only.</string>
     <string name="get_an_api_key">Get an API key</string>
     <string name="ai_provider">AI provider</string>
     <string name="ai_provider_claude" translatable="false">Claude (Anthropic)</string>

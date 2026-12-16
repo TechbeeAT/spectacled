@@ -9,12 +9,12 @@ import at.techbee.spectacled.screens.core.data.OPENAI_BASE_URL
 import at.techbee.spectacled.screens.core.data.OPENAI_MODEL
 import org.jetbrains.compose.resources.StringResource
 import spectacled.shared.generated.resources.Res
+import spectacled.shared.generated.resources.ai_api_key_info
 import spectacled.shared.generated.resources.ai_provider_chatgpt
 import spectacled.shared.generated.resources.ai_provider_claude
 import spectacled.shared.generated.resources.ai_provider_disabled
 import spectacled.shared.generated.resources.ai_provider_openai
 import spectacled.shared.generated.resources.anthropic_api_key
-import spectacled.shared.generated.resources.anthropic_api_key_info
 import spectacled.shared.generated.resources.openai_api_key
 import spectacled.shared.generated.resources.openai_hosted_api_key
 import spectacled.shared.generated.resources.openai_info
@@ -93,7 +93,7 @@ enum class AiProvider(
         apiKeyRequired = true,
         apiKeyUrl = "https://console.anthropic.com/settings/keys",   // TODO: Replace with affiliate link
         apiKeyLabelRes = Res.string.anthropic_api_key,
-        infoRes = Res.string.anthropic_api_key_info,
+        infoRes = Res.string.ai_api_key_info,
         baseUrlPrefKey = null,
         modelPrefKey = CLAUDE_MODEL,
         apiKeyPrefKey = CLAUDE_USER_API_KEY,
@@ -114,7 +114,7 @@ enum class AiProvider(
         apiKeyRequired = true,
         apiKeyUrl = "https://platform.openai.com/api-keys",   // TODO: Replace with affiliate link
         apiKeyLabelRes = Res.string.openai_hosted_api_key,
-        infoRes = Res.string.anthropic_api_key_info,
+        infoRes = Res.string.ai_api_key_info,
         baseUrlPrefKey = null,
         modelPrefKey = CHATGPT_MODEL,
         apiKeyPrefKey = CHATGPT_API_KEY,
