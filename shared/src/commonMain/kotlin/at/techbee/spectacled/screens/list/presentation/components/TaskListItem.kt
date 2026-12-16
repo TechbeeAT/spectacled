@@ -74,14 +74,20 @@ fun TaskListItem(
     onLongClick: () -> Unit,
     onToggleProgress: () -> Unit,
     onSwipeToDelete: () -> Unit,
-    dragHandle: @Composable (() -> Unit) = { },
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    dragHandle: @Composable (() -> Unit) = { }
 ) {
 
     val hapticFeedback = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
 
     val dismissState = rememberSwipeToDismissBoxState()
+
+    val hasMetaInfo = icalEntry.dtStart != null ||
+            icalEntry.due != null ||
+            icalEntry.status in listOf(Status.CANCELLED, Status.DRAFT) ||
+            icalEntry.categories.isNotEmpty() ||
+            icalEntry.syncState.isConflictState()
 
     LaunchedEffect(deletePending) {
         if(!deletePending)
@@ -176,51 +182,53 @@ fun TaskListItem(
                                     modifier = Modifier.fillMaxWidth()
                                 )
 
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                verticalArrangement = Arrangement.spacedBy(3.dp),
-                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-                            ) {
+                            if(hasMetaInfo) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                                ) {
 
-                                icalEntry.dtStart?.let {
-                                    MetaInfoCard(
-                                        icon = Icons.Outlined.CalendarToday,
-                                        iconContentDescription = stringResource(Res.string.date_start),
-                                        text = stringResource(Res.string.date_start) + " " + it.formatLocalized(if (it.isDateOnly) IcsDateTimeFormat.DATE else IcsDateTimeFormat.DATE_TIME)
-                                    )
-                                }
+                                    icalEntry.dtStart?.let {
+                                        MetaInfoCard(
+                                            icon = Icons.Outlined.CalendarToday,
+                                            iconContentDescription = stringResource(Res.string.date_start),
+                                            text = stringResource(Res.string.date_start) + " " + it.formatLocalized(if (it.isDateOnly) IcsDateTimeFormat.DATE else IcsDateTimeFormat.DATE_TIME)
+                                        )
+                                    }
 
-                                icalEntry.due?.let {
-                                    MetaInfoCard(
-                                        icon = Icons.Outlined.CalendarToday,
-                                        iconContentDescription = stringResource(Res.string.date_due),
-                                        text = stringResource(Res.string.date_due) + " " + it.formatLocalized(if (it.isDateOnly) IcsDateTimeFormat.DATE else IcsDateTimeFormat.DATE_TIME)
-                                    )
-                                }
+                                    icalEntry.due?.let {
+                                        MetaInfoCard(
+                                            icon = Icons.Outlined.CalendarToday,
+                                            iconContentDescription = stringResource(Res.string.date_due),
+                                            text = stringResource(Res.string.date_due) + " " + it.formatLocalized(if (it.isDateOnly) IcsDateTimeFormat.DATE else IcsDateTimeFormat.DATE_TIME)
+                                        )
+                                    }
 
-                                if (icalEntry.status in listOf(Status.CANCELLED, Status.DRAFT)) {
-                                    MetaInfoCard(
-                                        icon = null,
-                                        iconContentDescription = null,
-                                        text = stringResource(icalEntry.status?.stringRes ?: Status.FINAL.stringRes)
-                                    )
-                                }
+                                    if (icalEntry.status in listOf(Status.CANCELLED, Status.DRAFT)) {
+                                        MetaInfoCard(
+                                            icon = null,
+                                            iconContentDescription = null,
+                                            text = stringResource(icalEntry.status?.stringRes ?: Status.FINAL.stringRes)
+                                        )
+                                    }
 
-                                icalEntry.categories.forEach { category ->
-                                    MetaInfoCard(
-                                        icon = Icons.AutoMirrored.Outlined.Label,
-                                        iconContentDescription = stringResource(Res.string.category),
-                                        text = category,
-                                        modifier = Modifier.widthIn(max = 72.dp)
-                                    )
-                                }
+                                    icalEntry.categories.forEach { category ->
+                                        MetaInfoCard(
+                                            icon = Icons.AutoMirrored.Outlined.Label,
+                                            iconContentDescription = stringResource(Res.string.category),
+                                            text = category,
+                                            modifier = Modifier.widthIn(max = 72.dp)
+                                        )
+                                    }
 
-                                AnimatedVisibility(icalEntry.syncState.isConflictState()) {
-                                    MetaInfoCard(
-                                        icon = Icons.Outlined.SyncProblem,
-                                        iconContentDescription = stringResource(Res.string.sync_conflict_detected),
-                                        text = null
-                                    )
+                                    AnimatedVisibility(icalEntry.syncState.isConflictState()) {
+                                        MetaInfoCard(
+                                            icon = Icons.Outlined.SyncProblem,
+                                            iconContentDescription = stringResource(Res.string.sync_conflict_detected),
+                                            text = null
+                                        )
+                                    }
                                 }
                             }
 
@@ -334,3 +342,29 @@ private fun TaskListItem_drag_short_Preview() {
     }
 }
 
+@Preview
+@Composable
+private fun TaskListItem_single_line_Preview() {
+    AppTheme(spectacledVariant = SpectacledVariant.TASKS) {
+        TaskListItem(
+            icalEntry = IcalEntry(
+                calendarComponent = CalendarComponent.VTODO,
+                summary = "short line",
+            ),
+            isSelected = false,
+            allowEditing = false,
+            deletePending = false,
+            onClick = {},
+            onLongClick = {},
+            dragHandle = {
+                IconButton(
+                    onClick = {}
+                ) {
+                    Icon(Icons.Outlined.DragIndicator, null)
+                }
+            },
+            onToggleProgress = {},
+            onSwipeToDelete = {}
+        )
+    }
+}
