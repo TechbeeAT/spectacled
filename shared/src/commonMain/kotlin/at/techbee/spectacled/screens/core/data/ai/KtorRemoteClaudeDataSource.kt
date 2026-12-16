@@ -92,9 +92,7 @@ class KtorRemoteClaudeDataSource(
 @Serializable
 data class ClaudeResponseDto(
     @SerialName("content") val content: List<ClaudeContentDto>
-) {
-
-}
+)
 
 @Serializable
 data class ClaudeContentDto(
