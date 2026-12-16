@@ -20,11 +20,13 @@ import at.techbee.spectacled.screens.core.domain.Alarm
 import at.techbee.spectacled.screens.core.alarm.AlarmCoordinator
 import at.techbee.spectacled.screens.core.domain.Attachment
 import at.techbee.spectacled.screens.core.domain.AttachmentSyncState
+import at.techbee.spectacled.screens.core.domain.EditedTaskDate
 import at.techbee.spectacled.screens.core.domain.IcalEntry
 import at.techbee.spectacled.screens.core.domain.MAX_INLINE_ATTACHMENT_BYTES
 import at.techbee.spectacled.screens.core.domain.MIMETYPE_SVG
 import at.techbee.spectacled.screens.core.domain.Status
 import at.techbee.spectacled.screens.core.domain.SyncState
+import at.techbee.spectacled.screens.core.domain.keepStartBeforeDue
 import at.techbee.spectacled.screens.core.domain.repository.CalendarRepository
 import at.techbee.spectacled.screens.core.domain.repository.IcalEntryRepository
 import at.techbee.spectacled.screens.core.getPlatform
@@ -615,10 +617,19 @@ class DetailsViewModel(
                     due
             }
 
+            // keep the start before the due: the start was just set, so the due follows it
+            val (dtStart, due) = keepStartBeforeDue(
+                dtStart = newDtStart,
+                due = newDue,
+                edited = EditedTaskDate.START,
+                previousDtStart = it.icalEntry.dtStart,
+                previousDue = it.icalEntry.due
+            )
+
             it.copy(
                 icalEntry = it.icalEntry.copy(
-                    dtStart = newDtStart,
-                    due = newDue,
+                    dtStart = dtStart,
+                    due = due,
                     lastModified = IcsDateTime.nowUtc(),
                     syncState = it.icalEntry.syncState.afterLocalEdit()
                 )
@@ -643,10 +654,19 @@ class DetailsViewModel(
                     dtStart
             }
 
+            // keep the start before the due: the due was just set, so the start follows it
+            val (dtStart, due) = keepStartBeforeDue(
+                dtStart = newDtStart,
+                due = newDue,
+                edited = EditedTaskDate.DUE,
+                previousDtStart = it.icalEntry.dtStart,
+                previousDue = it.icalEntry.due
+            )
+
             it.copy(
                 icalEntry = it.icalEntry.copy(
-                    dtStart = newDtStart,
-                    due = newDue,
+                    dtStart = dtStart,
+                    due = due,
                     lastModified = IcsDateTime.nowUtc(),
                     syncState = it.icalEntry.syncState.afterLocalEdit()
                 )
