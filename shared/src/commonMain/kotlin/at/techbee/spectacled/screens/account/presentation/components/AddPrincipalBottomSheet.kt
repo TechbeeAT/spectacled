@@ -395,7 +395,6 @@ fun SelectAccountOptionScreen(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp, horizontal = 36.dp)
                 ) {
 
-
                     Text(
                         text = stringResource(Res.string.add_account_option_x, 1),
                         style = MaterialTheme.typography.labelSmall,
@@ -606,7 +605,7 @@ fun AddAccountScreen(
 
                             Column {
 
-                                val (tint, message) = when (localNetworkPermissionStatus) {
+                                val [tint, message] = when (localNetworkPermissionStatus) {
                                     PermissionStatus.GRANTED -> Pair(
                                         MaterialTheme.colorScheme.primary,
                                         stringResource(Res.string.local_network_permission_granted)
@@ -751,7 +750,7 @@ fun AddAccountScreen(
                 ) {
                     Crossfade(processingState is ProcessingState.Processing) { isProcessing ->
                         if(isProcessing)
-                            CircularProgressIndicator(modifier = Modifier.size(40.dp))
+                            CircularProgressIndicator(modifier = Modifier.size(24.dp))
                         else
                             Icon(
                                 imageVector = Icons.Outlined.ArrowCircleRight,
