@@ -296,16 +296,16 @@ fun SelectAccountOptionScreen(
         modifier = modifier
     ) {
 
+        SplashScreen(
+            spectacledVariant = spectacledVariant,
+            showProgressIndicator = false,
+            size = 150.dp,
+            modifier = Modifier.fillMaxWidth()
+        )
+
         // On the very first run this sheet is the first thing the user sees, so it greets them
         // and explains why an account is needed before offering the two options.
         if (isFirstAccount) {
-
-            SplashScreen(
-                spectacledVariant = spectacledVariant,
-                showProgressIndicator = false,
-                size = 150.dp,
-                modifier = Modifier.fillMaxWidth()
-            )
 
             Text(
                 text = stringResource(
