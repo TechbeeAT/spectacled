@@ -29,18 +29,67 @@ It's one shared [Kotlin Multiplatform](https://kotlinlang.org/docs/multiplatform
 
 ## 📸 Screenshots
 
-<!--
-TODO: add real screenshots before publishing. Suggested layout - one row per app,
-one column per platform. Drop images under docs/screenshots/ and reference them below.
+<p align="center">
+  <img src="androidJournalsApp/fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="260" alt="Spectacled Journals phone screenshot 1">
+  <img src="androidNotesApp/fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="260" alt="Spectacled Notes phone screenshot 1">
+  <img src="androidTasksApp/fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="260" alt="Spectacled Tasks phone screenshot 1">
+</p>
 
-| | Android | iOS | Web | Desktop |
-|---|---|---|---|---|
-| **Journals** | ![](docs/screenshots/journals-android.png) | ![](docs/screenshots/journals-ios.png) | ![](docs/screenshots/journals-web.png) | ![](docs/screenshots/journals-desktop.png) |
-| **Notes**    | ![](docs/screenshots/notes-android.png)    | ![](docs/screenshots/notes-ios.png)    | ![](docs/screenshots/notes-web.png)    | ![](docs/screenshots/notes-desktop.png)    |
-| **Tasks**    | ![](docs/screenshots/tasks-android.png)    | ![](docs/screenshots/tasks-ios.png)    | ![](docs/screenshots/tasks-web.png)    | ![](docs/screenshots/tasks-desktop.png)    |
--->
+<details>
+<summary><b>More screenshots</b> (phone and tablet, all three apps)</summary>
 
-*Screenshots coming soon.*
+### Spectacled Journals
+
+<p align="center">
+  <img src="androidJournalsApp/fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="160" alt="Spectacled Journals phone screenshot 2">
+  <img src="androidJournalsApp/fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="160" alt="Spectacled Journals phone screenshot 3">
+  <img src="androidJournalsApp/fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="160" alt="Spectacled Journals phone screenshot 4">
+  <img src="androidJournalsApp/fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="160" alt="Spectacled Journals phone screenshot 5">
+</p>
+
+<p align="center">
+  <img src="androidJournalsApp/fastlane/metadata/android/en-US/images/tenInchScreenshots/1.png" width="155" alt="Spectacled Journals tablet screenshot 1">
+  <img src="androidJournalsApp/fastlane/metadata/android/en-US/images/tenInchScreenshots/2.png" width="155" alt="Spectacled Journals tablet screenshot 2">
+  <img src="androidJournalsApp/fastlane/metadata/android/en-US/images/tenInchScreenshots/3.png" width="155" alt="Spectacled Journals tablet screenshot 3">
+  <img src="androidJournalsApp/fastlane/metadata/android/en-US/images/tenInchScreenshots/4.png" width="155" alt="Spectacled Journals tablet screenshot 4">
+  <img src="androidJournalsApp/fastlane/metadata/android/en-US/images/tenInchScreenshots/5.png" width="155" alt="Spectacled Journals tablet screenshot 5">
+</p>
+
+### Spectacled Notes
+
+<p align="center">
+  <img src="androidNotesApp/fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="160" alt="Spectacled Notes phone screenshot 2">
+  <img src="androidNotesApp/fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="160" alt="Spectacled Notes phone screenshot 3">
+  <img src="androidNotesApp/fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="160" alt="Spectacled Notes phone screenshot 4">
+  <img src="androidNotesApp/fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="160" alt="Spectacled Notes phone screenshot 5">
+</p>
+
+<p align="center">
+  <img src="androidNotesApp/fastlane/metadata/android/en-US/images/tenInchScreenshots/1.png" width="155" alt="Spectacled Notes tablet screenshot 1">
+  <img src="androidNotesApp/fastlane/metadata/android/en-US/images/tenInchScreenshots/2.png" width="155" alt="Spectacled Notes tablet screenshot 2">
+  <img src="androidNotesApp/fastlane/metadata/android/en-US/images/tenInchScreenshots/3.png" width="155" alt="Spectacled Notes tablet screenshot 3">
+  <img src="androidNotesApp/fastlane/metadata/android/en-US/images/tenInchScreenshots/4.png" width="155" alt="Spectacled Notes tablet screenshot 4">
+  <img src="androidNotesApp/fastlane/metadata/android/en-US/images/tenInchScreenshots/5.png" width="155" alt="Spectacled Notes tablet screenshot 5">
+</p>
+
+### Spectacled Tasks
+
+<p align="center">
+  <img src="androidTasksApp/fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="160" alt="Spectacled Tasks phone screenshot 2">
+  <img src="androidTasksApp/fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="160" alt="Spectacled Tasks phone screenshot 3">
+  <img src="androidTasksApp/fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="160" alt="Spectacled Tasks phone screenshot 4">
+  <img src="androidTasksApp/fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="160" alt="Spectacled Tasks phone screenshot 5">
+</p>
+
+<p align="center">
+  <img src="androidTasksApp/fastlane/metadata/android/en-US/images/tenInchScreenshots/1.png" width="155" alt="Spectacled Tasks tablet screenshot 1">
+  <img src="androidTasksApp/fastlane/metadata/android/en-US/images/tenInchScreenshots/2.png" width="155" alt="Spectacled Tasks tablet screenshot 2">
+  <img src="androidTasksApp/fastlane/metadata/android/en-US/images/tenInchScreenshots/3.png" width="155" alt="Spectacled Tasks tablet screenshot 3">
+  <img src="androidTasksApp/fastlane/metadata/android/en-US/images/tenInchScreenshots/4.png" width="155" alt="Spectacled Tasks tablet screenshot 4">
+  <img src="androidTasksApp/fastlane/metadata/android/en-US/images/tenInchScreenshots/5.png" width="155" alt="Spectacled Tasks tablet screenshot 5">
+</p>
+
+</details>
 
 ---
 
