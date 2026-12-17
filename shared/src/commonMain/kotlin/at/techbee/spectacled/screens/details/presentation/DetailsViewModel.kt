@@ -1,5 +1,8 @@
 package at.techbee.spectacled.screens.details.presentation
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -88,7 +91,21 @@ class DetailsViewModel(
 
     private var entryObservationJob: Job? = null
 
+    /**
+     * The text of the summary and description editors. It flows one way, from here into
+     * `state.icalEntry`, and is never copied back while the user types: doing that raced with
+     * keyboards that replace a word as a burst of edits (third-party keyboards on iOS delete
+     * backwards and then insert), resetting the field mid-burst so that characters in front of the
+     * word got deleted. Whenever this ViewModel replaces the entry's summary or description by
+     * other content, it has to call [replaceEditorTexts] as well.
+     */
+    val summaryState = TextFieldState()
+    val descriptionState = TextFieldState()
+
     init {
+        viewModelScope.launch { snapshotFlow { summaryState.text.toString() }.collect(::onUpdateSummary) }
+        viewModelScope.launch { snapshotFlow { descriptionState.text.toString() }.collect(::onUpdateDescription) }
+
         viewModelScope.launch {
             _state.map { it.icalEntry }
                 .debounce(500L.milliseconds) // Wait for 500ms pause in typing
@@ -154,6 +171,7 @@ class DetailsViewModel(
                 isInitialized = true,
                 navigateUp = false
             ) }
+            replaceEditorTexts(icalEntry)
 
             observeIcalEntry(icalEntry.calendarId, icalEntry.uid)
         }
@@ -199,6 +217,7 @@ class DetailsViewModel(
                 showSheetOrDialog = if(detailsInitialAction == DetailsInitialAction.ADD_ATTACHMENT_URL.name) DetailsSheetOrDialog.ADD_ATTACHMENT_URL else null,
                 navigateUp = false
             ) }
+            replaceEditorTexts(newIcalEntry)
 
             observeIcalEntry(newIcalEntry.calendarId, newIcalEntry.uid)
         }
@@ -242,6 +261,7 @@ class DetailsViewModel(
                 isInitialized = true,
                 navigateUp = false
             ) }
+            replaceEditorTexts(copiedIcalEntry)
 
             observeIcalEntry(copiedIcalEntry.calendarId, copiedIcalEntry.uid)
         }
@@ -324,8 +344,6 @@ class DetailsViewModel(
             is DetailsAction.OnUpdateColor -> onUpdateColor(action.color)
             is DetailsAction.OnUpdateUrl -> onUpdateUrl(action.url)
             is DetailsAction.OnUpdateLocation -> onUpdateLocation(action.location)
-            is DetailsAction.OnUpdateDescription -> onUpdateDescription(action.description)
-            is DetailsAction.OnUpdateSummary -> onUpdateSummary(action.summary)
             DetailsAction.OnDelete -> {
                 // An untouched new entry was never written, so there is nothing to delete - saving it
                 // as LOCAL_DELETED would only create a row and make sync issue a pointless DELETE.
@@ -404,6 +422,10 @@ class DetailsViewModel(
 
         if(!state.value.allowEditing())
             return
+        // The editors also report text that this ViewModel put there itself (load, undo, ...) - that is
+        // not an edit, and bumping lastModified for it would break the undo/redo bookkeeping.
+        if(newSummary == state.value.icalEntry.summary.orEmpty())
+            return
 
         _state.update {
             it.copy(
@@ -419,6 +441,10 @@ class DetailsViewModel(
     private fun onUpdateDescription(newDescription: String) {
 
         if(!state.value.allowEditing())
+            return
+        // The editors also report text that this ViewModel put there itself (load, undo, ...) - that is
+        // not an edit, and bumping lastModified for it would break the undo/redo bookkeeping.
+        if(newDescription == state.value.icalEntry.description.orEmpty())
             return
 
         _state.update {
@@ -748,8 +774,8 @@ class DetailsViewModel(
      * Syncs the calendar of [icalEntry] and reports the outcome for it.
      *
      * With [adoptSyncedEntry] (the default) [icalEntry] is the entry this screen shows, and its
-     * synced version replaces the one in the state. Pass `false` when [icalEntry] is a different
-     * entry (e.g. a just-added subtask): the screen then keeps the entry it shows and only gets the
+     * synced version replaces the one in the state and in the editors. Pass `false` when [icalEntry]
+     * is a different entry (e.g. a just-added subtask): the screen then keeps the entry it shows and only gets the
      * snackbar and loading flag - the shown entry's new sync state still arrives via observeIcalEntry().
      */
     private fun syncAndAwaitResult(
@@ -796,6 +822,9 @@ class DetailsViewModel(
                     icalEntry = if(adoptSyncedEntry) processedIcalEntry else it.icalEntry,
                     navigateUp = if(adoptSyncedEntry) processedIcalEntry.syncState.isDeletedState() else it.navigateUp
                 ) }
+                // e.g. "server wins" brings back the server's text - only for the entry shown here
+                if(adoptSyncedEntry)
+                    withContext(Dispatchers.Main) { replaceEditorTexts(processedIcalEntry) }
             } catch (e: Exception) {
                 _state.update { it.copy(
                     snackbarText = e.message,
@@ -1164,6 +1193,7 @@ class DetailsViewModel(
                 redoAnchor = restoreTimestamp
             )
         }
+        replaceEditorTexts(_state.value.icalEntry)
     }
 
     private fun onRedo() {
@@ -1186,5 +1216,19 @@ class DetailsViewModel(
                 redoAnchor = restoreTimestamp
             )
         }
+        replaceEditorTexts(_state.value.icalEntry)
+    }
+
+    /**
+     * Puts [entry]'s summary and description into the editors. An editor that already shows the
+     * text keeps its cursor. Must run on the main thread.
+     */
+    private fun replaceEditorTexts(entry: IcalEntry) {
+        val summary = entry.summary.orEmpty()
+        if(summaryState.text.toString() != summary)
+            summaryState.setTextAndPlaceCursorAtEnd(summary)
+        val description = entry.description.orEmpty()
+        if(descriptionState.text.toString() != description)
+            descriptionState.setTextAndPlaceCursorAtEnd(description)
     }
 }

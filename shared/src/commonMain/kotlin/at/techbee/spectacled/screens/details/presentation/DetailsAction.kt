@@ -9,8 +9,6 @@ import at.techbee.spectacled.screens.core.presentation.components.PathData
 import io.ktor.http.Url
 
 sealed interface DetailsAction {
-    data class OnUpdateSummary(val summary: String): DetailsAction
-    data class OnUpdateDescription(val description: String): DetailsAction
     data class OnUpdateCategories(val addCategory: String?, val removeCategory: String?): DetailsAction
     data class OnPin(val pin: Boolean): DetailsAction
     data class OnUpdateColor(val color: Color?): DetailsAction
