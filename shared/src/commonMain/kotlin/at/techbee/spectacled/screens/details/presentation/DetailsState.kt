@@ -7,13 +7,7 @@ import at.techbee.spectacled.screens.core.domain.CalendarComponent
 import at.techbee.spectacled.screens.core.domain.HomeCollection
 import at.techbee.spectacled.screens.core.domain.IcalEntry
 import at.techbee.spectacled.screens.core.domain.Principal
-import at.techbee.spectacled.screens.core.domain.SyncState
 import kotlinx.datetime.TimeZone
-import org.jetbrains.compose.resources.StringResource
-import spectacled.shared.generated.resources.Res
-import spectacled.shared.generated.resources.entry_deleted
-import spectacled.shared.generated.resources.entry_successfully_saved
-import spectacled.shared.generated.resources.sync_conflict_detected
 import kotlin.time.ExperimentalTime
 
 data class DetailsState @OptIn(ExperimentalTime::class) constructor(
@@ -67,32 +61,6 @@ data class DetailsState @OptIn(ExperimentalTime::class) constructor(
 
     fun allowRestore() = calendar?.canWriteContent() == true && icalEntry.syncState.isDeletedState()
 
-    /**
-     * The state after an awaited sync, given [syncedEntry] as reloaded from the database and the
-     * already resolved [snackbarText] for it (null keeps the current one).
-     *
-     * Only with [adoptSyncedEntry] does [syncedEntry] replace the shown entry and decide about
-     * navigating up (a deleted entry closes the screen). Without it, [syncedEntry] is some other
-     * entry - e.g. a subtask added on this screen - and must neither replace nor close the entry
-     * the screen shows.
-     */
-    fun afterSync(syncedEntry: IcalEntry, adoptSyncedEntry: Boolean, snackbarText: String?) = copy(
-        isLoading = false,
-        snackbarText = snackbarText ?: this.snackbarText,
-        icalEntry = if(adoptSyncedEntry) syncedEntry else icalEntry,
-        navigateUp = if(adoptSyncedEntry) syncedEntry.syncState.isDeletedState() else navigateUp
-    )
-}
-
-/** The snackbar message reporting the outcome of an awaited sync, or null to show none. */
-fun SyncState.syncResultMessage(): StringResource? = when(this) {
-    // LOCAL_NEW never reaches the database, so it cannot come back from it either.
-    SyncState.LOCAL_NEW, SyncState.LOCAL_MODIFIED, SyncState.SYNCED -> Res.string.entry_successfully_saved
-    SyncState.LOCAL_DELETED, SyncState.REMOTE_DELETED_LOCAL_TRASHBIN -> Res.string.entry_deleted
-    SyncState.CONFLICT_LOCAL_MODIFIED_SERVER_MODIFIED,
-    SyncState.CONFLICT_LOCAL_DELETED_SERVER_MODIFIED,
-    SyncState.CONFLICT_LOCAL_MODIFIED_SERVER_DELETED -> Res.string.sync_conflict_detected
-    SyncState.USER_DECIDED_CLIENT_WINS, SyncState.USER_DECIDED_SERVER_WINS -> null
 }
 
 enum class DetailsSheetOrDialog {

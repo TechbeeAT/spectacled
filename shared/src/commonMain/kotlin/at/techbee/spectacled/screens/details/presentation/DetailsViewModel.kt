@@ -58,7 +58,10 @@ import spectacled.shared.generated.resources.attachment_too_large
 import spectacled.shared.generated.resources.category
 import spectacled.shared.generated.resources.credentials_not_found
 import spectacled.shared.generated.resources.entry_copy
+import spectacled.shared.generated.resources.entry_deleted
 import spectacled.shared.generated.resources.entry_restored
+import spectacled.shared.generated.resources.entry_successfully_saved
+import spectacled.shared.generated.resources.sync_conflict_detected
 import spectacled.shared.generated.resources.unexpected_error_occurred
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
@@ -778,8 +781,21 @@ class DetailsViewModel(
                     getString(Res.string.unexpected_error_occurred)
                 )
 
-                val snackbarText = processedIcalEntry.syncState.syncResultMessage()?.let { getString(it) }
-                _state.update { it.afterSync(processedIcalEntry, adoptSyncedEntry, snackbarText) }
+                val snackbarText = when(processedIcalEntry.syncState) {
+                    // LOCAL_NEW never reaches the database, so it cannot come back from it either.
+                    SyncState.LOCAL_NEW, SyncState.LOCAL_MODIFIED, SyncState.SYNCED -> getString(Res.string.entry_successfully_saved)
+                    SyncState.LOCAL_DELETED, SyncState.REMOTE_DELETED_LOCAL_TRASHBIN -> getString(Res.string.entry_deleted)
+                    SyncState.CONFLICT_LOCAL_MODIFIED_SERVER_MODIFIED, SyncState.CONFLICT_LOCAL_DELETED_SERVER_MODIFIED, SyncState.CONFLICT_LOCAL_MODIFIED_SERVER_DELETED -> getString(Res.string.sync_conflict_detected)
+                    SyncState.USER_DECIDED_CLIENT_WINS, SyncState.USER_DECIDED_SERVER_WINS -> null
+                }
+
+                _state.update { it.copy(
+                    snackbarText = snackbarText ?: it.snackbarText,
+                    isLoading = false,
+                    // Another entry (e.g. a subtask) must neither replace nor close the entry shown here.
+                    icalEntry = if(adoptSyncedEntry) processedIcalEntry else it.icalEntry,
+                    navigateUp = if(adoptSyncedEntry) processedIcalEntry.syncState.isDeletedState() else it.navigateUp
+                ) }
             } catch (e: Exception) {
                 _state.update { it.copy(
                     snackbarText = e.message,
