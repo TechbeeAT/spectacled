@@ -771,17 +771,13 @@ class DetailsViewModel(
     }
 
     /**
-     * Syncs the calendar of [icalEntry] and reports the outcome for it.
-     *
-     * With [adoptSyncedEntry] (the default) [icalEntry] is the entry this screen shows, and its
-     * synced version replaces the one in the state and in the editors. Pass `false` when [icalEntry]
-     * is a different entry (e.g. a just-added subtask): the screen then keeps the entry it shows and only gets the
-     * snackbar and loading flag - the shown entry's new sync state still arrives via observeIcalEntry().
+     * Syncs the calendar of [icalEntry] and reports the outcome for it. The synced version replaces
+     * the entry in the state and in the editors only if the screen still shows that entry when the
+     * sync is done: [icalEntry] can be another one (a just-added subtask), and as this ViewModel is
+     * shared by every details screen, the user can have moved on to another entry meanwhile (the
+     * sync started by onDispose() runs while the next entry loads).
      */
-    private fun syncAndAwaitResult(
-        icalEntry: IcalEntry = _state.value.icalEntry,
-        adoptSyncedEntry: Boolean = true
-    ) {
+    private fun syncAndAwaitResult(icalEntry: IcalEntry = _state.value.icalEntry) {
 
         _state.update { it.copy(isLoading = true) }
 
@@ -795,7 +791,9 @@ class DetailsViewModel(
                         getString(Res.string.unexpected_error_occurred)
                     )
 
-                val calendar = _state.value.calendar ?: throw Exception(
+                // Not _state.value.calendar: that can be the calendar of the entry shown by now, and
+                // its syncToken is the one from when the screen was loaded.
+                val calendar = calendarRepository.getCalendarById(icalEntry.calendarId) ?: throw Exception(
                     getString(Res.string.unexpected_error_occurred)
                 )
 
@@ -815,16 +813,20 @@ class DetailsViewModel(
                     SyncState.USER_DECIDED_CLIENT_WINS, SyncState.USER_DECIDED_SERVER_WINS -> null
                 }
 
-                _state.update { it.copy(
-                    snackbarText = snackbarText ?: it.snackbarText,
-                    isLoading = false,
-                    // Another entry (e.g. a subtask) must neither replace nor close the entry shown here.
-                    icalEntry = if(adoptSyncedEntry) processedIcalEntry else it.icalEntry,
-                    navigateUp = if(adoptSyncedEntry) processedIcalEntry.syncState.isDeletedState() else it.navigateUp
-                ) }
-                // e.g. "server wins" brings back the server's text - only for the entry shown here
-                if(adoptSyncedEntry)
-                    withContext(Dispatchers.Main) { replaceEditorTexts(processedIcalEntry) }
+                // On Main, like every other change of the shown entry, so it cannot change between the check and the update.
+                withContext(Dispatchers.Main) {
+                    // Another entry must neither replace nor close the entry shown here.
+                    val isShownEntry = _state.value.icalEntry.uid == processedIcalEntry.uid
+                    _state.update { it.copy(
+                        snackbarText = snackbarText ?: it.snackbarText,
+                        isLoading = false,
+                        icalEntry = if(isShownEntry) processedIcalEntry else it.icalEntry,
+                        navigateUp = if(isShownEntry) processedIcalEntry.syncState.isDeletedState() else it.navigateUp
+                    ) }
+                    // e.g. "server wins" brings back the server's text
+                    if(isShownEntry)
+                        replaceEditorTexts(processedIcalEntry)
+                }
             } catch (e: Exception) {
                 _state.update { it.copy(
                     snackbarText = e.message,
@@ -856,7 +858,7 @@ class DetailsViewModel(
             parentToSave?.let { icalEntryRepository.insertOrUpdateIcalEntry(it) }
             val savedSubtask = icalEntryRepository.insertOrUpdateIcalEntry(subtask)
             if(getPlatform().platform == Platforms.WASM)
-                syncAndAwaitResult(savedSubtask, adoptSyncedEntry = false)
+                syncAndAwaitResult(savedSubtask)
             platformSyncTrigger.triggerWidgetUpdate()
             alarmCoordinator.reconcile()
         }
