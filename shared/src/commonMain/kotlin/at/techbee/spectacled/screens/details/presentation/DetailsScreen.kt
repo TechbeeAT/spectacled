@@ -23,7 +23,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
@@ -125,6 +124,11 @@ fun DetailsScreen(
     state: DetailsState,
     onAction: (DetailsAction) -> Unit,
     modifier: Modifier = Modifier,
+    // The editors' text, owned by the ViewModel (see DetailsViewModel.summaryState): it flows from here into
+    // `state.icalEntry`, never back, so typing is never overwritten by a stale copy of itself.
+    // The defaults are for previews only.
+    summaryState: TextFieldState = rememberTextFieldState(state.icalEntry.summary ?: ""),
+    descriptionState: TextFieldState = rememberTextFieldState(state.icalEntry.description ?: ""),
     onEditorFocusChanged: (Boolean) -> Unit = {},
     notificationsBlocked: Boolean = false,
     onAllowNotifications: () -> Unit = {},
@@ -162,32 +166,6 @@ fun DetailsScreen(
 
     var summaryLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
     var descriptionLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
-
-    // The editors are driven by TextFieldState (not a plain String) so we know the cursor/selection,
-    // which the formatting bar needs. The domain state stays a String. Each effect restarts whenever
-    // the domain text changes: it re-seeds the field only if the incoming text actually differs
-    // (external loads, AI processing, copy, undo) — never on our own keystrokes, so the caret is not
-    // reset mid-typing — and then forwards every edit (typing and the formatting bar) to the domain.
-    // Text equal to the domain value (the initial value, or the re-seed itself) is not sent back.
-    // Known race (accepted for now): a keystroke landing between a domain update and this effect's
-    // restart is undone by the re-seed. If "characters vanish when typing fast" is ever reported, let
-    // the ViewModel signal explicit text replacements (load, undo/redo, AI, copy) instead of comparing.
-    val summaryState = rememberTextFieldState(state.icalEntry.summary ?: "")
-    LaunchedEffect(state.icalEntry.summary) {
-        val incoming = state.icalEntry.summary ?: ""
-        if (incoming != summaryState.text.toString()) summaryState.setTextAndPlaceCursorAtEnd(incoming)
-        snapshotFlow { summaryState.text.toString() }.collect { text ->
-            if (text != incoming) onAction(DetailsAction.OnUpdateSummary(text))
-        }
-    }
-    val descriptionState = rememberTextFieldState(state.icalEntry.description ?: "")
-    LaunchedEffect(state.icalEntry.description) {
-        val incoming = state.icalEntry.description ?: ""
-        if (incoming != descriptionState.text.toString()) descriptionState.setTextAndPlaceCursorAtEnd(incoming)
-        snapshotFlow { descriptionState.text.toString() }.collect { text ->
-            if (text != incoming) onAction(DetailsAction.OnUpdateDescription(text))
-        }
-    }
 
     // Keep the editors' cursors visible while editing (see rememberCursorInViewRequester).
     var viewportHeight by remember { mutableIntStateOf(0) }
