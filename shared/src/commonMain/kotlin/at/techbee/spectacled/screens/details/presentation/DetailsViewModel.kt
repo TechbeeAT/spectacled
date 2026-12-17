@@ -58,10 +58,7 @@ import spectacled.shared.generated.resources.attachment_too_large
 import spectacled.shared.generated.resources.category
 import spectacled.shared.generated.resources.credentials_not_found
 import spectacled.shared.generated.resources.entry_copy
-import spectacled.shared.generated.resources.entry_deleted
 import spectacled.shared.generated.resources.entry_restored
-import spectacled.shared.generated.resources.entry_successfully_saved
-import spectacled.shared.generated.resources.sync_conflict_detected
 import spectacled.shared.generated.resources.unexpected_error_occurred
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
@@ -744,7 +741,18 @@ class DetailsViewModel(
         syncAndAwaitResult()
     }
 
-    private fun syncAndAwaitResult(icalEntry: IcalEntry = _state.value.icalEntry) {
+    /**
+     * Syncs the calendar of [icalEntry] and reports the outcome for it.
+     *
+     * With [adoptSyncedEntry] (the default) [icalEntry] is the entry this screen shows, and its
+     * synced version replaces the one in the state. Pass `false` when [icalEntry] is a different
+     * entry (e.g. a just-added subtask): the screen then keeps the entry it shows and only gets the
+     * snackbar and loading flag - the shown entry's new sync state still arrives via observeIcalEntry().
+     */
+    private fun syncAndAwaitResult(
+        icalEntry: IcalEntry = _state.value.icalEntry,
+        adoptSyncedEntry: Boolean = true
+    ) {
 
         _state.update { it.copy(isLoading = true) }
 
@@ -770,42 +778,8 @@ class DetailsViewModel(
                     getString(Res.string.unexpected_error_occurred)
                 )
 
-                when(processedIcalEntry.syncState) {
-                    // LOCAL_NEW never reaches the database, so it cannot come back from it either.
-                    SyncState.LOCAL_NEW, SyncState.LOCAL_MODIFIED, SyncState.SYNCED -> {
-                        _state.update { it.copy(
-                            snackbarText = getString(Res.string.entry_successfully_saved),
-                            isLoading = false,
-                            icalEntry = processedIcalEntry,
-                            navigateUp = false
-                        ) }
-                    }
-                    SyncState.LOCAL_DELETED, SyncState.REMOTE_DELETED_LOCAL_TRASHBIN -> {
-                        _state.update { it.copy(
-                            snackbarText = getString(Res.string.entry_deleted),
-                            isLoading = false,
-                            icalEntry = processedIcalEntry,
-                            navigateUp = true
-                        ) }
-                    }
-                    SyncState.CONFLICT_LOCAL_MODIFIED_SERVER_MODIFIED, SyncState.CONFLICT_LOCAL_DELETED_SERVER_MODIFIED, SyncState.CONFLICT_LOCAL_MODIFIED_SERVER_DELETED -> {
-                        _state.update { it.copy(
-                            snackbarText = getString(Res.string.sync_conflict_detected),
-                            isLoading = false,
-                            icalEntry = processedIcalEntry,
-                            navigateUp = false
-                        ) }
-                    }
-
-                    SyncState.USER_DECIDED_CLIENT_WINS, SyncState.USER_DECIDED_SERVER_WINS -> {
-                        _state.update { it.copy(
-                            isLoading = false,
-                            icalEntry = processedIcalEntry,
-                            navigateUp = false
-                        ) }
-                    }
-
-                }
+                val snackbarText = processedIcalEntry.syncState.syncResultMessage()?.let { getString(it) }
+                _state.update { it.afterSync(processedIcalEntry, adoptSyncedEntry, snackbarText) }
             } catch (e: Exception) {
                 _state.update { it.copy(
                     snackbarText = e.message,
@@ -837,7 +811,7 @@ class DetailsViewModel(
             parentToSave?.let { icalEntryRepository.insertOrUpdateIcalEntry(it) }
             val savedSubtask = icalEntryRepository.insertOrUpdateIcalEntry(subtask)
             if(getPlatform().platform == Platforms.WASM)
-                syncAndAwaitResult(savedSubtask)
+                syncAndAwaitResult(savedSubtask, adoptSyncedEntry = false)
             platformSyncTrigger.triggerWidgetUpdate()
             alarmCoordinator.reconcile()
         }
