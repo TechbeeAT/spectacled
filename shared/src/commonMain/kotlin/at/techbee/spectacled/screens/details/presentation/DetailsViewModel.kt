@@ -770,7 +770,18 @@ class DetailsViewModel(
         syncAndAwaitResult()
     }
 
-    private fun syncAndAwaitResult(icalEntry: IcalEntry = _state.value.icalEntry) {
+    /**
+     * Syncs the calendar of [icalEntry] and reports the outcome for it.
+     *
+     * With [adoptSyncedEntry] (the default) [icalEntry] is the entry this screen shows, and its
+     * synced version replaces the one in the state and in the editors. Pass `false` when [icalEntry]
+     * is a different entry (e.g. a just-added subtask): the screen then keeps the entry it shows and only gets the
+     * snackbar and loading flag - the shown entry's new sync state still arrives via observeIcalEntry().
+     */
+    private fun syncAndAwaitResult(
+        icalEntry: IcalEntry = _state.value.icalEntry,
+        adoptSyncedEntry: Boolean = true
+    ) {
 
         _state.update { it.copy(isLoading = true) }
 
@@ -796,44 +807,24 @@ class DetailsViewModel(
                     getString(Res.string.unexpected_error_occurred)
                 )
 
-                when(processedIcalEntry.syncState) {
+                val snackbarText = when(processedIcalEntry.syncState) {
                     // LOCAL_NEW never reaches the database, so it cannot come back from it either.
-                    SyncState.LOCAL_NEW, SyncState.LOCAL_MODIFIED, SyncState.SYNCED -> {
-                        _state.update { it.copy(
-                            snackbarText = getString(Res.string.entry_successfully_saved),
-                            isLoading = false,
-                            icalEntry = processedIcalEntry,
-                            navigateUp = false
-                        ) }
-                    }
-                    SyncState.LOCAL_DELETED, SyncState.REMOTE_DELETED_LOCAL_TRASHBIN -> {
-                        _state.update { it.copy(
-                            snackbarText = getString(Res.string.entry_deleted),
-                            isLoading = false,
-                            icalEntry = processedIcalEntry,
-                            navigateUp = true
-                        ) }
-                    }
-                    SyncState.CONFLICT_LOCAL_MODIFIED_SERVER_MODIFIED, SyncState.CONFLICT_LOCAL_DELETED_SERVER_MODIFIED, SyncState.CONFLICT_LOCAL_MODIFIED_SERVER_DELETED -> {
-                        _state.update { it.copy(
-                            snackbarText = getString(Res.string.sync_conflict_detected),
-                            isLoading = false,
-                            icalEntry = processedIcalEntry,
-                            navigateUp = false
-                        ) }
-                    }
-
-                    SyncState.USER_DECIDED_CLIENT_WINS, SyncState.USER_DECIDED_SERVER_WINS -> {
-                        _state.update { it.copy(
-                            isLoading = false,
-                            icalEntry = processedIcalEntry,
-                            navigateUp = false
-                        ) }
-                    }
-
+                    SyncState.LOCAL_NEW, SyncState.LOCAL_MODIFIED, SyncState.SYNCED -> getString(Res.string.entry_successfully_saved)
+                    SyncState.LOCAL_DELETED, SyncState.REMOTE_DELETED_LOCAL_TRASHBIN -> getString(Res.string.entry_deleted)
+                    SyncState.CONFLICT_LOCAL_MODIFIED_SERVER_MODIFIED, SyncState.CONFLICT_LOCAL_DELETED_SERVER_MODIFIED, SyncState.CONFLICT_LOCAL_MODIFIED_SERVER_DELETED -> getString(Res.string.sync_conflict_detected)
+                    SyncState.USER_DECIDED_CLIENT_WINS, SyncState.USER_DECIDED_SERVER_WINS -> null
                 }
-                // e.g. "server wins" brings back the server's text
-                withContext(Dispatchers.Main) { replaceEditorTexts(processedIcalEntry) }
+
+                _state.update { it.copy(
+                    snackbarText = snackbarText ?: it.snackbarText,
+                    isLoading = false,
+                    // Another entry (e.g. a subtask) must neither replace nor close the entry shown here.
+                    icalEntry = if(adoptSyncedEntry) processedIcalEntry else it.icalEntry,
+                    navigateUp = if(adoptSyncedEntry) processedIcalEntry.syncState.isDeletedState() else it.navigateUp
+                ) }
+                // e.g. "server wins" brings back the server's text - only for the entry shown here
+                if(adoptSyncedEntry)
+                    withContext(Dispatchers.Main) { replaceEditorTexts(processedIcalEntry) }
             } catch (e: Exception) {
                 _state.update { it.copy(
                     snackbarText = e.message,
@@ -865,7 +856,7 @@ class DetailsViewModel(
             parentToSave?.let { icalEntryRepository.insertOrUpdateIcalEntry(it) }
             val savedSubtask = icalEntryRepository.insertOrUpdateIcalEntry(subtask)
             if(getPlatform().platform == Platforms.WASM)
-                syncAndAwaitResult(savedSubtask)
+                syncAndAwaitResult(savedSubtask, adoptSyncedEntry = false)
             platformSyncTrigger.triggerWidgetUpdate()
             alarmCoordinator.reconcile()
         }
