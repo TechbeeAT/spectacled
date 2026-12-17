@@ -540,6 +540,8 @@ fun DetailsScreenRoot(
                     state = detailsState,
                     onAction = { action -> detailsViewModel.onAction(action) },
                     modifier = Modifier.fillMaxSize(),
+                    summaryState = detailsViewModel.summaryState,
+                    descriptionState = detailsViewModel.descriptionState,
                     onEditorFocusChanged = { isEditorFocused = it },
                     notificationsBlocked = notificationPermissionStatus == PermissionStatus.DENIED,
                     onAllowNotifications = { permissionRequester.request(AppPermission.NOTIFICATIONS) },
