@@ -250,7 +250,8 @@ Regenerate them after larger UI or startup changes:
 # Native installers
 ./gradlew :composeJournalsApp:packageMsi   # Windows
 ./gradlew :composeJournalsApp:packageDmg   # macOS
-./gradlew :composeJournalsApp:packageDeb   # Linux
+./gradlew :composeJournalsApp:packageDeb   # Linux (Debian/Ubuntu), needs fakeroot
+./gradlew :composeJournalsApp:packageRpm   # Linux (Fedora/openSUSE/RHEL), needs rpmbuild
 
 # Output: composeJournalsApp/build/compose/binaries/
 ```

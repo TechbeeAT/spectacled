@@ -64,9 +64,9 @@ jobs:
       fail-fast: false
       matrix:
         # jpackage can only build for the machine it runs on, so every architecture
-        # needs its own runner. `suffix` is appended to the released file name; both
-        # .deb builds carry their Debian architecture name, the single-architecture
-        # .msi/.exe/.dmg builds keep their plain names.
+        # needs its own runner. `suffix` is appended to the released file name; the
+        # .deb and .rpm builds carry the architecture name of their package format,
+        # the single-architecture .msi/.exe/.dmg builds keep their plain names.
         include:
           - os: ubuntu-latest
             task: packageDeb
@@ -76,6 +76,14 @@ jobs:
             task: packageDeb
             format: deb
             suffix: '-arm64'
+          - os: ubuntu-latest
+            task: packageRpm
+            format: rpm
+            suffix: '-x86_64'
+          - os: ubuntu-24.04-arm
+            task: packageRpm
+            format: rpm
+            suffix: '-aarch64'
           - os: windows-latest
             task: packageMsi
             format: msi
@@ -98,6 +106,11 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6.5.0
+
+      # jpackage builds the .rpm with rpmbuild, which the Ubuntu runners don't ship.
+      - name: Install rpmbuild
+        if: matrix.format == 'rpm'
+        run: sudo apt-get update && sudo apt-get install -y rpm
 
       # --- macOS only: import the "Developer ID Application" certificate so the .app
       #     bundles get signed during packageDmg (see composeXApp/build.gradle.kts).
@@ -154,26 +167,6 @@ jobs:
           cp composeJournalsApp/build/compose/binaries/main/${{ matrix.format }}/* dist/spectacled-journals${{ matrix.suffix }}.${{ matrix.format }}
           cp composeNotesApp/build/compose/binaries/main/${{ matrix.format }}/*    dist/spectacled-notes${{ matrix.suffix }}.${{ matrix.format }}
           cp composeTasksApp/build/compose/binaries/main/${{ matrix.format }}/*     dist/spectacled-tasks${{ matrix.suffix }}.${{ matrix.format }}
-
-      # WORKAROUND: GNOME matches a window to its .desktop entry by WM_CLASS, which
-      # Java derives from the main class name, so without this the dock shows a generic
-      # icon and "at-techbee-spectacled-journals-MainKt" instead of the app icon and
-      # name. jpackage has no option for StartupWMClass, and Compose clears the resource
-      # directory that could hold an override, so it is appended to the built packages.
-      # TODO: drop this step once jpackage (or Compose) can set StartupWMClass itself.
-      - name: Add StartupWMClass to .deb packages
-        if: matrix.format == 'deb'
-        shell: bash
-        run: |
-          for deb in dist/*.deb; do
-            work=$(mktemp -d)
-            dpkg-deb --raw-extract "$deb" "$work"
-            main_class=$(sed -n 's/^app\.mainclass=//p' "$work"/opt/*/lib/app/*.cfg)
-            : "${main_class:?no app.mainclass in $deb}"
-            echo "StartupWMClass=${main_class//./-}" >> "$work"/opt/*/lib/*.desktop
-            dpkg-deb --root-owner-group --build "$work" "$deb" >/dev/null
-            rm -rf "$work"
-          done
 
       - uses: actions/upload-artifact@v7
         with:
