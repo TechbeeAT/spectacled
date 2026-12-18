@@ -1,0 +1,10 @@
+Spectacled beta: Journals, Notes and Tasks, synced over CalDAV with your own server. No account needed.
+New in this beta:
+• Headings and lists in the editor
+• German, and a language choice in settings
+• Resizable split view on tablets
+• Empty the trashbin by hand
+• Task notifications: Mark done, Snooze
+• Fixes for lost text while typing, journal and task dates and a list crash
+• Faster, more reliable sync
+Full release notes on GitHub.
