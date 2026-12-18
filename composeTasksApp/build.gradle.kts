@@ -1,4 +1,5 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackConfig
@@ -140,7 +141,7 @@ compose.desktop {
             // Windows gets both: the .exe is the download for people (Explorer shows
             // the app icon on it, an .msi always shows the generic Windows Installer
             // one), the .msi stays for deployment via GPO/Intune.
-            targetFormats(TargetFormat.Dmg, TargetFormat.Exe, TargetFormat.Msi, TargetFormat.Deb)
+            targetFormats(TargetFormat.Dmg, TargetFormat.Exe, TargetFormat.Msi, TargetFormat.Deb, TargetFormat.Rpm)
 
             // jpackage trims the bundled runtime with jlink and can't see reflectively
             // loaded modules, so it drops these and the packaged app crashes at runtime:
@@ -173,7 +174,8 @@ compose.desktop {
                 // reverse-DNS id lives on in bundleID / applicationId, not here.
                 packageName = "spectacled-tasks"
                 debMaintainer = "spectacled@techbee.at"   // -> "Techbee e.U. <spectacled@techbee.at>"
-                appCategory = "utils"                     // "Section:" of the deb control file
+                appCategory = "utils"                     // "Section:" of the deb control file, "Group:" of the rpm spec
+                rpmLicenseType = "Apache-2.0"             // "License:" of the rpm spec (SPDX id, as Fedora uses)
                 menuGroup = "Office;ProjectManagement;"   // "Categories=" of the .desktop entry
 
                 // jpackage writes no .desktop file at all unless this is set, so without
@@ -220,5 +222,22 @@ compose.desktop {
             }
 
         }
+    }
+}
+
+// GNOME matches a window to its .desktop entry by WM_CLASS, which Java derives from the
+// main class name, so without StartupWMClass the dock shows a generic icon and
+// "at-techbee-spectacled-…-MainKt" instead of the app icon and name. jpackage has no
+// option for it, but it takes the .desktop template of the .deb and .rpm from
+// --resource-dir when that holds "<display name>.desktop". packaging/linux holds the
+// jpackage default template plus that line (the main class with dots as dashes); the
+// upper-case placeholders in it are filled in by jpackage.
+tasks.withType<AbstractJPackageTask>().configureEach {
+    if (targetFormat == TargetFormat.Deb || targetFormat == TargetFormat.Rpm) {
+        inputs.dir("packaging/linux")
+        // Quoted like Compose's own arguments: freeArgs go into jpackage's @argfile as
+        // they are, where an unquoted path would be split at a space.
+        val resourceDir = file("packaging/linux").absolutePath.replace("\\", "\\\\")
+        freeArgs.addAll("--resource-dir", "\"$resourceDir\"")
     }
 }
