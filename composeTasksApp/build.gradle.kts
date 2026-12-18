@@ -229,42 +229,12 @@ compose.desktop {
 // main class name, so without StartupWMClass the dock shows a generic icon and
 // "at-techbee-spectacled-…-MainKt" instead of the app icon and name. jpackage has no
 // option for it, but it takes the .desktop template of the .deb and .rpm from
-// --resource-dir when that holds "<display name>.desktop"; Compose passes no resource
-// dir on Linux, so this one is the jpackage default template plus that line.
-val linuxDesktopEntryDir = layout.buildDirectory.dir("jpackage-resources/linux")
-val prepareLinuxDesktopEntry by tasks.registering {
-    val displayName = compose.desktop.application.nativeDistributions.packageName!!
-    val wmClass = compose.desktop.application.mainClass!!.replace('.', '-')
-    val outputDir = linuxDesktopEntryDir
-    inputs.property("displayName", displayName)
-    inputs.property("wmClass", wmClass)
-    outputs.dir(outputDir)
-    doLast {
-        val dir = outputDir.get().asFile
-        dir.deleteRecursively()
-        dir.mkdirs()
-        // The upper-case placeholders are filled in by jpackage.
-        dir.resolve("$displayName.desktop").writeText(
-            """
-            [Desktop Entry]
-            Name=APPLICATION_NAME
-            Comment=APPLICATION_DESCRIPTION
-            Exec=APPLICATION_LAUNCHER
-            Icon=APPLICATION_ICON
-            Terminal=false
-            Type=Application
-            Categories=DEPLOY_BUNDLE_CATEGORY
-            StartupWMClass=$wmClass
-            DESKTOP_MIMES
-
-            """.trimIndent()
-        )
+// --resource-dir when that holds "<display name>.desktop". packaging/linux holds the
+// jpackage default template plus that line (the main class with dots as dashes); the
+// upper-case placeholders in it are filled in by jpackage.
+tasks.withType<AbstractJPackageTask>().configureEach {
+    if (targetFormat == TargetFormat.Deb || targetFormat == TargetFormat.Rpm) {
+        inputs.dir("packaging/linux")
+        freeArgs.addAll("--resource-dir", file("packaging/linux").absolutePath)
     }
 }
-tasks.withType<AbstractJPackageTask>()
-    .matching { it.targetFormat == TargetFormat.Deb || it.targetFormat == TargetFormat.Rpm }
-    .configureEach {
-        dependsOn(prepareLinuxDesktopEntry)
-        inputs.dir(linuxDesktopEntryDir)
-        freeArgs.addAll(linuxDesktopEntryDir.map { listOf("--resource-dir", it.asFile.absolutePath) })
-    }
