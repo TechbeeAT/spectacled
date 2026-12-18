@@ -234,6 +234,9 @@ compose.desktop {
 tasks.withType<AbstractJPackageTask>().configureEach {
     if (targetFormat == TargetFormat.Deb || targetFormat == TargetFormat.Rpm) {
         inputs.dir("packaging/linux")
-        freeArgs.addAll("--resource-dir", file("packaging/linux").absolutePath)
+        // Quoted like Compose's own arguments: freeArgs go into jpackage's @argfile as
+        // they are, where an unquoted path would be split at a space.
+        val resourceDir = file("packaging/linux").absolutePath.replace("\\", "\\\\")
+        freeArgs.addAll("--resource-dir", "\"$resourceDir\"")
     }
 }
