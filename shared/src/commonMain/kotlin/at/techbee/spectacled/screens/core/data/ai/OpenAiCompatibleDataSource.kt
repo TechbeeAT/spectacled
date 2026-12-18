@@ -22,6 +22,7 @@ import org.jetbrains.compose.resources.getString
 import spectacled.shared.generated.resources.Res
 import spectacled.shared.generated.resources.ai_response_failed
 import spectacled.shared.generated.resources.ai_response_no_text
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Derives entries via any server that speaks the OpenAI `POST /v1/chat/completions` API - i.e. an
@@ -93,7 +94,11 @@ class OpenAiCompatibleDataSource(
 
             AiDeriveEntriesResult.Success(parseDerivedEntries(text))
 
-        } catch (e: Exception) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            // Throwable, not Exception: the browser engines report network failures as
+            // kotlin.Error ("Fail to fetch"), which would otherwise escape and leave the UI processing.
             Napier.e("AI derive-entries request (OpenAI-compatible) failed", e)
             AiDeriveEntriesResult.Failed(
                 message = getString(Res.string.ai_response_failed),

@@ -28,6 +28,7 @@ import at.techbee.spectacled.screens.core.domain.repository.IcalEntryRepository
 import at.techbee.spectacled.screens.core.ioDispatcher
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListFilterCriteria
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListSortedBy
+import io.github.aakira.napier.Napier
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -43,9 +44,11 @@ import org.jetbrains.compose.resources.getString
 import spectacled.shared.generated.resources.Res
 import spectacled.shared.generated.resources.ai_entries_created
 import spectacled.shared.generated.resources.ai_provider_not_configured
+import spectacled.shared.generated.resources.ai_response_failed
 import spectacled.shared.generated.resources.recurring_entry_read_only_snackbar
 import spectacled.shared.generated.resources.trashbin_emptied
 import spectacled.shared.generated.resources.trashbin_emptied_x_not_yet_synced
+import kotlin.coroutines.cancellation.CancellationException
 
 class ListViewModel(
     private val calendarRepository: CalendarRepository,
@@ -343,37 +346,46 @@ class ListViewModel(
         // Claude API network call + inserts - keep off the Main dispatcher. The top-level entry kind
         // is decided by which list we're on (spectacledVariant), not by the AI.
         viewModelScope.launch(ioDispatcher) {
-            when(val result = dataSource.deriveEntries(text, spectacledVariant, createSubtasks, existingCategories)) {
-                AiDeriveEntriesResult.Processing -> { } // just wait
-                is AiDeriveEntriesResult.Failed -> {
-                    _state.update { it.copy(
-                        aiDerivedEntriesResult = result
-                    ) }
-                }
-                is AiDeriveEntriesResult.Success -> {
-                    // Flatten each derived entry (top-level = this list's kind, descendants = tasks)
-                    // into a parent-first list, then insert in order.
-                    val toInsert = result.entries.flatMap {
-                        it.toIcalEntries(calendarId, batchCategory, spectacledVariant, includeSubtasks = createSubtasks)
+            try {
+                when(val result = dataSource.deriveEntries(text, spectacledVariant, createSubtasks, existingCategories)) {
+                    AiDeriveEntriesResult.Processing -> { } // just wait
+                    is AiDeriveEntriesResult.Failed -> {
+                        _state.update { it.copy(
+                            aiDerivedEntriesResult = result
+                        ) }
                     }
-                    toInsert.forEach { icalEntryRepository.insertOrUpdateIcalEntry(it) }
-                    alarmCoordinator.reconcile()
+                    is AiDeriveEntriesResult.Success -> {
+                        // Flatten each derived entry (top-level = this list's kind, descendants = tasks)
+                        // into a parent-first list, then insert in order.
+                        val toInsert = result.entries.flatMap {
+                            it.toIcalEntries(calendarId, batchCategory, spectacledVariant, includeSubtasks = createSubtasks)
+                        }
+                        toInsert.forEach { icalEntryRepository.insertOrUpdateIcalEntry(it) }
+                        alarmCoordinator.reconcile()
 
-                    if(toInsert.isNotEmpty()) {
-                        syncTrigger.requestImmediate(listOf(calendarId))
-                        syncTrigger.triggerWidgetUpdate()
+                        if(toInsert.isNotEmpty()) {
+                            syncTrigger.requestImmediate(listOf(calendarId))
+                            syncTrigger.triggerWidgetUpdate()
+                        }
+
+                        val createdMessage = if(toInsert.isNotEmpty())
+                            getPluralString(Res.plurals.ai_entries_created, toInsert.size, toInsert.size)
+                        else null
+
+                        _state.update { it.copy(
+                            aiDerivedEntriesResult = if(toInsert.isEmpty()) AiDeriveEntriesResult.Failed("No entries could be created from the text.") else null,
+                            showDeriveEntriesBottomSheet = toInsert.isEmpty(),   // keep open if nothing was created
+                            snackbarText = createdMessage ?: it.snackbarText
+                        ) }
                     }
-
-                    val createdMessage = if(toInsert.isNotEmpty())
-                        getPluralString(Res.plurals.ai_entries_created, toInsert.size, toInsert.size)
-                    else null
-
-                    _state.update { it.copy(
-                        aiDerivedEntriesResult = if(toInsert.isEmpty()) AiDeriveEntriesResult.Failed("No entries could be created from the text.") else null,
-                        showDeriveEntriesBottomSheet = toInsert.isEmpty(),   // keep open if nothing was created
-                        snackbarText = createdMessage ?: it.snackbarText
-                    ) }
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                // Safety net: whatever fails (request, parsing, inserts), never leave the sheet processing.
+                Napier.e("AI derive-entries failed", e)
+                val message = getString(Res.string.ai_response_failed)
+                _state.update { it.copy(aiDerivedEntriesResult = AiDeriveEntriesResult.Failed(message, e.message)) }
             }
         }
     }
