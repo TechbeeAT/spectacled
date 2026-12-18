@@ -108,7 +108,7 @@
     <string name="unexpected_error_occurred">Ein unerwarteter Fehler ist aufgetreten</string>
     <string name="credentials_not_found">Zugangsdaten nicht gefunden</string>
     <string name="entry_restored">Wiederhergestellt</string>
-    <string name="entry_copy">Kopieren</string>
+    <string name="entry_copy">Kopie</string>
     <string name="entry_successfully_saved">Eintrag erfolgreich gespeichert</string>
     <string name="entry_deleted">Eintrag gelöscht</string>
     <string name="subtask">Teilaufgabe</string>
@@ -483,4 +483,10 @@
     <string name="openai_hosted_api_key">OpenAI API Schlüssel</string>
     <string name="ai_api_key_required">Dieser Anbieter braucht einen API-Schlüssel.</string>
     <string name="ai_api_key_info">Nur für das Erstellen mit KI verwendet, nur auf diesem Gerät gespeichert.</string>
+    <string name="edit_date">Datum bearbeiten</string>
+    <string name="edit_time">Uhrzeit bearbeiten</string>
+    <plurals name="ai_entries_created">
+        <item quantity="one">%1$d Eintrag erstellt</item>
+        <item quantity="other">%1$d Einträge erstellt</item>
+    </plurals>
 </resources>
