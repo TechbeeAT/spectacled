@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,12 +82,23 @@ fun TaskStatusProgressPickerBottomSheet(
             ) {
                 Text(stringResource(Res.string.percent_complete, (percentComplete ?: 0).toInt()))
 
+                val progress = percentComplete ?: 0L
+                val progressSliderState = remember {
+                    SliderState(value = progress.toFloat(), trackRange = 0f..100f)
+                }
+                // Follow changes made elsewhere (checkbox, status chips) without disturbing a drag,
+                // whose fractional position already maps to the stored whole percent.
+                LaunchedEffect(progress) {
+                    if (progressSliderState.value.toLong() != progress)
+                        progressSliderState.value = progress.toFloat()
+                }
+
                 Slider(
-                    value = percentComplete?.toFloat()?:0F,
-                    valueRange = 0f..100f,
-                    //intRangeSteps = 100,
-                    //steps = 20,
-                    onValueChange = { newPercent -> onProgressUpdated(newPercent.toLong()) },
+                    state = progressSliderState,
+                    onValueChange = { newPercent ->
+                        progressSliderState.value = newPercent
+                        onProgressUpdated(newPercent.toLong())
+                    },
                     enabled = progressEnabled,
                     modifier = Modifier.weight(1f).padding(horizontal = 12.dp)
                 )
