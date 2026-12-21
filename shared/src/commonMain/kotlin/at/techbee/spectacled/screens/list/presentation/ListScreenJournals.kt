@@ -26,6 +26,7 @@ import at.techbee.spectacled.screens.core.formatLocalized
 import at.techbee.spectacled.screens.core.presentation.components.SplashScreen
 import at.techbee.spectacled.screens.list.presentation.components.ListItem
 import at.techbee.spectacled.screens.list.presentation.components.TaskListItem
+import at.techbee.spectacled.screens.list.presentation.components.RevealEntryEffect
 import at.techbee.spectacled.screens.list.presentation.components.listSections
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListFilterCriteria
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListLayout
@@ -76,6 +77,7 @@ fun ListScreenJournals(
             onLongClick = { onAction(ListAction.OnToggleMultiselectItem(icalEntry.id)) },
             onSwipeToDelete = { onAction(ListAction.OnShowSwipeToDeleteDialog(icalEntry.id)) },
             showDayBlock = showDayBlock,
+            isHighlighted = icalEntry.uid in state.highlightUids,
             deletePending = state.showSwipeToDeleteDialog == icalEntry.id,
             allowEditing = state.calendar.canWriteContent() && !icalEntry.syncState.isDeletedState() && !icalEntry.isRecurring(),
             modifier = Modifier
@@ -102,6 +104,7 @@ fun ListScreenJournals(
                 onLongClick = { onAction(ListAction.OnToggleMultiselectItem(subtask.id)) },
                 onToggleProgress = { onAction(ListAction.OnToggleProgress(subtask.id)) },
                 onSwipeToDelete = { onAction(ListAction.OnShowSwipeToDeleteDialog(subtask.id)) },
+                isHighlighted = subtask.uid in state.highlightUids,
                 modifier = Modifier.padding(start = 64.dp, end = 16.dp).then(modifier)
             )
         }
@@ -153,6 +156,9 @@ fun ListScreenJournals(
             }
         }
     }
+
+    // Journals never render a drag-and-drop list.
+    RevealEntryEffect(state = state, dragAndDropList = emptyList(), lazyListState = lazyListState, onAction = onAction)
 
 
     LazyColumn(

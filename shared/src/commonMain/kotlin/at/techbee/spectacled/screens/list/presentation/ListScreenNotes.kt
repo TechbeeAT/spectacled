@@ -33,6 +33,7 @@ import at.techbee.spectacled.screens.core.presentation.components.SplashScreen
 import at.techbee.spectacled.screens.list.presentation.components.ListDragHandle
 import at.techbee.spectacled.screens.list.presentation.components.ListItem
 import at.techbee.spectacled.screens.list.presentation.components.TaskListItem
+import at.techbee.spectacled.screens.list.presentation.components.RevealEntryEffect
 import at.techbee.spectacled.screens.list.presentation.components.listSections
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListLayout
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListSection
@@ -73,6 +74,8 @@ fun ListScreenNotes(
         }
     }
 
+    RevealEntryEffect(state = state, dragAndDropList = dragAndDropList, lazyStaggeredGridState = lazyStaggeredGridState, onAction = onAction)
+
     @Composable
     fun LazyStaggeredGridItemScope.getNoteListItem(
         icalEntry: IcalEntry,
@@ -96,6 +99,7 @@ fun ListScreenNotes(
                 isFirst = isFirst,
                 isLast = isLast,
                 isSelected = state.multiselectItems?.contains(icalEntry.id) == true || isDragging,
+                isHighlighted = icalEntry.uid in state.highlightUids,
                 interactionSource = interactionSource,
                 onClick = {
                     if (state.multiselectItems == null)
@@ -131,6 +135,7 @@ fun ListScreenNotes(
                     onLongClick = { onAction(ListAction.OnToggleMultiselectItem(subtask.id)) },
                     onToggleProgress = { onAction(ListAction.OnToggleProgress(subtask.id)) },
                     onSwipeToDelete = { onAction(ListAction.OnShowSwipeToDeleteDialog(subtask.id)) },
+                    isHighlighted = subtask.uid in state.highlightUids,
                     modifier = Modifier.padding(start = 48.dp).then(modifier)
                 )
             }

@@ -79,6 +79,7 @@ fun ListItem(
     overrideTopRoundedCornerSize: Dp? = null,
     overrideBottomRoundedCornerSize: Dp? = null,
     showDayBlock: Boolean = false,
+    isHighlighted: Boolean = false,
     dragHandle: @Composable (() -> Unit) = { }
 
 ) {
@@ -141,6 +142,7 @@ fun ListItem(
                         isFirst = isFirst,
                         isLast = isLast,
                         isSelected = isSelected,
+                        isHighlighted = isHighlighted,
                         interactionSource = interactionSource,
                         onClick = {},
                         overrideTopRoundedCornerSize = overrideTopRoundedCornerSize,

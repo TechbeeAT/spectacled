@@ -28,6 +28,7 @@ import at.techbee.spectacled.screens.core.domain.IcalEntry
 import at.techbee.spectacled.screens.core.presentation.components.SplashScreen
 import at.techbee.spectacled.screens.list.presentation.components.ListDragHandle
 import at.techbee.spectacled.screens.list.presentation.components.TaskListItem
+import at.techbee.spectacled.screens.list.presentation.components.RevealEntryEffect
 import at.techbee.spectacled.screens.list.presentation.components.listSections
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListSection
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListSortedBy
@@ -67,6 +68,8 @@ fun ListScreenTasks(
         }
     }
 
+    RevealEntryEffect(state = state, dragAndDropList = dragAndDropList, lazyListState = lazyListState, onAction = onAction)
+
     @Composable
     fun LazyItemScope.getTaskListItem(
         icalEntry: IcalEntry,
@@ -90,6 +93,7 @@ fun ListScreenTasks(
             onToggleProgress = { onAction(ListAction.OnToggleProgress(icalEntry.id)) },
             onSwipeToDelete = { onAction(ListAction.OnShowSwipeToDeleteDialog(icalEntry.id)) },
             dragHandle = dragHandle,
+            isHighlighted = icalEntry.uid in state.highlightUids,
             modifier = Modifier
                 .widthIn(max = 700.dp)
                 .heightIn(min = 50.dp)

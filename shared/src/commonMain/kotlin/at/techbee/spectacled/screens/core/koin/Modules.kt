@@ -19,6 +19,7 @@ import at.techbee.spectacled.screens.core.data.webdav.WebDavRemoteCalendarDataSo
 import at.techbee.spectacled.screens.core.data.webdav.WebDavRemoteIcalEntryDataSource
 import at.techbee.spectacled.screens.core.domain.repository.CalendarRepository
 import at.techbee.spectacled.screens.core.domain.repository.IcalEntryRepository
+import at.techbee.spectacled.screens.core.presentation.EntryRevealRequests
 import at.techbee.spectacled.screens.details.presentation.DetailsViewModel
 import at.techbee.spectacled.screens.list.presentation.ListViewModel
 import org.koin.core.module.Module
@@ -48,6 +49,8 @@ val sharedModule = module {
     singleOf(::DefaultWebDavRemoteIcalEntryDataSource) { bind<WebDavRemoteIcalEntryDataSource>() }
 
     singleOf(::MoveIcalEntriesUseCase)
+    // Shared by the details and the list screen, see EntryRevealRequests.
+    singleOf(::EntryRevealRequests)
     singleOf(::SetTaskDoneUseCase)
     // Not singleOf: Koin would try to resolve the defaulted Clock parameter too.
     single { AlarmCoordinator(get(), get()) }

@@ -34,6 +34,7 @@ import at.techbee.spectacled.screens.core.domain.repository.CalendarRepository
 import at.techbee.spectacled.screens.core.domain.repository.IcalEntryRepository
 import at.techbee.spectacled.screens.core.getPlatform
 import at.techbee.spectacled.screens.core.ioDispatcher
+import at.techbee.spectacled.screens.core.presentation.EntryRevealRequests
 import at.techbee.spectacled.screens.core.presentation.components.PathData
 import at.techbee.spectacled.screens.core.presentation.components.PathDataSvgConverter
 import io.github.aakira.napier.Napier
@@ -83,6 +84,7 @@ class DetailsViewModel(
     private val userAppPreferencesStore: PlatformUserAppPreferencesStore,
     private val moveIcalEntriesUseCase: MoveIcalEntriesUseCase,
     private val alarmCoordinator: AlarmCoordinator,
+    private val entryRevealRequests: EntryRevealRequests,
     private val spectacledVariant: SpectacledVariant
 ): ViewModel() {
 
@@ -90,6 +92,12 @@ class DetailsViewModel(
     val state = _state.asStateFlow()
 
     private var entryObservationJob: Job? = null
+
+    /**
+     * The uid of the entry [loadNew] created, until it is first written to the database. Then the
+     * list is asked to show it (see [EntryRevealRequests]) - once: later saves are plain edits.
+     */
+    private var newEntryUidToReveal: String? = null
 
     /**
      * The text of the summary and description editors. It flows one way, from here into
@@ -155,6 +163,7 @@ class DetailsViewModel(
 
     fun load(icalEntryId: Long) {
 
+        newEntryUidToReveal = null
         viewModelScope.launch {
             val icalEntry = icalEntryRepository.getIcalEntryById(icalEntryId) ?: return@launch
             val calendar = calendarRepository.getCalendarById(icalEntry.calendarId) ?: return@launch
@@ -197,6 +206,7 @@ class DetailsViewModel(
                 syncState = if (initialDescription.isNullOrBlank()) SyncState.LOCAL_NEW else SyncState.LOCAL_MODIFIED
             )
 
+            newEntryUidToReveal = newIcalEntry.uid
             _state.update { it.copy(
                 icalEntry = newIcalEntry,
                 originalIcalEntry = newIcalEntry,
@@ -225,6 +235,7 @@ class DetailsViewModel(
 
 
     fun loadCopy(icalEntryIdToCopy: Long, isRestoredCopy: Boolean = false) {
+        newEntryUidToReveal = null
         viewModelScope.launch {
             //saveIcalEntry(false)
             val originalIcalEntry = icalEntryRepository.getIcalEntryById(icalEntryIdToCopy)
@@ -755,6 +766,7 @@ class DetailsViewModel(
 
         viewModelScope.launch {
             icalEntryRepository.insertOrUpdateIcalEntry(entryToSave)
+            requestRevealIfNew(entryToSave)
             platformSyncTrigger.triggerWidgetUpdate()
             if (entryToSave.isDoneOrCancelled() || entryToSave.syncState.isDeletedState())
                 alarmCoordinator.onEntriesDoneOrDeleted(listOf(entryToSave.id))
@@ -764,6 +776,15 @@ class DetailsViewModel(
         Napier.d("Entry saved")
     }
 
+
+    /** Asks the list to scroll to [savedEntry] if this was the first save of the entry [loadNew] created. */
+    private fun requestRevealIfNew(savedEntry: IcalEntry) {
+        if(savedEntry.uid != newEntryUidToReveal)
+            return
+        newEntryUidToReveal = null
+        if(!savedEntry.syncState.isDeletedState())
+            entryRevealRequests.request(savedEntry.calendarId, listOf(savedEntry.uid))
+    }
 
     private fun saveAndAwaitSync(syncState: SyncState) {
         saveIcalEntry(syncState)
@@ -855,7 +876,10 @@ class DetailsViewModel(
             null
 
         viewModelScope.launch {
-            parentToSave?.let { icalEntryRepository.insertOrUpdateIcalEntry(it) }
+            parentToSave?.let {
+                icalEntryRepository.insertOrUpdateIcalEntry(it)
+                requestRevealIfNew(it)
+            }
             val savedSubtask = icalEntryRepository.insertOrUpdateIcalEntry(subtask)
             if(getPlatform().platform == Platforms.WASM)
                 syncAndAwaitResult(savedSubtask)

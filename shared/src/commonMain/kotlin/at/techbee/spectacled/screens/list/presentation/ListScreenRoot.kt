@@ -138,6 +138,15 @@ fun ListScreenRoot(
             }
         }
 
+        // Timed here rather than in the view model: in portrait, an entry created in the details
+        // screen is revealed while the list is not on screen, so the time only starts once it is.
+        LaunchedEffect(state.highlightUids) {
+            if (state.highlightUids.isNotEmpty()) {
+                delay(3000.milliseconds)
+                listViewModel.onAction(ListAction.OnClearHighlight)
+            }
+        }
+
         LaunchedEffect(state.navigateToIcalEntryId) {
             state.navigateToIcalEntryId?.let {
                 onNavigate(IcalEntryDetails(it))

@@ -95,6 +95,10 @@ data class ListState(
     val draggingIcalEntryId: Long? = null,
     val scrollToDate: IcsDateTime? = null,
     val scrollToTop: Boolean = false,
+    /** Entry the list should scroll to, see [resolveReveal]. Reset by the screen once handled. */
+    val scrollToUid: String? = null,
+    /** Entries the user just created, shown highlighted for a moment. */
+    val highlightUids: Set<String> = emptySet(),
 
     val listCollapsedGroups: Set<String> = emptySet(),
     val spectacledVariant: SpectacledVariant = SpectacledVariant.NOTES,  // must be overwritten immediately on load
@@ -123,6 +127,82 @@ data class ListState(
     /** True when there is nothing to show outside the trashbin (drives the empty-state overlay). */
     val isDisplayEmpty: Boolean
         get() = sections.none { it.kind != ListSection.Kind.TRASHBIN && it.entries.isNotEmpty() }
+
+    /**
+     * Resolves the entries of an [at.techbee.spectacled.screens.core.presentation.EntryRevealRequest]
+     * to what this list renders: subtasks are shown with their top-level entry, so that is the one
+     * to scroll to.
+     */
+    fun resolveReveal(uids: List<String>): RevealResolution {
+        val byUid = icalEntries.associateBy { it.uid }
+        val requestedUids = uids.distinct()
+        val requested = requestedUids.mapNotNull { byUid[it] }
+        // Several entries are inserted one by one, so wait until the list holds all of them.
+        if (requested.size < requestedUids.size)
+            return RevealResolution.Pending
+
+        val live = requested.filterNot { it.syncState.isDeletedState() }
+        if (live.isEmpty())
+            return RevealResolution.Ignore
+
+        fun rootOf(entry: IcalEntry): IcalEntry {
+            var current = entry
+            val seen = mutableSetOf(current.uid)
+            while (true) {
+                val parent = current.parentUid?.let { byUid[it] } ?: return current
+                if (!seen.add(parent.uid)) return current   // guard against a broken parent cycle
+                current = parent
+            }
+        }
+
+        val roots = live.map { rootOf(it) }.distinctBy { it.uid }.filterNot { it.syncState.isDeletedState() }
+        val renderedSections = sections.filter { it.kind != ListSection.Kind.TRASHBIN }
+        val renderedUids = renderedSections.flatMap { section -> section.entries.map { it.uid } }.toSet()
+        val shownRootUids = roots.map { it.uid }.filter { it in renderedUids }.toSet()
+
+        // The first of the shown entries in the order the list renders them.
+        val targetSection = renderedSections.firstOrNull { section -> section.entries.any { it.uid in shownRootUids } }
+        val target = targetSection?.entries?.first { it.uid in shownRootUids }
+
+        return RevealResolution.Reveal(
+            targetUid = target?.uid,
+            collapsedSectionKey = targetSection
+                ?.takeIf { it.header != null && it.key in listCollapsedGroups }
+                ?.key,
+            highlightUids = live.filter { rootOf(it).uid in shownRootUids }.map { it.uid }.toSet(),
+            hiddenCount = roots.size - shownRootUids.size
+        )
+    }
+
+    /** Whether the list renders the body from the drag-and-drop list (Notes and Tasks) instead of [sections]. */
+    val rendersDragAndDropList: Boolean
+        get() = spectacledVariant != SpectacledVariant.JOURNALS
+                && listSortedBy == ListSortedBy.DRAGANDDROP
+                && !showSearchBar
+
+    /**
+     * The index of the entry with [uid] among the items of the lazy list or grid, headers included,
+     * or null if it is not rendered (collapsed or not in the list). Mirrors how the list screens
+     * build their items: either all [sections], or the [dragAndDropList] followed by the trashbin.
+     */
+    fun renderedIndexOf(uid: String, dragAndDropList: List<IcalEntry>): Int? {
+        var index = 0
+        if (rendersDragAndDropList) {
+            val dragAndDropIndex = dragAndDropList.indexOfFirst { it.uid == uid }
+            if (dragAndDropIndex >= 0) return dragAndDropIndex
+            index = dragAndDropList.size
+        }
+        for (section in sections) {
+            if (rendersDragAndDropList && section.kind != ListSection.Kind.TRASHBIN) continue
+            if (section.entries.isEmpty()) continue
+            if (section.header != null) index++
+            if (section.header != null && section.key in listCollapsedGroups) continue
+            val entryIndex = section.entries.indexOfFirst { it.uid == uid }
+            if (entryIndex >= 0) return index + entryIndex
+            index += section.entries.size
+        }
+        return null
+    }
 
     fun recompute(): ListState {
         val baseList = getBaseList(icalEntries)
@@ -340,4 +420,20 @@ data class ListState(
         SpectacledVariant.JOURNALS -> Res.string.grouping_no_date // undated "notes" shown in the journals list
         SpectacledVariant.TASKS -> Res.string.grouping_no_date    // tasks without the sorted date
     }
+}
+
+sealed interface RevealResolution {
+    /** Not all requested entries have reached the list yet. */
+    data object Pending : RevealResolution
+    /** Everything requested was deleted meanwhile: nothing to show. */
+    data object Ignore : RevealResolution
+    data class Reveal(
+        /** The entry to scroll to, null if the filter hides all of them. */
+        val targetUid: String?,
+        /** The collapsed section that holds [targetUid] and has to be expanded first. */
+        val collapsedSectionKey: String?,
+        val highlightUids: Set<String>,
+        /** How many of the requested (top-level) entries the current filter hides. */
+        val hiddenCount: Int
+    ) : RevealResolution
 }

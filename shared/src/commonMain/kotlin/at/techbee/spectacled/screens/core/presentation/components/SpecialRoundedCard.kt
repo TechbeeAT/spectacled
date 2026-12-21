@@ -24,6 +24,7 @@ fun SpecialRoundedCard(
     overrideTopRoundedCornerSize: Dp? = null,
     overrideBottomRoundedCornerSize: Dp? = null,
     isSelected: Boolean = false,
+    isHighlighted: Boolean = false,
     interactionSource: MutableInteractionSource? = null,
     enabled: Boolean = true,
     onClick: () -> Unit,
@@ -31,6 +32,7 @@ fun SpecialRoundedCard(
     colors: CardColors = CardDefaults.cardColors(),
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val highlightBorder = rememberHighlightBorder(isHighlighted)
     Card(
         onClick = onClick,
         modifier = modifier,
@@ -41,7 +43,7 @@ fun SpecialRoundedCard(
             bottomEnd = overrideBottomRoundedCornerSize?: if(isLast) 16.dp else 4.dp
         ),
         colors = colors,
-        border = if(isSelected) BorderStroke(3.dp, colors.disabledContentColor) else null,
+        border = if(isSelected) BorderStroke(3.dp, colors.disabledContentColor) else highlightBorder,
         interactionSource = interactionSource,
         enabled = enabled
     ) {
