@@ -138,7 +138,11 @@ fun CreateOrUpdateCalendarBottomSheet(
             // only visible for new folders in Notes and Journals
             if(calendar.id == 0L && spectacledVariant != SpectacledVariant.TASKS) {
                 Text(
-                    text = stringResource(Res.string.create_folder_journals_notes_hint),
+                    text = stringResource(
+                        Res.string.create_folder_journals_notes_hint,
+                        stringResource(SpectacledVariant.JOURNALS.appNameStringRes),
+                        stringResource(SpectacledVariant.NOTES.appNameStringRes)
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,

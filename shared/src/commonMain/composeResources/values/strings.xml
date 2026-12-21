@@ -58,7 +58,7 @@
     <string name="local_network_permission_manage">Manage permission</string>
     <string name="create_folder">Create folder</string>
     <string name="update_folder">Update folder</string>
-    <string name="create_folder_journals_notes_hint">Journals and notes share the same folders. It is recommended to create dedicated folders for journals and for notes.</string>
+    <string name="create_folder_journals_notes_hint">Journals and notes share the same folders. If you use both %1$s and %2$s, it is recommended to create dedicated folders for your journals and for your notes.</string>
     <string name="edit_folders">Edit folders</string>
     <string name="server_optional">Server (optional)</string>
     <string name="username">Username</string>
