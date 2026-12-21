@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,6 +45,7 @@ import org.koin.compose.koinInject
 import spectacled.shared.generated.resources.Res
 import spectacled.shared.generated.resources.cancel
 import spectacled.shared.generated.resources.create_folder
+import spectacled.shared.generated.resources.create_folder_journals_notes_hint
 import spectacled.shared.generated.resources.description
 import spectacled.shared.generated.resources.folder
 import spectacled.shared.generated.resources.include_support_for_subtasks
@@ -177,9 +179,15 @@ fun CreateOrUpdateCalendarBottomSheet(
                         }
                     )
                 }
+
+                Text(
+                    text = stringResource(Res.string.create_folder_journals_notes_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
             }
-
-
 
             ColorSelectorElement(
                 recentColors = recentColors,
