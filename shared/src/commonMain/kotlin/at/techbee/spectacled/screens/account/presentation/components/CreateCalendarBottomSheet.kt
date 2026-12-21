@@ -49,9 +49,8 @@ import spectacled.shared.generated.resources.folder
 import spectacled.shared.generated.resources.include_support_for_subtasks
 import spectacled.shared.generated.resources.update_folder
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.uuid.ExperimentalUuidApi
 
-@OptIn(ExperimentalUuidApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateOrUpdateCalendarBottomSheet(
     principal: Principal,
@@ -69,12 +68,14 @@ fun CreateOrUpdateCalendarBottomSheet(
     var color by remember { mutableStateOf(calendar.color) }
     var supportedCalendarComponents by remember {
         mutableStateOf(
-            if(calendar.id == 0L && spectacledVariant in listOf(SpectacledVariant.JOURNALS, SpectacledVariant.NOTES))
-                listOf(CalendarComponent.VJOURNAL, CalendarComponent.VTODO)
-            else if(calendar.id == 0L)
-                listOf(CalendarComponent.VTODO)
-            else
-                calendar.supportedComponents
+            when (calendar.id) {
+                0L if spectacledVariant in listOf(
+                    SpectacledVariant.JOURNALS,
+                    SpectacledVariant.NOTES
+                ) -> listOf(CalendarComponent.VJOURNAL, CalendarComponent.VTODO)
+                0L -> listOf(CalendarComponent.VTODO)
+                else -> calendar.supportedComponents
+            }
         )
     }
 
