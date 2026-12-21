@@ -135,6 +135,17 @@ fun CreateOrUpdateCalendarBottomSheet(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
         ) {
 
+            // only visible for new folders in Notes and Journals
+            if(calendar.id == 0L && spectacledVariant != SpectacledVariant.TASKS) {
+                Text(
+                    text = stringResource(Res.string.create_folder_journals_notes_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+            }
+
             val error = if (processingState is ProcessingState.Error) processingState.message else ""
             AnimatedVisibility(error.isNotEmpty()) {
                 Text(
@@ -179,14 +190,6 @@ fun CreateOrUpdateCalendarBottomSheet(
                         }
                     )
                 }
-
-                Text(
-                    text = stringResource(Res.string.create_folder_journals_notes_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
             }
 
             ColorSelectorElement(
@@ -196,45 +199,6 @@ fun CreateOrUpdateCalendarBottomSheet(
                 skipPartialSelection = false,
                 modifier = Modifier
             )
-
-            /*
-            Button(
-                onClick = {
-                    onCreateOrUpdateCalendar(
-                        principal,
-                        calendar.copy(
-                            displayName = calendarName,
-                            calendarDescription = calendarDescription,
-                            color = if (color == Color.Unspecified) null else color,
-                        )
-                    )
-                },
-                enabled = calendarName.isNotBlank(),
-                modifier = Modifier.padding(16.dp)
-
-            ) {
-                Text(text = if (calendar.id == 0L)
-                    stringResource(Res.string.create_folder)
-                else
-                    stringResource(Res.string.update_folder),)
-            }
-
-            AnimatedVisibility(processingState is ProcessingState.Processing) {
-                CircularProgressIndicator(
-                    modifier = Modifier.padding(8.dp)
-                )
-            }
-
-            val error = if (processingState is ProcessingState.Error) processingState.message else ""
-            AnimatedVisibility(error.isNotEmpty()) {
-                Text(
-                    text = error,
-                    color = MaterialTheme.colorScheme.error,
-                    textAlign = TextAlign.Center
-                )
-            }
-
-             */
         }
     }
 }
