@@ -1,6 +1,7 @@
 package at.techbee.spectacled.screens.account.presentation
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,12 +9,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CreateNewFolder
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.tooling.preview.Preview
@@ -101,7 +106,7 @@ fun AccountListScreen(
                                 )
 
                                 if (homeCollection.canBind()) {
-                                    TextButton(
+                                    Button(
                                         onClick = {
                                             onAction(
                                                 AccountListAction.OnShowCreateOrUpdateCalendarBottomSheet(
@@ -110,9 +115,17 @@ fun AccountListScreen(
                                                     Calendar.getNewCalendar(homeCollection)
                                                 )
                                             )
-                                        }
+                                        },
+                                        modifier = Modifier.padding(8.dp)
                                     ) {
-                                        Text(stringResource(Res.string.add_folder))
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(Icons.Outlined.CreateNewFolder, null)
+                                            Text(stringResource(Res.string.add_folder))
+                                        }
+
                                     }
                                 } else {
                                     Text(
