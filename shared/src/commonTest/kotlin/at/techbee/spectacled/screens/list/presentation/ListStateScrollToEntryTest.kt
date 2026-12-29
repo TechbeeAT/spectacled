@@ -9,10 +9,9 @@ import at.techbee.spectacled.screens.list.presentation.datastructures.ListFilter
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListSortedBy
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
 import kotlin.test.assertNull
 
-class ListStateRevealTest {
+class ListStateScrollToEntryTest {
 
     private val pinned = IcalEntry.newNote().copy(summary = "pinned", categories = listOf(IcalEntry.PINNED_CATEGORY))
     private val noteA = IcalEntry.newNote().copy(summary = "a", categories = listOf("work"))
@@ -65,52 +64,26 @@ class ListStateRevealTest {
     }
 
     @Test
-    fun revealWaitsUntilAllEntriesAreInTheList() {
-        val state = notesState(noteA)
-        assertEquals(RevealResolution.Pending, state.resolveReveal(listOf(noteA.uid, noteB.uid)))
+    fun scrollTargetWaitsUntilAllEntriesAreInTheList() {
+        assertNull(notesState(noteA).resolveScrollTarget(listOf(noteA.uid, noteB.uid)))
     }
 
     @Test
-    fun revealTargetsTheFirstRenderedEntry() {
-        val state = notesState(pinned, noteA, noteB)
-        val resolution = assertIs<RevealResolution.Reveal>(state.resolveReveal(listOf(noteB.uid, noteA.uid)))
-        assertEquals(noteA.uid, resolution.targetUid)
-        assertEquals(0, resolution.hiddenCount)
-        assertNull(resolution.collapsedSectionKey)
+    fun scrollTargetIsTheFirstRenderedEntry() {
+        val target = notesState(pinned, noteA, noteB).resolveScrollTarget(listOf(noteB.uid, noteA.uid))
+        assertEquals(ScrollTarget(uid = noteA.uid, collapsedSectionKey = null, hiddenCount = 0), target)
     }
 
     @Test
-    fun revealOfASubtaskTargetsItsParent() {
-        val subtask = IcalEntry.newTask().copy(summary = "sub", parentUid = noteB.uid)
-        val state = notesState(noteA, noteB, subtask)
-        val resolution = assertIs<RevealResolution.Reveal>(state.resolveReveal(listOf(noteB.uid, subtask.uid)))
-        assertEquals(noteB.uid, resolution.targetUid)
+    fun scrollTargetInACollapsedSectionExpandsIt() {
+        val target = notesState(pinned, noteA, collapsed = setOf(LIST_COLLAPSED_GROUP_PINNED)).resolveScrollTarget(listOf(pinned.uid))
+        assertEquals(ScrollTarget(uid = pinned.uid, collapsedSectionKey = LIST_COLLAPSED_GROUP_PINNED, hiddenCount = 0), target)
     }
 
     @Test
-    fun revealExpandsACollapsedSection() {
-        val state = notesState(pinned, noteA, collapsed = setOf(LIST_COLLAPSED_GROUP_PINNED))
-        val resolution = assertIs<RevealResolution.Reveal>(state.resolveReveal(listOf(pinned.uid)))
-        assertEquals(pinned.uid, resolution.targetUid)
-        assertEquals(LIST_COLLAPSED_GROUP_PINNED, resolution.collapsedSectionKey)
-    }
-
-    @Test
-    fun revealCountsEntriesTheFilterHides() {
+    fun scrollTargetCountsEntriesTheFilterHides() {
         val state = notesState(noteA, noteB, filter = ListFilterCriteria(searchCategories = listOf("work")))
-
-        val allHidden = assertIs<RevealResolution.Reveal>(state.resolveReveal(listOf(noteB.uid)))
-        assertNull(allHidden.targetUid)
-        assertEquals(1, allHidden.hiddenCount)
-
-        val partlyHidden = assertIs<RevealResolution.Reveal>(state.resolveReveal(listOf(noteA.uid, noteB.uid)))
-        assertEquals(noteA.uid, partlyHidden.targetUid)
-        assertEquals(1, partlyHidden.hiddenCount)
-    }
-
-    @Test
-    fun revealOfDeletedEntriesIsIgnored() {
-        val deleted = IcalEntry.newNote().copy(syncState = SyncState.LOCAL_DELETED)
-        assertEquals(RevealResolution.Ignore, notesState(noteA, deleted).resolveReveal(listOf(deleted.uid)))
+        assertEquals(ScrollTarget(uid = null, collapsedSectionKey = null, hiddenCount = 1), state.resolveScrollTarget(listOf(noteB.uid)))
+        assertEquals(ScrollTarget(uid = noteA.uid, collapsedSectionKey = null, hiddenCount = 1), state.resolveScrollTarget(listOf(noteA.uid, noteB.uid)))
     }
 }

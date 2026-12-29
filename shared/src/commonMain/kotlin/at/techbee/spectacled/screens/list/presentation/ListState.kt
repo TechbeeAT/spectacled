@@ -95,7 +95,7 @@ data class ListState(
     val draggingIcalEntryId: Long? = null,
     val scrollToDate: IcsDateTime? = null,
     val scrollToTop: Boolean = false,
-    /** Entry the list should scroll to, see [resolveReveal]. Reset by the screen once handled. */
+    /** Entry the list should scroll to, see [resolveScrollTarget]. Reset by the screen once handled. */
     val scrollToUid: String? = null,
 
     val listCollapsedGroups: Set<String> = emptySet(),
@@ -127,47 +127,22 @@ data class ListState(
         get() = sections.none { it.kind != ListSection.Kind.TRASHBIN && it.entries.isNotEmpty() }
 
     /**
-     * Resolves the entries of an [at.techbee.spectacled.screens.core.presentation.EntryRevealRequest]
-     * to what this list renders: subtasks are shown with their top-level entry, so that is the one
-     * to scroll to.
+     * Where to scroll for the top-level entries [uids] the user just created: the first of them the
+     * list shows. Null while the list does not hold all of them yet (they are inserted one by one).
      */
-    fun resolveReveal(uids: List<String>): RevealResolution {
-        val byUid = icalEntries.associateBy { it.uid }
-        val requestedUids = uids.distinct()
-        val requested = requestedUids.mapNotNull { byUid[it] }
-        // Several entries are inserted one by one, so wait until the list holds all of them.
-        if (requested.size < requestedUids.size)
-            return RevealResolution.Pending
+    fun resolveScrollTarget(uids: List<String>): ScrollTarget? {
+        val loadedUids = icalEntries.map { it.uid }.toSet()
+        if (!loadedUids.containsAll(uids))
+            return null
 
-        val live = requested.filterNot { it.syncState.isDeletedState() }
-        if (live.isEmpty())
-            return RevealResolution.Ignore
+        val shownSections = sections.filter { it.kind != ListSection.Kind.TRASHBIN }
+        val shownUids = uids.filter { uid -> shownSections.any { section -> section.entries.any { it.uid == uid } } }
+        val targetSection = shownSections.firstOrNull { section -> section.entries.any { it.uid in shownUids } }
 
-        fun rootOf(entry: IcalEntry): IcalEntry {
-            var current = entry
-            val seen = mutableSetOf(current.uid)
-            while (true) {
-                val parent = current.parentUid?.let { byUid[it] } ?: return current
-                if (!seen.add(parent.uid)) return current   // guard against a broken parent cycle
-                current = parent
-            }
-        }
-
-        val roots = live.map { rootOf(it) }.distinctBy { it.uid }.filterNot { it.syncState.isDeletedState() }
-        val renderedSections = sections.filter { it.kind != ListSection.Kind.TRASHBIN }
-        val renderedUids = renderedSections.flatMap { section -> section.entries.map { it.uid } }.toSet()
-        val shownRootUids = roots.map { it.uid }.filter { it in renderedUids }.toSet()
-
-        // The first of the shown entries in the order the list renders them.
-        val targetSection = renderedSections.firstOrNull { section -> section.entries.any { it.uid in shownRootUids } }
-        val target = targetSection?.entries?.first { it.uid in shownRootUids }
-
-        return RevealResolution.Reveal(
-            targetUid = target?.uid,
-            collapsedSectionKey = targetSection
-                ?.takeIf { it.header != null && it.key in listCollapsedGroups }
-                ?.key,
-            hiddenCount = roots.size - shownRootUids.size
+        return ScrollTarget(
+            uid = targetSection?.entries?.first { it.uid in shownUids }?.uid,
+            collapsedSectionKey = targetSection?.key?.takeIf { targetSection.header != null && it in listCollapsedGroups },
+            hiddenCount = uids.size - shownUids.size
         )
     }
 
@@ -419,17 +394,11 @@ data class ListState(
     }
 }
 
-sealed interface RevealResolution {
-    /** Not all requested entries have reached the list yet. */
-    data object Pending : RevealResolution
-    /** Everything requested was deleted meanwhile: nothing to show. */
-    data object Ignore : RevealResolution
-    data class Reveal(
-        /** The entry to scroll to, null if the filter hides all of them. */
-        val targetUid: String?,
-        /** The collapsed section that holds [targetUid] and has to be expanded first. */
-        val collapsedSectionKey: String?,
-        /** How many of the requested (top-level) entries the current filter hides. */
-        val hiddenCount: Int
-    ) : RevealResolution
-}
+data class ScrollTarget(
+    /** The entry to scroll to, null if the filter hides all of them. */
+    val uid: String?,
+    /** The collapsed section that holds [uid] and has to be expanded first. */
+    val collapsedSectionKey: String?,
+    /** How many of the requested entries the current filter hides. */
+    val hiddenCount: Int
+)

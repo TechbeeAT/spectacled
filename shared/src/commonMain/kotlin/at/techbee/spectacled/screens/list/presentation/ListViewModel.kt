@@ -26,7 +26,8 @@ import at.techbee.spectacled.screens.core.domain.SyncState
 import at.techbee.spectacled.screens.core.domain.repository.CalendarRepository
 import at.techbee.spectacled.screens.core.domain.repository.IcalEntryRepository
 import at.techbee.spectacled.screens.core.ioDispatcher
-import at.techbee.spectacled.screens.core.presentation.EntryRevealRequests
+import at.techbee.spectacled.screens.core.presentation.ScrollToEntryRequest
+import at.techbee.spectacled.screens.core.presentation.ScrollToEntryRequests
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListFilterCriteria
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListSortedBy
 import io.github.aakira.napier.Napier
@@ -61,7 +62,7 @@ class ListViewModel(
     private val moveIcalEntriesUseCase: MoveIcalEntriesUseCase,
     private val aiHttpClient: AiHttpClient,
     private val alarmCoordinator: AlarmCoordinator,
-    private val entryRevealRequests: EntryRevealRequests,
+    private val scrollToEntryRequests: ScrollToEntryRequests,
     val spectacledVariant: SpectacledVariant
 ): ViewModel() {
 
@@ -77,12 +78,7 @@ class ListViewModel(
 
     fun load(calendarId: Long) {
         observationJob?.cancel()
-        // load() runs again whenever the list comes back on screen: only a different calendar drops
-        // a scroll that is still waiting for the list to show it.
-        val isOtherCalendar = loadedCalendarId != calendarId
         loadedCalendarId = calendarId
-        if(isOtherCalendar)
-            _state.update { it.copy(scrollToUid = null) }
 
         _state.update { it.copy(
             isRefreshing = true,
@@ -125,7 +121,7 @@ class ListViewModel(
 
             launch { observeCalendar(calendarId) }
             launch { observeIcalentries(calendarId) }
-            launch { entryRevealRequests.pending.collect { revealRequestedEntries() } }
+            launch { scrollToEntryRequests.pending.collect { scrollToRequestedEntries() } }
             launch { observeColors() }
             launch { observeCategories() }
 
@@ -188,39 +184,35 @@ class ListViewModel(
                 // IndexOutOfBoundsException while a sync was writing entries.
                 withContext(Dispatchers.Main) { refreshDragAndDropList() }
 
-                // A reveal request can arrive before the entries it names do.
-                revealRequestedEntries()
+                // A scroll request can arrive before the entries it names do.
+                scrollToRequestedEntries()
             }
     }
 
     /**
-     * Scrolls to the entries the user just created, see [EntryRevealRequests].
-     * Called whenever a request or new entries arrive; a request stays pending until the list
-     * holds all of its entries.
+     * Scrolls to the entries the user just created, see [ScrollToEntryRequests]. Called when a
+     * request or new entries arrive: a request waits until the list holds all of its entries.
      */
-    private fun revealRequestedEntries() {
-        val request = entryRevealRequests.pending.value ?: return
+    private fun scrollToRequestedEntries() {
+        val request = scrollToEntryRequests.pending.value ?: return
 
         // Created in another calendar than the one shown (e.g. picked in the details screen).
         if(request.calendarId != loadedCalendarId) {
-            entryRevealRequests.consume(request)
+            scrollToEntryRequests.consume(request)
             return
         }
 
-        val resolution = _state.value.resolveReveal(request.uids)
-        if(resolution == RevealResolution.Pending)
-            return
-
+        val target = _state.value.resolveScrollTarget(request.uids) ?: return
         // Both collectors call this, only the one that consumes the request acts on it.
-        if(!entryRevealRequests.consume(request) || resolution !is RevealResolution.Reveal)
+        if(!scrollToEntryRequests.consume(request))
             return
 
-        resolution.collapsedSectionKey?.let { onToggleListGroupExpanded(it) }
-        _state.update { it.copy(scrollToUid = resolution.targetUid) }
+        target.collapsedSectionKey?.let { onToggleListGroupExpanded(it) }
+        _state.update { it.copy(scrollToUid = target.uid) }
 
-        if(resolution.hiddenCount > 0) {
+        if(target.hiddenCount > 0) {
             viewModelScope.launch {
-                val message = getPluralString(Res.plurals.new_entries_hidden_by_filter, resolution.hiddenCount, resolution.hiddenCount)
+                val message = getPluralString(Res.plurals.new_entries_hidden_by_filter, target.hiddenCount, target.hiddenCount)
                 _state.update { it.copy(snackbarText = message) }
             }
         }
@@ -407,7 +399,10 @@ class ListViewModel(
                             it.toIcalEntries(calendarId, batchCategory, spectacledVariant, includeSubtasks = createSubtasks)
                         }
                         toInsert.forEach { icalEntryRepository.insertOrUpdateIcalEntry(it) }
-                        entryRevealRequests.request(calendarId, toInsert.map { it.uid })
+                        // Subtasks are shown under their parent, so scroll to the top-level entries.
+                        toInsert.filter { it.parentUid == null }.map { it.uid }.takeIf { it.isNotEmpty() }?.let {
+                            scrollToEntryRequests.pending.value = ScrollToEntryRequest(calendarId, it)
+                        }
                         alarmCoordinator.reconcile()
 
                         if(toInsert.isNotEmpty()) {

@@ -34,7 +34,8 @@ import at.techbee.spectacled.screens.core.domain.repository.CalendarRepository
 import at.techbee.spectacled.screens.core.domain.repository.IcalEntryRepository
 import at.techbee.spectacled.screens.core.getPlatform
 import at.techbee.spectacled.screens.core.ioDispatcher
-import at.techbee.spectacled.screens.core.presentation.EntryRevealRequests
+import at.techbee.spectacled.screens.core.presentation.ScrollToEntryRequest
+import at.techbee.spectacled.screens.core.presentation.ScrollToEntryRequests
 import at.techbee.spectacled.screens.core.presentation.components.PathData
 import at.techbee.spectacled.screens.core.presentation.components.PathDataSvgConverter
 import io.github.aakira.napier.Napier
@@ -84,7 +85,7 @@ class DetailsViewModel(
     private val userAppPreferencesStore: PlatformUserAppPreferencesStore,
     private val moveIcalEntriesUseCase: MoveIcalEntriesUseCase,
     private val alarmCoordinator: AlarmCoordinator,
-    private val entryRevealRequests: EntryRevealRequests,
+    private val scrollToEntryRequests: ScrollToEntryRequests,
     private val spectacledVariant: SpectacledVariant
 ): ViewModel() {
 
@@ -93,11 +94,8 @@ class DetailsViewModel(
 
     private var entryObservationJob: Job? = null
 
-    /**
-     * The uid of the entry [loadNew] created, until it is first written to the database. Then the
-     * list is asked to show it (see [EntryRevealRequests]) - once: later saves are plain edits.
-     */
-    private var newEntryUidToReveal: String? = null
+    /** The entry [loadNew] created, until its first save asks the list to scroll to it (see [ScrollToEntryRequests]). */
+    private var newEntryUidToScrollTo: String? = null
 
     /**
      * The text of the summary and description editors. It flows one way, from here into
@@ -163,7 +161,7 @@ class DetailsViewModel(
 
     fun load(icalEntryId: Long) {
 
-        newEntryUidToReveal = null
+        newEntryUidToScrollTo = null
         viewModelScope.launch {
             val icalEntry = icalEntryRepository.getIcalEntryById(icalEntryId) ?: return@launch
             val calendar = calendarRepository.getCalendarById(icalEntry.calendarId) ?: return@launch
@@ -206,7 +204,7 @@ class DetailsViewModel(
                 syncState = if (initialDescription.isNullOrBlank()) SyncState.LOCAL_NEW else SyncState.LOCAL_MODIFIED
             )
 
-            newEntryUidToReveal = newIcalEntry.uid
+            newEntryUidToScrollTo = newIcalEntry.uid
             _state.update { it.copy(
                 icalEntry = newIcalEntry,
                 originalIcalEntry = newIcalEntry,
@@ -235,7 +233,7 @@ class DetailsViewModel(
 
 
     fun loadCopy(icalEntryIdToCopy: Long, isRestoredCopy: Boolean = false) {
-        newEntryUidToReveal = null
+        newEntryUidToScrollTo = null
         viewModelScope.launch {
             //saveIcalEntry(false)
             val originalIcalEntry = icalEntryRepository.getIcalEntryById(icalEntryIdToCopy)
@@ -766,7 +764,7 @@ class DetailsViewModel(
 
         viewModelScope.launch {
             icalEntryRepository.insertOrUpdateIcalEntry(entryToSave)
-            requestRevealIfNew(entryToSave)
+            requestScrollIfNew(entryToSave)
             platformSyncTrigger.triggerWidgetUpdate()
             if (entryToSave.isDoneOrCancelled() || entryToSave.syncState.isDeletedState())
                 alarmCoordinator.onEntriesDoneOrDeleted(listOf(entryToSave.id))
@@ -777,13 +775,12 @@ class DetailsViewModel(
     }
 
 
-    /** Asks the list to scroll to [savedEntry] if this was the first save of the entry [loadNew] created. */
-    private fun requestRevealIfNew(savedEntry: IcalEntry) {
-        if(savedEntry.uid != newEntryUidToReveal)
+    /** Asks the list to scroll to [savedEntry] on the first save of the entry [loadNew] created; later saves are plain edits. */
+    private fun requestScrollIfNew(savedEntry: IcalEntry) {
+        if(savedEntry.uid != newEntryUidToScrollTo)
             return
-        newEntryUidToReveal = null
-        if(!savedEntry.syncState.isDeletedState())
-            entryRevealRequests.request(savedEntry.calendarId, listOf(savedEntry.uid))
+        newEntryUidToScrollTo = null
+        scrollToEntryRequests.pending.value = ScrollToEntryRequest(savedEntry.calendarId, listOf(savedEntry.uid))
     }
 
     private fun saveAndAwaitSync(syncState: SyncState) {
@@ -878,7 +875,7 @@ class DetailsViewModel(
         viewModelScope.launch {
             parentToSave?.let {
                 icalEntryRepository.insertOrUpdateIcalEntry(it)
-                requestRevealIfNew(it)
+                requestScrollIfNew(it)
             }
             val savedSubtask = icalEntryRepository.insertOrUpdateIcalEntry(subtask)
             if(getPlatform().platform == Platforms.WASM)
