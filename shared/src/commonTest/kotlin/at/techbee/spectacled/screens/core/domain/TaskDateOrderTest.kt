@@ -4,6 +4,7 @@ import at.techbee.spectacled.screens.core.data.ics.IcsDateTime
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toInstant
 import kotlin.test.Test
@@ -12,8 +13,8 @@ import kotlin.test.assertNull
 
 class TaskDateOrderTest {
 
-    private val device = TimeZone.of("Europe/Vienna")
-    private val vienna = TimeZone.of("Europe/Vienna")
+    private val device = TimeZoneContext.System.get("Europe/Vienna")
+    private val vienna = TimeZoneContext.System.get("Europe/Vienna")
 
     private fun date(d: Int) = IcsDateTime(LocalDate(2026, 12, d).atStartOfDayIn(TimeZone.UTC), true)
     private fun floating(d: Int, h: Int, m: Int = 0) =
@@ -94,7 +95,7 @@ class TaskDateOrderTest {
     @Test
     fun differentZones_areComparedAsPointsInTime() {
         // 10:00 in New York is 16:00 in Vienna, so a 12:00 Vienna due is before it
-        val newYork = TimeZone.of("America/New_York")
+        val newYork = TimeZoneContext.System.get("America/New_York")
         val result = fix(zoned(16, 10, newYork), zoned(16, 12), EditedTaskDate.START)
         assertEquals(zoned(16, 10, newYork) to zoned(16, 17), result)
     }

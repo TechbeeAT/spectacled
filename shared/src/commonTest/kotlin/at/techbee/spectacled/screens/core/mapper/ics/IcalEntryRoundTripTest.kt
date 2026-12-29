@@ -14,6 +14,7 @@ import at.techbee.spectacled.screens.core.domain.SyncState
 import io.ktor.http.Url
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -159,7 +160,7 @@ class IcalEntryRoundTripTest {
 
     @Test
     fun zonedDtStartRoundTripsAndEmitsVTimezone() {
-        val vienna = TimeZone.of("Europe/Vienna")
+        val vienna = TimeZoneContext.System.get("Europe/Vienna")
         val original = IcalEntry(
             uid = "tz-uid",
             dtStart = IcsDateTime(instant, isDateOnly = false, timeZone = vienna),
@@ -183,7 +184,7 @@ class IcalEntryRoundTripTest {
     fun zoneWithoutDstEmitsOnlyStandardBlock() {
         val original = IcalEntry(
             uid = "tokyo-uid",
-            dtStart = IcsDateTime(instant, isDateOnly = false, timeZone = TimeZone.of("Asia/Tokyo")),
+            dtStart = IcsDateTime(instant, isDateOnly = false, timeZone = TimeZoneContext.System.get("Asia/Tokyo")),
             dtstamp = utcDateTime,
             created = utcDateTime,
             calendarComponent = CalendarComponent.VJOURNAL

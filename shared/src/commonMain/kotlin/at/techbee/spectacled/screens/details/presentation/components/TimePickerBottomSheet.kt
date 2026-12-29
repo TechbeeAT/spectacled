@@ -41,6 +41,7 @@ import at.techbee.spectacled.screens.core.presentation.components.BottomSheetWit
 import at.techbee.spectacled.theme.AppTheme
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toInstant
 import org.jetbrains.compose.resources.stringResource
@@ -181,11 +182,11 @@ fun TimePickerBottomSheet(
                             HorizontalDivider(modifier = Modifier.padding(horizontal = 4.dp))
                         }
 
-                        TimeZone.availableZoneIds.toList().sorted().forEach { timezone ->
+                        TimeZoneContext.System.availableZoneIds().toList().sorted().forEach { timezone ->
                             DropdownMenuItem(
                                 text = { Text(timezone) },
                                 onClick = {
-                                    onTimeUpdated((pendingTime ?: icsDateTime).withZone(TimeZone.of(timezone))).also { pendingTime = null }
+                                    onTimeUpdated((pendingTime ?: icsDateTime).withZone(TimeZoneContext.System.get(timezone))).also { pendingTime = null }
                                     showTimezoneDropdown = false
                                 },
                                 trailingIcon = {

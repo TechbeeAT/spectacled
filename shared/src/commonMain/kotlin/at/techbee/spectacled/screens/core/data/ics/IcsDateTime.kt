@@ -3,6 +3,7 @@ package at.techbee.spectacled.screens.core.data.ics
 import kotlinx.datetime.FixedOffsetTimeZone
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
@@ -39,7 +40,7 @@ data class IcsDateTime(
          * right local time and stays readable for other clients.
          */
         fun nowInZone(
-            timeZone: TimeZone = TimeZone.currentSystemDefault(),
+            timeZone: TimeZone = TimeZoneContext.System.currentTimeZone(),
             now: Instant = Clock.System.now()
         ): IcsDateTime =
             if (timeZone.isUsableAsTzid()) IcsDateTime(now, false, timeZone)
@@ -51,7 +52,7 @@ data class IcsDateTime(
          * to UTC here instead of using the raw instant.
          */
         fun nowFloating(
-            deviceTimeZone: TimeZone = TimeZone.currentSystemDefault(),
+            deviceTimeZone: TimeZone = TimeZoneContext.System.currentTimeZone(),
             now: Instant = Clock.System.now()
         ) = IcsDateTime(
             now.toLocalDateTime(deviceTimeZone).toInstant(TimeZone.UTC),
@@ -61,7 +62,7 @@ data class IcsDateTime(
 
         /** Today's date in [deviceTimeZone] as a DATE value. */
         fun today(
-            deviceTimeZone: TimeZone = TimeZone.currentSystemDefault(),
+            deviceTimeZone: TimeZone = TimeZoneContext.System.currentTimeZone(),
             now: Instant = Clock.System.now()
         ): IcsDateTime {
             val todayInstant = now.toLocalDateTime(deviceTimeZone).date.atStartOfDayIn(TimeZone.UTC)
@@ -70,7 +71,7 @@ data class IcsDateTime(
 
         /** Midnight of today's date in [deviceTimeZone] as a floating DATE-TIME. */
         fun todayAtStartOfDay(
-            deviceTimeZone: TimeZone = TimeZone.currentSystemDefault(),
+            deviceTimeZone: TimeZone = TimeZoneContext.System.currentTimeZone(),
             now: Instant = Clock.System.now()
         ): IcsDateTime = today(deviceTimeZone, now).copy(isDateOnly = false)
     }
@@ -145,7 +146,7 @@ data class IcsDateTime(
      * (CREATED, LAST-MODIFIED, sync time) that are stored in UTC. A floating timestamp is taken as
      * UTC, like the parser does. Not meant for DATE values.
      */
-    fun inDeviceZone(deviceTimeZone: TimeZone = TimeZone.currentSystemDefault()): IcsDateTime =
+    fun inDeviceZone(deviceTimeZone: TimeZone = TimeZoneContext.System.currentTimeZone()): IcsDateTime =
         IcsDateTime(instant, false, deviceTimeZone)
 
     /**
@@ -203,6 +204,6 @@ object TimeZoneSerializer : KSerializer<TimeZone> {
     // this guard keeps a corrupt or unexpected id from crashing while loading a stored entry.
     override fun deserialize(decoder: Decoder): TimeZone {
         val id = decoder.decodeString()
-        return runCatching { TimeZone.of(id) }.getOrDefault(TimeZone.UTC)
+        return runCatching { TimeZoneContext.System.get(id) }.getOrDefault(TimeZone.UTC)
     }
 }

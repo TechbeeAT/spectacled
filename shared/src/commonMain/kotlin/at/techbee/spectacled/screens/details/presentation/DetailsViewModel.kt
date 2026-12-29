@@ -54,7 +54,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import org.jetbrains.compose.resources.getString
 import spectacled.shared.generated.resources.Res
 import spectacled.shared.generated.resources.attachment_too_large
@@ -289,7 +289,7 @@ class DetailsViewModel(
         icalEntryRepository.getLastUsedTimezones()
             .collect { timezones ->
                 _state.update { state ->
-                    state.copy(latestUsedTimezones = timezones.map { tz -> TimeZone.of(tz) })
+                    state.copy(latestUsedTimezones = timezones.map { tz -> TimeZoneContext.System.get(tz) })
                 }
             }
     }

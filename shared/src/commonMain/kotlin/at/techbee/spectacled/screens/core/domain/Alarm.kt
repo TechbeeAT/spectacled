@@ -3,6 +3,7 @@ package at.techbee.spectacled.screens.core.domain
 import at.techbee.spectacled.screens.core.data.ics.IcsDuration
 import at.techbee.spectacled.screens.core.data.ics.RawIcsProperty
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlin.time.Instant
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -70,7 +71,7 @@ data class Alarm(
      * [deviceTimeZone]: an alarm "1 day before" an all-day task due on the 5th fires on the 4th
      * at local midnight wherever the user is.
      */
-    fun triggerTime(entry: IcalEntry, deviceTimeZone: TimeZone = TimeZone.currentSystemDefault()): Instant? =
+    fun triggerTime(entry: IcalEntry, deviceTimeZone: TimeZone = TimeZoneContext.System.currentTimeZone()): Instant? =
         when (val trigger = trigger) {
             null -> null
             is AlarmTrigger.Absolute -> trigger.dateTime

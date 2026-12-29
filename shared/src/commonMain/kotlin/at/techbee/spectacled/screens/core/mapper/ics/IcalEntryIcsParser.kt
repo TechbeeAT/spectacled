@@ -21,6 +21,7 @@ import kotlin.uuid.Uuid
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toInstant
 import kotlin.time.Clock
@@ -216,7 +217,7 @@ fun parseIcsDateTime(
                 )
 
                 val zone = runCatching {
-                    TimeZone.of(tzid)
+                    TimeZoneContext.System.get(tzid)
                 }.getOrNull() ?: TimeZone.UTC
 
                 IcsDateTime(
