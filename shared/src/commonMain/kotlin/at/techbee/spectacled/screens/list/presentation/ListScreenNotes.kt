@@ -152,11 +152,14 @@ fun ListScreenNotes(
         // using mutableStateList instead of grouped list for drag and drop
         // this allows us to directly manipulate the list and avoid jitter
         if(state.listSortedBy == ListSortedBy.DRAGANDDROP && !state.showSearchBar) {
-            itemsIndexed(dragAndDropList, key = { _, note -> note.uid }) { index, icalEntry ->
+            // dragAndDropList is refreshed slightly after the state, so an entry that was just archived or
+            // deleted is briefly in both. Its key must differ from the one in listSections, as duplicate
+            // keys crash the grid.
+            itemsIndexed(dragAndDropList, key = { _, note -> "draganddrop_${note.uid}" }) { index, icalEntry ->
 
                 ReorderableItem(
                     state = reorderableLazyListState,
-                    key = icalEntry.uid,
+                    key = "draganddrop_${icalEntry.uid}",
                     enabled = state.calendar.canWriteContent() && !icalEntry.syncState.isDeletedState(),
                 ) { isDragging ->
 

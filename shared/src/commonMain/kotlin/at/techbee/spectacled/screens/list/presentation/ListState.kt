@@ -212,7 +212,10 @@ data class ListState(
         val (trashbin, notTrashbin) = entries.partition { it.syncState.isDeletedState() }
         // archived wins over pinned: the pin is kept and takes effect again once the entry is restored
         val (archived, active) = notTrashbin.partition { it.isArchived() }
-        val (pinned, rest) = active.partition { it.isPinned() && spectacledVariant == SpectacledVariant.NOTES }  // only notes variant allows pinned entries
+        // Only the notes variant shows pinned entries separately, and not under drag-and-drop: there the
+        // user decides what is on top, so pinned entries are ordered along with all others.
+        val showPinned = spectacledVariant == SpectacledVariant.NOTES && listSortedBy != ListSortedBy.DRAGANDDROP
+        val (pinned, rest) = active.partition { showPinned && it.isPinned() }
         val (noCriteria, grouped) = rest.partition { it.isNoCriteria() }
 
         return buildList {

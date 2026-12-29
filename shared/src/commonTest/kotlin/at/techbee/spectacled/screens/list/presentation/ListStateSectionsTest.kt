@@ -58,12 +58,11 @@ class ListStateSectionsTest {
         val plainNote = IcalEntry.newNote()
         val archivedNote = IcalEntry.newNote().copy(categories = archived)
         val archivedPinnedNote = IcalEntry.newNote().copy(categories = archived + IcalEntry.PINNED_CATEGORY)
-        val archivedJournal = IcalEntry.newJournal().copy(categories = archived)
         val deletedArchivedNote = IcalEntry.newNote().copy(categories = archived, syncState = SyncState.LOCAL_DELETED)
 
         ListSortedBy.entries.forEach { sortedBy ->
             val state = ListState(
-                icalEntries = listOf(plainNote, archivedNote, archivedPinnedNote, archivedJournal, deletedArchivedNote),
+                icalEntries = listOf(plainNote, archivedNote, archivedPinnedNote, deletedArchivedNote),
                 spectacledVariant = SpectacledVariant.NOTES,
                 listSortedBy = sortedBy
             ).recompute()
@@ -73,7 +72,7 @@ class ListStateSectionsTest {
                 state.sections.takeLast(2).map { it.kind }
             )
             assertEquals(
-                setOf(archivedNote.uid, archivedPinnedNote.uid, archivedJournal.uid),
+                setOf(archivedNote.uid, archivedPinnedNote.uid),
                 state.sections.single { it.kind == ListSection.Kind.ARCHIVED }.entries.map { it.uid }.toSet()
             )
             assertEquals(
@@ -84,6 +83,23 @@ class ListStateSectionsTest {
             // Neither drag-and-drop nor "select all" reaches archived entries.
             assertEquals(listOf(plainNote.uid), state.displayedEntries.map { it.uid })
         }
+    }
+
+    /** Under drag-and-drop the user decides what is on top: pinned notes are ordered along with the others. */
+    @Test
+    fun pinnedNotesAreOrderedLikeOthersUnderDragAndDrop() {
+        val first = IcalEntry.newNote().copy(orderNo = 1L)
+        val pinned = IcalEntry.newNote().copy(orderNo = 2L, categories = listOf(IcalEntry.PINNED_CATEGORY))
+        val last = IcalEntry.newNote().copy(orderNo = 3L)
+
+        val state = ListState(
+            icalEntries = listOf(pinned, last, first),
+            spectacledVariant = SpectacledVariant.NOTES,
+            listSortedBy = ListSortedBy.DRAGANDDROP
+        ).recompute()
+
+        assertTrue(state.sections.none { it.kind == ListSection.Kind.PINNED })
+        assertEquals(listOf(first.uid, pinned.uid, last.uid), state.displayedEntries.map { it.uid })
     }
 
     /** Sorting tasks by due date routes a task without a due date to the no-criteria section instead

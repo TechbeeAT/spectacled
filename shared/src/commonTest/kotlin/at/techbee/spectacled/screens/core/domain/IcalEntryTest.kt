@@ -87,6 +87,15 @@ class IcalEntryTest {
     }
 
     @Test
+    fun onlyNotesCanBePinnedOrArchived() {
+        listOf(IcalEntry.newJournal(), IcalEntry.newTask()).forEach { entry ->
+            val marked = entry.copy(categories = IcalEntry.SYSTEM_CATEGORIES.toList())
+            assertFalse(marked.isPinned())
+            assertFalse(marked.isArchived())
+        }
+    }
+
+    @Test
     fun systemCategoriesAreHiddenFromUserCategories() {
         val note = IcalEntry.newNote().copy(
             categories = listOf(IcalEntry.PINNED_CATEGORY, "Other", IcalEntry.ARCHIVED_CATEGORY)
@@ -98,12 +107,10 @@ class IcalEntryTest {
     fun archivedEntriesNeverMatchTheWidgetFilter() {
         val note = IcalEntry.newNote().copy(categories = listOf("Other"))
         val archivedNote = note.copy(categories = note.categories + IcalEntry.ARCHIVED_CATEGORY)
-        val archivedSubtask = IcalEntry.newTask().copy(parentUid = note.uid, categories = listOf(IcalEntry.ARCHIVED_CATEGORY))
 
         listOf(ListFilterCriteria(), ListFilterCriteria(searchCategories = listOf("Other"))).forEach { criteria ->
             assertTrue(note.matchesWidgetFilter(criteria))
             assertFalse(archivedNote.matchesWidgetFilter(criteria))
-            assertFalse(archivedSubtask.matchesWidgetFilter(criteria))
         }
     }
 

@@ -434,6 +434,8 @@ class ListViewModel(
                     }
                 }
             }
+            syncTrigger.requestImmediate(listOf(_state.value.calendar.id))
+            syncTrigger.triggerWidgetUpdate()
         }
     }
 
