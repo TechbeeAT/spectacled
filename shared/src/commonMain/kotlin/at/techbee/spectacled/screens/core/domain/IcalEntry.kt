@@ -162,7 +162,8 @@ data class IcalEntry(
     fun isRecurring() = extraProperties.any { it.name.uppercase() in RECURRENCE_PROPERTY_NAMES }
 
     fun isPinned() = categories.any { category -> category == PINNED_CATEGORY}
-    fun isArchived() = categories.any { category -> category == ARCHIVED_CATEGORY}
+    /** Tasks can't be archived (hiding completed tasks covers that), so the marker is ignored on them. */
+    fun isArchived() = !isTask() && categories.any { category -> category == ARCHIVED_CATEGORY}
 
     fun isDoneOrCancelled() = isTask() && (percentComplete == 100L || status == Status.COMPLETED || status == Status.CANCELLED)
 

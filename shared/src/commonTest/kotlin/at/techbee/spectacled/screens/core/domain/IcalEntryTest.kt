@@ -84,6 +84,8 @@ class IcalEntryTest {
     fun archivedIsDrivenByTheArchiveCategory() {
         assertFalse(IcalEntry.newNote().copy(categories = listOf("Other")).isArchived())
         assertTrue(IcalEntry.newNote().copy(categories = listOf("Other", IcalEntry.ARCHIVED_CATEGORY)).isArchived())
+        // Tasks can't be archived, so the category has no effect on them.
+        assertFalse(IcalEntry.newTask().copy(categories = listOf(IcalEntry.ARCHIVED_CATEGORY)).isArchived())
     }
 
     @Test
@@ -98,12 +100,10 @@ class IcalEntryTest {
     fun archivedEntriesNeverMatchTheWidgetFilter() {
         val note = IcalEntry.newNote().copy(categories = listOf("Other"))
         val archivedNote = note.copy(categories = note.categories + IcalEntry.ARCHIVED_CATEGORY)
-        val archivedSubtask = IcalEntry.newTask().copy(parentUid = note.uid, categories = listOf(IcalEntry.ARCHIVED_CATEGORY))
 
         listOf(ListFilterCriteria(), ListFilterCriteria(searchCategories = listOf("Other"))).forEach { criteria ->
             assertTrue(note.matchesWidgetFilter(criteria))
             assertFalse(archivedNote.matchesWidgetFilter(criteria))
-            assertFalse(archivedSubtask.matchesWidgetFilter(criteria))
         }
     }
 
