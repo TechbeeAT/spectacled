@@ -47,6 +47,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.plus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
@@ -115,7 +116,7 @@ fun AddAlarmBottomSheet(
     onAlarmConfirmed: (Alarm) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val deviceTimeZone = remember { TimeZone.currentSystemDefault() }
+    val deviceTimeZone = remember { TimeZoneContext.System.currentTimeZone() }
 
     // RELATED=END means DUE only for tasks; Alarm.triggerTime() treats anything else as undefined.
     val startAvailable = icalEntry.dtStart != null

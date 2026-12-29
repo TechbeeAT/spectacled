@@ -6,6 +6,7 @@ import at.techbee.spectacled.screens.core.data.ics.RawIcsProperty
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toInstant
 import kotlin.test.Test
@@ -17,8 +18,8 @@ import kotlin.time.Instant
 
 class AlarmTest {
 
-    private val vienna = TimeZone.of("Europe/Vienna")
-    private val tokyo = TimeZone.of("Asia/Tokyo")
+    private val vienna = TimeZoneContext.System.get("Europe/Vienna")
+    private val tokyo = TimeZoneContext.System.get("Asia/Tokyo")
 
     private val fifteenMinutesBefore = IcsDuration(isNegative = true, minutes = 15)
     private val oneDayBefore = IcsDuration(isNegative = true, days = 1)

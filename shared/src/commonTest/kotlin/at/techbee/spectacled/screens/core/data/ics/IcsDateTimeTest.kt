@@ -5,6 +5,7 @@ import kotlinx.datetime.FixedOffsetTimeZone
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toInstant
@@ -17,7 +18,7 @@ import kotlin.time.Instant
 
 class IcsDateTimeTest {
 
-    private val vienna = TimeZone.of("Europe/Vienna")
+    private val vienna = TimeZoneContext.System.get("Europe/Vienna")
 
     @Test
     fun effectiveZone_dateOnlyAlwaysWinsAsUtc() {
@@ -71,7 +72,7 @@ class IcsDateTimeTest {
 
     // --- Regressions for the GMT-8 timeshift: "now" / "today" must use the device timezone ---
 
-    private val losAngeles = TimeZone.of("America/Los_Angeles")
+    private val losAngeles = TimeZoneContext.System.get("America/Los_Angeles")
 
     // Nov 12, 17:00 in Los Angeles (UTC-8) is already Nov 13, 01:00 UTC.
     private val evenInLosAngeles = Instant.parse("2026-11-13T01:00:00Z")
@@ -182,7 +183,7 @@ class IcsDateTimeTest {
         assertTrue(vienna.isUsableAsTzid())
         assertTrue(TimeZone.UTC.isUsableAsTzid())
         assertFalse(FixedOffsetTimeZone(UtcOffset(hours = -8)).isUsableAsTzid())
-        assertFalse(TimeZone.of("GMT-08:00").isUsableAsTzid())
+        assertFalse(TimeZoneContext.System.get("GMT-08:00").isUsableAsTzid())
     }
 
     @Test

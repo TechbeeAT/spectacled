@@ -7,7 +7,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Instant
-import kotlinx.datetime.TimeZone as KotlinTimeZone
+import kotlinx.datetime.TimeZoneContext
 
 /**
  * Covers the [normalizeDefaultTimeZone] workaround for kotlinx-datetime 0.9.1, which a future
@@ -28,7 +28,7 @@ class DesktopTimeZoneTest {
         mapOf("EST" to -5, "MST" to -7, "HST" to -10, "PST" to -8, "CST" to -6).forEach { (id, hours) ->
             TimeZone.setDefault(TimeZone.getTimeZone(id))
             normalizeDefaultTimeZone()
-            assertEquals(UtcOffset(hours = hours), winter.offsetIn(KotlinTimeZone.currentSystemDefault()), id)
+            assertEquals(UtcOffset(hours = hours), winter.offsetIn(TimeZoneContext.System.currentTimeZone()), id)
         }
     }
 

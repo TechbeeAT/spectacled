@@ -102,7 +102,7 @@ import at.techbee.spectacled.screens.list.presentation.components.MetaInfoCard
 import at.techbee.spectacled.screens.list.presentation.components.TaskListItem
 import io.ktor.http.Url
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableColumn
 import spectacled.shared.generated.resources.Res
@@ -778,7 +778,7 @@ private fun ListScreen_with_dtstart_and_timezone_Preview() {
     DetailsScreen(
         state = DetailsState(
             icalEntry = IcalEntry.getSampleJournal().copy(
-                dtStart = IcsDateTime.nowInZone(TimeZone.of("Europe/Vienna")),
+                dtStart = IcsDateTime.nowInZone(TimeZoneContext.System.get("Europe/Vienna")),
                 status = Status.DRAFT
             ),
             originalIcalEntry = IcalEntry.getSampleIcalEntry()
@@ -795,7 +795,7 @@ private fun ListScreen_task_Preview() {
         state = DetailsState(
             icalEntry = IcalEntry.getSampleIcalEntry().copy(
                 calendarComponent = CalendarComponent.VTODO,
-                dtStart = IcsDateTime.nowInZone(TimeZone.of("Europe/Vienna")),
+                dtStart = IcsDateTime.nowInZone(TimeZoneContext.System.get("Europe/Vienna")),
                 status = Status.IN_PROCESS,
                 percentComplete = 50
             ),

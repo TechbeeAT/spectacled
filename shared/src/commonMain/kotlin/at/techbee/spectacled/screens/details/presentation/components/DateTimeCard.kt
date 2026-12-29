@@ -38,6 +38,7 @@ import at.techbee.spectacled.screens.core.data.ics.IcsDateTime
 import at.techbee.spectacled.screens.core.formatLocalized
 import at.techbee.spectacled.screens.core.presentation.components.DatePickerBottomSheet
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.daysUntil
 import org.jetbrains.compose.resources.stringResource
 import spectacled.shared.generated.resources.Res
@@ -63,7 +64,7 @@ fun DateTimeCard(
 
     var showDatePickerBottomSheet by remember { mutableStateOf(false) }
     var showTimePickerBottomSheet by remember { mutableStateOf(false) }
-    val deviceTimeZone = remember { TimeZone.currentSystemDefault() }
+    val deviceTimeZone = remember { TimeZoneContext.System.currentTimeZone() }
 
     val buttonColors = ButtonDefaults.textButtonColors()
 
@@ -268,7 +269,7 @@ private fun DDateTimeCard_date_time_Preview() {
 @Composable
 private fun DateTimeCard_with_timezone_Preview() {
     DateTimeCard(
-        icsDateTime = IcsDateTime.nowInZone(TimeZone.of(TimeZone.availableZoneIds.first())),
+        icsDateTime = IcsDateTime.nowInZone(TimeZoneContext.System.get(TimeZoneContext.System.availableZoneIds().first())),
         enabled = true,
         allowNoDate = true,
         initializeWithDateOnly = false,
@@ -281,7 +282,7 @@ private fun DateTimeCard_with_timezone_Preview() {
 @Composable
 private fun DateTimeCard_with_dayshift_Preview() { // dayshift depends on local timezone, works for Vienna
     DateTimeCard(
-        icsDateTime = IcsDateTime(Instant.fromEpochMilliseconds(1789174800000), false, TimeZone.of("Pacific/Honolulu")),
+        icsDateTime = IcsDateTime(Instant.fromEpochMilliseconds(1789174800000), false, TimeZoneContext.System.get("Pacific/Honolulu")),
         enabled = true,
         allowNoDate = true,
         initializeWithDateOnly = false,

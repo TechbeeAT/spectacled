@@ -7,7 +7,7 @@ import kotlin.js.JsModule
  * The `@js-joda/timezone` npm module (declared in shared/build.gradle.kts, webMain). Referencing it
  * makes the bundler emit its import, whose registration side effect installs the IANA time-zone
  * database into the js-joda backend kotlinx-datetime uses on the web targets. Without it,
- * TimeZone.of("Europe/Vienna") throws IllegalTimeZoneException on js/wasmJs. JVM/Android/iOS get
+ * TimeZoneContext.System.get("Europe/Vienna") throws IllegalTimeZoneException on js/wasmJs. JVM/Android/iOS get
  * their zones from the platform, so this whole file - and any call to [loadTimeZoneDatabase] - is
  * web-only; there are deliberately no no-op counterparts on the other targets.
  */

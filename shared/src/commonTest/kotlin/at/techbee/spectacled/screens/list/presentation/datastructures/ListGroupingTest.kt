@@ -4,6 +4,7 @@ import at.techbee.spectacled.screens.core.data.ics.IcsDateTime
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toInstant
 import kotlin.test.Test
@@ -14,7 +15,7 @@ import kotlin.time.Instant
 
 class ListGroupingTest {
 
-    private val losAngeles = TimeZone.of("America/Los_Angeles")
+    private val losAngeles = TimeZoneContext.System.get("America/Los_Angeles")
 
     // Nov 12, 17:00 in Los Angeles (UTC-8) is already Nov 13, 01:00 UTC.
     private val now = Instant.parse("2026-11-13T01:00:00Z")

@@ -1,6 +1,6 @@
 package at.techbee.spectacled.screens.core.data.ics
 
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -14,6 +14,6 @@ class TimeZoneDatabaseJsTest {
     @Test
     fun namedTimeZonesResolveOnJs() {
         loadTimeZoneDatabase()
-        assertEquals("Europe/Vienna", TimeZone.of("Europe/Vienna").id)
+        assertEquals("Europe/Vienna", TimeZoneContext.System.get("Europe/Vienna").id)
     }
 }

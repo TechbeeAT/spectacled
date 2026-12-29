@@ -3,6 +3,7 @@ package at.techbee.spectacled.screens.core.mapper.ics
 import at.techbee.spectacled.screens.core.data.ics.IcsDateTime
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,7 +14,7 @@ import kotlin.time.Instant
 class IcsDateTimeFormatTest {
 
     private val utcInstant = Instant.parse("2026-07-11T10:15:30Z")
-    private val vienna = TimeZone.of("Europe/Vienna")
+    private val vienna = TimeZoneContext.System.get("Europe/Vienna")
 
     // --- formatIcsDateTime ---
 
