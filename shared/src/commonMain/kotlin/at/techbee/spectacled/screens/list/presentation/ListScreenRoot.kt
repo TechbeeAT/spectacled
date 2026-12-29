@@ -243,7 +243,7 @@ fun ListScreenRoot(
 
         if (state.showUpdateCategoryOfSelectedBottomSheet && state.multiselectItems?.isNotEmpty() == true) {
             CategorySelectionBottomSheet(
-                allCategories = state.allCategories.filter { it != IcalEntry.PINNED_CATEGORY },
+                allCategories = state.allCategories,
                 selectedCategories = state.multiselectItems?.let { selectedIds ->
                     val selectedEntries = state.icalEntries.filter { it.id in selectedIds }
                     if (selectedEntries.isEmpty()) return@let emptyList()
@@ -251,7 +251,6 @@ fun ListScreenRoot(
                     selectedEntries
                         .map { it.categories.toSet() }
                         .reduce { acc, categories -> acc.intersect(categories) }
-                        .filter { it != IcalEntry.PINNED_CATEGORY }
                         .toList()
                 } ?: emptyList(),
                 onCategoryAdded = { listViewModel.onAction(ListAction.OnUpdateCategoryOfSelected(it, null)) },

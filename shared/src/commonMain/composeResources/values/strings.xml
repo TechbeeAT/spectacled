@@ -293,6 +293,9 @@
     </plurals>
     <string name="pin">Pin</string>
     <string name="unpin">Unpin</string>
+    <string name="archive_action">Archive</string>
+    <string name="archive_restore">Restore from archive</string>
+    <string name="archived">Archived</string>
     <string name="pinned">Pinned</string>
     <string name="share">Share</string>
     <string name="send_as_email">Send as E-Mail</string>

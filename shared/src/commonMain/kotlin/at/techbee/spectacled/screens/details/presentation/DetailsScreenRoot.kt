@@ -260,8 +260,8 @@ fun DetailsScreenRoot(
                 }
             DetailsSheetOrDialog.CATEGORY_SELECTOR ->
                 CategorySelectionBottomSheet(
-                    allCategories = detailsState.allCategories.filter { it != IcalEntry.PINNED_CATEGORY },
-                    selectedCategories = detailsState.icalEntry.categories.filter { it != IcalEntry.PINNED_CATEGORY },
+                    allCategories = detailsState.allCategories,
+                    selectedCategories = detailsState.icalEntry.categories,
                     onCategoryAdded = { detailsViewModel.onAction(DetailsAction.OnUpdateCategories(it, null)) },
                     onCategoryRemoved = { detailsViewModel.onAction(DetailsAction.OnUpdateCategories(null, it)) },
                     onDismiss = { detailsViewModel.onAction(DetailsAction.OnShowSheetOrDialog(null)) }
@@ -382,6 +382,7 @@ fun DetailsScreenRoot(
                     canWriteContent = detailsState.allowEditing(),
                     isLoading = detailsState.isLoading,
                     isPinned = detailsState.icalEntry.categories.any { it == IcalEntry.PINNED_CATEGORY },
+                    isArchived = detailsState.icalEntry.categories.any { it == IcalEntry.ARCHIVED_CATEGORY },
                     onAction = { action -> detailsViewModel.onAction(action) },
                     removeHorizontalWindowInsets = removeSafeAreaPaddingValues
                 )

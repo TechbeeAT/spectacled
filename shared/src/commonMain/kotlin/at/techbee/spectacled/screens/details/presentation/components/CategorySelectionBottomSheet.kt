@@ -42,6 +42,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import at.techbee.spectacled.SpectacledVariant
 import at.techbee.spectacled.screens.core.data.ai.AI_BATCH_CATEGORY_PREFIX
+import at.techbee.spectacled.screens.core.domain.IcalEntry
 import at.techbee.spectacled.screens.core.presentation.components.BottomSheetWithMenu
 import at.techbee.spectacled.theme.AppTheme
 import kotlinx.coroutines.delay
@@ -73,10 +74,13 @@ fun CategorySelectionBottomSheet(
 
     val categoriesToShow by derivedStateOf {
         allCategories
+            .asSequence()
+            .filter { it !in IcalEntry.getSystemCatgories() }
             .filter { !it.startsWith(AI_BATCH_CATEGORY_PREFIX) }
             .filter { searchQuery.isBlank() || it.contains(searchQuery, true) }
             .sortedBy { it.uppercase() }
             .sortedBy { !selectedCategories.contains(it) }
+            .toList()
     }
 
     fun onAddCategory() {

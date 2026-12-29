@@ -378,6 +378,7 @@ class DetailsViewModel(
             is DetailsAction.OnUpdateDue -> { onUpdateDue(action.icsDateTime) }
             DetailsAction.OnShare -> onShare()
             is DetailsAction.OnPin -> { onPinIcalEntry(action.pin) }
+            is DetailsAction.OnArchive -> { onArchiveIcalEntry(action.archive) }
             is DetailsAction.OnUpdateStatus -> { onUpdateStatus(action.status) }
             is DetailsAction.OnUpdateProgress -> { onUpdateTaskProgress(action.percent) }
             is DetailsAction.OnUpdatePriority -> { onUpdatePriority(action.priority) }
@@ -459,7 +460,6 @@ class DetailsViewModel(
     }
 
     private fun onPinIcalEntry(pin: Boolean) {
-
         if(!state.value.allowEditing())
             return
 
@@ -467,6 +467,16 @@ class DetailsViewModel(
             onUpdateCategories(IcalEntry.PINNED_CATEGORY, null)
         else
             onUpdateCategories(null, IcalEntry.PINNED_CATEGORY)
+    }
+
+    private fun onArchiveIcalEntry(archive: Boolean) {
+        if(!state.value.allowEditing())
+            return
+
+        if(archive)
+            onUpdateCategories(IcalEntry.ARCHIVED_CATEGORY, null)
+        else
+            onUpdateCategories(null, IcalEntry.ARCHIVED_CATEGORY)
     }
 
     private fun onUpdateCategories(addCategory: String?, removeCategory: String?) {

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.EditOff
 import androidx.compose.material3.ButtonDefaults
@@ -34,6 +35,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import spectacled.shared.generated.resources.Res
+import spectacled.shared.generated.resources.archive_action
+import spectacled.shared.generated.resources.archive_restore
 import spectacled.shared.generated.resources.back
 import spectacled.shared.generated.resources.ic_pin
 import spectacled.shared.generated.resources.pin
@@ -46,6 +49,7 @@ fun DetailsTopBar(
     canWriteContent: Boolean,
     isLoading: Boolean,
     isPinned: Boolean,
+    isArchived: Boolean,
     modifier: Modifier = Modifier,
     spectacledVariant: SpectacledVariant = koinInject<SpectacledVariant>(),
     removeHorizontalWindowInsets: Boolean = false
@@ -97,6 +101,25 @@ fun DetailsTopBar(
                 when (spectacledVariant) {
                     SpectacledVariant.JOURNALS, SpectacledVariant.TASKS -> {}
                     SpectacledVariant.NOTES -> {
+
+                        TextButton(
+                            onClick = { onAction(DetailsAction.OnArchive(!isArchived)) },
+                            colors = if (isArchived) ButtonDefaults.textButtonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) else ButtonDefaults.textButtonColors(),
+                        ) {
+                            Crossfade(isArchived) { archived ->
+                                if (!archived)
+                                    Icon(
+                                        imageVector = Icons.Outlined.Archive,
+                                        contentDescription = stringResource(Res.string.archive_action)
+                                    )
+                                else
+                                    Icon(
+                                        imageVector = Icons.Outlined.Archive,
+                                        contentDescription = stringResource(Res.string.archive_restore)
+                                    )
+                            }
+                        }
+
                         TextButton(
                             onClick = { onAction(DetailsAction.OnPin(!isPinned)) },
                             colors = if (isPinned) ButtonDefaults.textButtonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) else ButtonDefaults.textButtonColors(),
@@ -135,6 +158,7 @@ private fun DetailsTopBar_Journals_Preview() {
             canWriteContent = true,
             isLoading = false,
             isPinned = false,
+            isArchived = false,
             onAction = {},
             spectacledVariant = SpectacledVariant.JOURNALS
         )
@@ -151,6 +175,7 @@ private fun DetailsTopBar_Notes_Preview() {
             canWriteContent = true,
             isLoading = false,
             isPinned = false,
+            isArchived = false,
             onAction = {},
             spectacledVariant = SpectacledVariant.NOTES
         )
@@ -159,13 +184,14 @@ private fun DetailsTopBar_Notes_Preview() {
 
 @Preview
 @Composable
-private fun DetailsTopBar_Notes_pinned_Preview() {
+private fun DetailsTopBar_Notes_pinned_archived_Preview() {
     AppTheme(spectacledVariant = SpectacledVariant.NOTES) {
 
         DetailsTopBar(
             canWriteContent = true,
             isLoading = false,
             isPinned = true,
+            isArchived = true,
             onAction = {},
             spectacledVariant = SpectacledVariant.NOTES
         )
@@ -181,6 +207,7 @@ private fun DetailsTopBar_readonly_Preview() {
             canWriteContent = false,
             isLoading = true,
             isPinned = true,
+            isArchived = false,
             onAction = {},
             spectacledVariant = SpectacledVariant.TASKS
         )
@@ -198,6 +225,7 @@ private fun DetailsTopBar_TASKS_with_color_Preview() {
                 canWriteContent = false,
                 isLoading = true,
                 isPinned = true,
+                isArchived = false,
                 onAction = {},
                 spectacledVariant = SpectacledVariant.TASKS
             )

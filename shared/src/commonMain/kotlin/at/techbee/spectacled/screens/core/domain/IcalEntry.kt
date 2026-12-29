@@ -91,6 +91,7 @@ data class IcalEntry(
     companion object {
 
         const val PINNED_CATEGORY = "\uD83D\uDCCC"
+        const val ARCHIVED_CATEGORY = "\uD83D\uDDC3\uFE0F"
 
         /**
          * iCalendar properties that make an entry part of a recurring series. This app has no
@@ -142,6 +143,8 @@ data class IcalEntry(
         )
 
         fun getRandomUUID() = Uuid.random().toString()
+
+        fun getSystemCatgories() = listOf(PINNED_CATEGORY, ARCHIVED_CATEGORY)
     }
 
     fun isNote() = calendarComponent == CalendarComponent.VJOURNAL && dtStart == null
@@ -158,6 +161,8 @@ data class IcalEntry(
     fun isRecurring() = extraProperties.any { it.name.uppercase() in RECURRENCE_PROPERTY_NAMES }
 
     fun isPinned() = categories.any { category -> category == PINNED_CATEGORY}
+    fun isArchived() = categories.any { category -> category == ARCHIVED_CATEGORY}
+
 
     fun isDoneOrCancelled() = isTask() && (percentComplete == 100L || status == Status.COMPLETED || status == Status.CANCELLED)
 
@@ -168,8 +173,8 @@ data class IcalEntry(
      */
     fun isProgressLocked() = isTask() && status == Status.CANCELLED
 
-    val categoriesWithoutPinned: List<String>
-        get() = categories.filterNot { it == PINNED_CATEGORY }
+    val categoriesWithoutSystemCategories: List<String>
+        get() = categories.filter { it !in getSystemCatgories() }
 
     fun withProgressUpdated(newPercent: Long): IcalEntry {
 
