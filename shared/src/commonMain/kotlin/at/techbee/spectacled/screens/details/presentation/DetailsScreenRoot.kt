@@ -59,7 +59,6 @@ import at.techbee.spectacled.screens.core.PermissionChecker
 import at.techbee.spectacled.screens.core.PermissionStatus
 import at.techbee.spectacled.screens.core.data.NOTIFICATION_PERMISSION_REQUESTED
 import at.techbee.spectacled.screens.core.data.UserAppPreferencesStore
-import at.techbee.spectacled.screens.core.domain.IcalEntry
 import at.techbee.spectacled.screens.core.domain.SyncState
 import at.techbee.spectacled.screens.core.presentation.components.BottomSheetWithMenu
 import at.techbee.spectacled.screens.core.presentation.components.CalendarSelectorBottomSheet
@@ -379,10 +378,9 @@ fun DetailsScreenRoot(
         Scaffold(
             topBar = {
                 DetailsTopBar(
+                    icalEntry = detailsState.icalEntry,
                     canWriteContent = detailsState.allowEditing(),
                     isLoading = detailsState.isLoading,
-                    isPinned = detailsState.icalEntry.categories.any { it == IcalEntry.PINNED_CATEGORY },
-                    isArchived = detailsState.icalEntry.categories.any { it == IcalEntry.ARCHIVED_CATEGORY },
                     onAction = { action -> detailsViewModel.onAction(action) },
                     removeHorizontalWindowInsets = removeSafeAreaPaddingValues
                 )

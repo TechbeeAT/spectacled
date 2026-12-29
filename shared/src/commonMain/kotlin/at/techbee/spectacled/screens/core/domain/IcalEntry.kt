@@ -161,8 +161,8 @@ data class IcalEntry(
      */
     fun isRecurring() = extraProperties.any { it.name.uppercase() in RECURRENCE_PROPERTY_NAMES }
 
-    fun isPinned() = categories.any { category -> category == PINNED_CATEGORY}
-    fun isArchived() = categories.any { category -> category == ARCHIVED_CATEGORY}
+    fun isPinned() = this.isNote() && categories.any { category -> category == PINNED_CATEGORY}
+    fun isArchived() = this.isNote()&&  categories.any { category -> category == ARCHIVED_CATEGORY}
 
     fun isDoneOrCancelled() = isTask() && (percentComplete == 100L || status == Status.COMPLETED || status == Status.CANCELLED)
 
