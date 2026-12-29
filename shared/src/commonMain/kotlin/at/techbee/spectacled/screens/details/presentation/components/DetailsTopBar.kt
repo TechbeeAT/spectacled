@@ -36,7 +36,6 @@ import org.koin.compose.koinInject
 import spectacled.shared.generated.resources.Res
 import spectacled.shared.generated.resources.back
 import spectacled.shared.generated.resources.ic_pin
-import spectacled.shared.generated.resources.ic_unpin
 import spectacled.shared.generated.resources.pin
 import spectacled.shared.generated.resources.read_only
 import spectacled.shared.generated.resources.unpin
@@ -47,9 +46,9 @@ fun DetailsTopBar(
     canWriteContent: Boolean,
     isLoading: Boolean,
     isPinned: Boolean,
+    modifier: Modifier = Modifier,
     spectacledVariant: SpectacledVariant = koinInject<SpectacledVariant>(),
-    removeHorizontalWindowInsets: Boolean = false,
-    modifier: Modifier = Modifier
+    removeHorizontalWindowInsets: Boolean = false
 ) {
 
     TopAppBar(
@@ -96,7 +95,7 @@ fun DetailsTopBar(
             } else {
 
                 when (spectacledVariant) {
-                    SpectacledVariant.JOURNALS -> {}
+                    SpectacledVariant.JOURNALS, SpectacledVariant.TASKS -> {}
                     SpectacledVariant.NOTES -> {
                         TextButton(
                             onClick = { onAction(DetailsAction.OnPin(!isPinned)) },
@@ -111,15 +110,12 @@ fun DetailsTopBar(
                                     )
                                 else
                                     Icon(
-                                        painter = painterResource(Res.drawable.ic_unpin),
+                                        painter = painterResource(Res.drawable.ic_pin),
                                         contentDescription = stringResource(Res.string.unpin)
                                     )
                             }
-
                         }
                     }
-
-                    SpectacledVariant.TASKS -> {}
                 }
             }
         },
@@ -155,6 +151,21 @@ private fun DetailsTopBar_Notes_Preview() {
             canWriteContent = true,
             isLoading = false,
             isPinned = false,
+            onAction = {},
+            spectacledVariant = SpectacledVariant.NOTES
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun DetailsTopBar_Notes_pinned_Preview() {
+    AppTheme(spectacledVariant = SpectacledVariant.NOTES) {
+
+        DetailsTopBar(
+            canWriteContent = true,
+            isLoading = false,
+            isPinned = true,
             onAction = {},
             spectacledVariant = SpectacledVariant.NOTES
         )
