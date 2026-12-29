@@ -291,6 +291,7 @@ class ListViewModel(
             is ListAction.OnDeriveEntriesFromText -> deriveEntriesFromText(action.text, action.createSubtasks)
             is ListAction.OnUpdateCategoryOfSelected -> { onUpdateCategoryOfSelectedItems(action.addCategory, action.removeCategory) }
             is ListAction.OnTogglePinEntry -> { onUpdatePinOfSelectedItems(action.pin) }
+            is ListAction.OnToggleArchiveEntry -> { onUpdateArchiveOfSelectedItems(action.archive) }
             is ListAction.OnGoToSelectedDate -> { onGoToDate(action.selectedDate) }
             is ListAction.OnToggleProgress -> { onUpdateProgress(action.icalEntryId) }
             is ListAction.OnScrollToTop -> { _state.update { it.copy(scrollToTop = action.scroll) }}
@@ -395,6 +396,13 @@ class ListViewModel(
             onUpdateCategoryOfSelectedItems(IcalEntry.PINNED_CATEGORY, null)
         else
             onUpdateCategoryOfSelectedItems(null, IcalEntry.PINNED_CATEGORY)
+    }
+
+    private fun onUpdateArchiveOfSelectedItems(archive: Boolean) {
+        if(archive)
+            onUpdateCategoryOfSelectedItems(IcalEntry.ARCHIVED_CATEGORY, null)
+        else
+            onUpdateCategoryOfSelectedItems(null, IcalEntry.ARCHIVED_CATEGORY)
     }
 
     private fun onUpdateCategoryOfSelectedItems(addCategory: String?, removeCategory: String?) {

@@ -55,7 +55,6 @@ import at.techbee.spectacled.SpectacledVariant
 import at.techbee.spectacled.screens.Route
 import at.techbee.spectacled.screens.Route.IcalEntryDetails
 import at.techbee.spectacled.screens.core.data.ics.IcsDateTime
-import at.techbee.spectacled.screens.core.domain.IcalEntry
 import at.techbee.spectacled.screens.core.getPlatform
 import at.techbee.spectacled.screens.core.presentation.components.BottomSheetWithMenu
 import at.techbee.spectacled.screens.core.presentation.components.ColorSelectorElement
@@ -286,12 +285,10 @@ fun ListScreenRoot(
 
         Scaffold(
             topBar = {
+
                 ListTopBar(
                     state = state,
                     onAction = { action -> listViewModel.onAction(action) },
-                    allSelectedPinned = state.multiselectItems?.all { selectedId ->
-                        state.icalEntries.find { entry -> entry.id == selectedId }?.categories?.contains(IcalEntry.PINNED_CATEGORY) == true
-                    } == true,
                     removeHorizontalWindowInsets = removeSafeAreaPaddingValues,
                     modifier = Modifier.fillMaxWidth(1f)
                 )

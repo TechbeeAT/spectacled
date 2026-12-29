@@ -72,12 +72,15 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import spectacled.shared.generated.resources.Res
+import spectacled.shared.generated.resources.archive_action
+import spectacled.shared.generated.resources.archive_restore
 import spectacled.shared.generated.resources.clear_selection
 import spectacled.shared.generated.resources.copy
 import spectacled.shared.generated.resources.date_selector
 import spectacled.shared.generated.resources.delete_selected
 import spectacled.shared.generated.resources.filter
 import spectacled.shared.generated.resources.folders
+import spectacled.shared.generated.resources.ic_archive
 import spectacled.shared.generated.resources.ic_gotodate
 import spectacled.shared.generated.resources.ic_pin
 import spectacled.shared.generated.resources.ic_unpin
@@ -101,7 +104,6 @@ import spectacled.shared.generated.resources.x_selected
 fun ListTopBar(
     state: ListState,
     onAction: (ListAction) -> Unit,
-    allSelectedPinned: Boolean,
     modifier: Modifier = Modifier,
     spectacledVariant: SpectacledVariant = koinInject<SpectacledVariant>(),
     removeHorizontalWindowInsets: Boolean = false
@@ -111,6 +113,12 @@ fun ListTopBar(
     var generalMoreDropdownExpanded by remember { mutableStateOf(false) }
 
     val calendar = state.calendar
+    val selectedEntries = state.multiselectItems?.mapNotNull { selectedId ->
+        state.icalEntries.find { entry -> entry.id == selectedId } }
+
+    val allSelectedPinned = selectedEntries?.all { it.isPinned() } == true
+    val allSelectedArchived = selectedEntries?.all { it.isArchived() } == true
+    val allowPinAndArchive = selectedEntries?.all { it.isNote() } == true
 
     CenterAlignedTopAppBar(
         windowInsets = if (removeHorizontalWindowInsets) TopAppBarDefaults.windowInsets.only(WindowInsetsSides.Vertical) else TopAppBarDefaults.windowInsets,
@@ -190,7 +198,7 @@ fun ListTopBar(
         },
         actions = {
 
-            AnimatedVisibility(state.multiselectItems == null) {
+            AnimatedVisibility(selectedEntries == null) {
 
                 Row {
                     TextButton(
@@ -343,29 +351,9 @@ fun ListTopBar(
             AnimatedVisibility(state.showMultiselectBar) {
                 Row {
 
-                    if (spectacledVariant == SpectacledVariant.NOTES) {
-                        TextButton(
-                            onClick = { onAction(ListAction.OnTogglePinEntry(!allSelectedPinned)) },
-                            enabled = state.multiselectItems?.isNotEmpty() == true && calendar.canWriteContent(),
-                            colors = if (allSelectedPinned) ButtonDefaults.textButtonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) else ButtonDefaults.textButtonColors(),
-                            ) {
-                            if (allSelectedPinned)
-                                Icon(
-                                    painter = painterResource(Res.drawable.ic_unpin),
-                                    contentDescription = stringResource(Res.string.unpin)
-                                )
-                            else
-                                Icon(
-                                    painter = painterResource(Res.drawable.ic_pin),
-                                    contentDescription = stringResource(Res.string.pin),
-                                    modifier = Modifier.rotate(45f)
-                                )
-                        }
-                    }
-
                     TextButton(
                         onClick = { multiselectMoreDropdownExpanded = !multiselectMoreDropdownExpanded },
-                        enabled = state.multiselectItems?.isNotEmpty() == true
+                        enabled = !selectedEntries.isNullOrEmpty()
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.MoreVert,
@@ -378,13 +366,63 @@ fun ListTopBar(
                         onDismissRequest = { multiselectMoreDropdownExpanded = false }
                     ) {
 
+                        if (allowPinAndArchive) {
+
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = stringResource(if(allSelectedPinned) Res.string.unpin else Res.string.pin)
+                                    )
+                                },
+                                enabled = selectedEntries.isNotEmpty() && calendar.canWriteContent(),
+                                onClick = { onAction(ListAction.OnTogglePinEntry(!allSelectedPinned)) },
+                                leadingIcon = {
+                                    if (allSelectedPinned)
+                                        Icon(
+                                            painter = painterResource(Res.drawable.ic_unpin),
+                                            contentDescription = stringResource(Res.string.unpin)
+                                        )
+                                    else
+                                        Icon(
+                                            painter = painterResource(Res.drawable.ic_pin),
+                                            contentDescription = stringResource(Res.string.pin),
+                                            modifier = Modifier.rotate(45f)
+                                        )
+                                }
+                            )
+
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = stringResource(if(allSelectedArchived) Res.string.archive_restore else Res.string.archive_action)
+                                    )
+                                },
+                                enabled = selectedEntries.isNotEmpty() && calendar.canWriteContent(),
+                                onClick = { onAction(ListAction.OnToggleArchiveEntry(!allSelectedArchived)) },
+                                leadingIcon = {
+                                    if (allSelectedArchived)
+                                        Icon(
+                                            painter = painterResource(Res.drawable.ic_archive),
+                                            contentDescription = stringResource(Res.string.archive_restore)
+                                        )
+                                    else
+                                        Icon(
+                                            painter = painterResource(Res.drawable.ic_archive),
+                                            contentDescription = stringResource(Res.string.archive_action),
+                                        )
+                                }
+                            )
+
+                            HorizontalDivider(modifier = Modifier.padding(8.dp))
+                        }
+
                         DropdownMenuItem(
                             text = {
                                 Text(
                                     text = stringResource(Res.string.update_color)
                                 )
                             },
-                            enabled = state.multiselectItems?.isNotEmpty() == true && calendar.canWriteContent(),
+                            enabled = !selectedEntries.isNullOrEmpty() && calendar.canWriteContent(),
                             onClick = { onAction(ListAction.OnShowUpdateColorOfSelectedBottomSheet(true)) },
                             leadingIcon = {
                                 Icon(
@@ -398,7 +436,7 @@ fun ListTopBar(
                             text = {
                                 Text(text = stringResource(Res.string.update_category))
                             },
-                            enabled = state.multiselectItems?.isNotEmpty() == true && calendar.canWriteContent(),
+                            enabled = !selectedEntries.isNullOrEmpty() && calendar.canWriteContent(),
                             onClick = { onAction(ListAction.OnShowUpdateCategoryOfSelectedBottomSheet(true)) },
                             leadingIcon = {
                                 Icon(
@@ -414,7 +452,7 @@ fun ListTopBar(
                             text = {
                                 Text(text = stringResource(Res.string.move))
                             },
-                            enabled = state.multiselectItems?.isNotEmpty() == true && calendar.canWriteContent(),
+                            enabled = !selectedEntries.isNullOrEmpty() && calendar.canWriteContent(),
                             onClick = { onAction(ListAction.OnShowMoveOrCopySelectedItemsDialog(MoveOrCopyMode.MOVE)) },
                             leadingIcon = {
                                 Icon(
@@ -429,7 +467,7 @@ fun ListTopBar(
                                 Text(text = stringResource(Res.string.copy))
                             },
                             // no write access needed: copying out of a read-only collection is allowed
-                            enabled = state.multiselectItems?.isNotEmpty() == true,
+                            enabled = !selectedEntries.isNullOrEmpty(),
                             onClick = { onAction(ListAction.OnShowMoveOrCopySelectedItemsDialog(MoveOrCopyMode.COPY)) },
                             leadingIcon = {
                                 Icon(
@@ -448,7 +486,7 @@ fun ListTopBar(
                                     color = MaterialTheme.colorScheme.error
                                 )
                             },
-                            enabled = state.multiselectItems?.isNotEmpty() == true && calendar.canWriteContent(),
+                            enabled = !selectedEntries.isNullOrEmpty() && calendar.canWriteContent(),
                             onClick = { onAction(ListAction.OnShowDeleteSelectedItemsDialog(true)) },
                             leadingIcon = {
                                 Icon(
@@ -483,8 +521,6 @@ private fun ListTopBar_Journal_Preview() {
             ),
             onAction = {},
             spectacledVariant = SpectacledVariant.JOURNALS,
-            allSelectedPinned = false
-
         )
     }
 }
@@ -505,9 +541,7 @@ private fun ListTopBar_Notes_Preview() {
                 listFilterCriteria = ListFilterCriteria()
             ),
             onAction = {},
-            spectacledVariant = SpectacledVariant.NOTES,
-            allSelectedPinned = false
-
+            spectacledVariant = SpectacledVariant.NOTES
         )
     }
 }
@@ -527,9 +561,7 @@ private fun ListTopBar_Tasks_Preview() {
                 listFilterCriteria = ListFilterCriteria()
             ),
             onAction = {},
-            spectacledVariant = SpectacledVariant.TASKS,
-            allSelectedPinned = false
-
+            spectacledVariant = SpectacledVariant.TASKS
         )
     }
 }
@@ -551,8 +583,7 @@ private fun ListTopBar_blue_Preview() {
                 listFilterCriteria = ListFilterCriteria(searchQuery = "")
             ),
             onAction = {},
-            spectacledVariant = SpectacledVariant.NOTES,
-            allSelectedPinned = false
+            spectacledVariant = SpectacledVariant.NOTES
         )
     }
 }
@@ -573,8 +604,7 @@ private fun ListTopBar_Journals_Multiselect_Preview() {
                 listFilterCriteria = ListFilterCriteria()
             ),
             onAction = {},
-            spectacledVariant = SpectacledVariant.JOURNALS,
-            allSelectedPinned = false
+            spectacledVariant = SpectacledVariant.JOURNALS
         )
     }
 }
@@ -594,8 +624,7 @@ private fun ListTopBar_Notes_Multiselect_Preview() {
                 listFilterCriteria = ListFilterCriteria()
             ),
             onAction = {},
-            spectacledVariant = SpectacledVariant.NOTES,
-            allSelectedPinned = false
+            spectacledVariant = SpectacledVariant.NOTES
         )
     }
 }
@@ -615,8 +644,7 @@ private fun ListTopBar_Tasks_Multiselect_Preview() {
                 listFilterCriteria = ListFilterCriteria()
             ),
             onAction = {},
-            spectacledVariant = SpectacledVariant.TASKS,
-            allSelectedPinned = false
+            spectacledVariant = SpectacledVariant.TASKS
         )
     }
 }
@@ -640,8 +668,7 @@ private fun ListTopBar_sync_in_progress_Preview() {
                 listFilterCriteria = ListFilterCriteria()
             ),
             onAction = {},
-            spectacledVariant = SpectacledVariant.TASKS,
-            allSelectedPinned = false
+            spectacledVariant = SpectacledVariant.TASKS
         )
     }
 }
