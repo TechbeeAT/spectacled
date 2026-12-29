@@ -9,6 +9,12 @@ import kotlin.test.assertEquals
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone as KotlinTimeZone
 
+/**
+ * Covers the [normalizeDefaultTimeZone] workaround for kotlinx-datetime 0.9.1, which a future
+ * version of the library might make unnecessary. To check after an upgrade, remove the
+ * [normalizeDefaultTimeZone] call from [legacyShortIdsResolveToAUsableSystemZone]: if the test still
+ * passes, the workaround can be removed.
+ */
 class DesktopTimeZoneTest {
 
     private val originalDefault = TimeZone.getDefault()
