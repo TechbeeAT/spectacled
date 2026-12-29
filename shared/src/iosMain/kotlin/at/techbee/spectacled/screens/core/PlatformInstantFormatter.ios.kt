@@ -3,7 +3,7 @@ package at.techbee.spectacled.screens.core
 import at.techbee.spectacled.screens.core.data.ics.IcsDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
-import kotlinx.datetime.offsetAt
+import kotlinx.datetime.offsetIn
 import kotlinx.datetime.toLocalDateTime
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
@@ -27,7 +27,7 @@ actual fun IcsDateTime.formatLocalized(icsDateTimeFormat: IcsDateTimeFormat): St
     fun TimeZone.toNSTimeZone(): NSTimeZone =
         NSTimeZone.timeZoneWithName(this.id)
             ?: NSTimeZone.timeZoneForSecondsFromGMT(
-                this.offsetAt(Clock.System.now()).totalSeconds.toLong()
+                Clock.System.now().offsetIn(this).totalSeconds.toLong()
             )
 
 
