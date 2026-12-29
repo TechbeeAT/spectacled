@@ -291,6 +291,7 @@ class ListViewModel(
             is ListAction.OnDeriveEntriesFromText -> deriveEntriesFromText(action.text, action.createSubtasks)
             is ListAction.OnUpdateCategoryOfSelected -> { onUpdateCategoryOfSelectedItems(action.addCategory, action.removeCategory) }
             is ListAction.OnTogglePinEntry -> { onUpdatePinOfSelectedItems(action.pin) }
+            is ListAction.OnToggleArchiveEntry -> { onUpdateArchiveOfSelectedItems(action.archive) }
             is ListAction.OnGoToSelectedDate -> { onGoToDate(action.selectedDate) }
             is ListAction.OnToggleProgress -> { onUpdateProgress(action.icalEntryId) }
             is ListAction.OnScrollToTop -> { _state.update { it.copy(scrollToTop = action.scroll) }}
@@ -339,9 +340,9 @@ class ListViewModel(
         val calendarId = state.value.calendar.id
         val batchCategory = newAiBatchCategory()
         // Existing topical categories, so the AI prefers reusing them over near-duplicates. Exclude
-        // the pinned marker and per-generation AI batch tags - they aren't topics.
+        // the system markers (pinned, archived) and per-generation AI batch tags - they aren't topics.
         val existingCategories = state.value.allCategories
-            .filter { it != IcalEntry.PINNED_CATEGORY && !it.startsWith(AI_BATCH_CATEGORY_PREFIX) }
+            .filter { it !in IcalEntry.SYSTEM_CATEGORIES && !it.startsWith(AI_BATCH_CATEGORY_PREFIX) }
 
         // Claude API network call + inserts - keep off the Main dispatcher. The top-level entry kind
         // is decided by which list we're on (spectacledVariant), not by the AI.
@@ -397,6 +398,13 @@ class ListViewModel(
             onUpdateCategoryOfSelectedItems(null, IcalEntry.PINNED_CATEGORY)
     }
 
+    private fun onUpdateArchiveOfSelectedItems(archive: Boolean) {
+        if(archive)
+            onUpdateCategoryOfSelectedItems(IcalEntry.ARCHIVED_CATEGORY, null)
+        else
+            onUpdateCategoryOfSelectedItems(null, IcalEntry.ARCHIVED_CATEGORY)
+    }
+
     private fun onUpdateCategoryOfSelectedItems(addCategory: String?, removeCategory: String?) {
 
         if(!state.value.calendar.canWriteContent())
@@ -426,6 +434,8 @@ class ListViewModel(
                     }
                 }
             }
+            syncTrigger.requestImmediate(listOf(_state.value.calendar.id))
+            syncTrigger.triggerWidgetUpdate()
         }
     }
 

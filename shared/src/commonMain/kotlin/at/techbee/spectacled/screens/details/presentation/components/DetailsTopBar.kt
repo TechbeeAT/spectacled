@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.EditOff
 import androidx.compose.material3.ButtonDefaults
@@ -27,13 +28,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import at.techbee.spectacled.SpectacledVariant
+import at.techbee.spectacled.screens.core.domain.IcalEntry
 import at.techbee.spectacled.screens.details.presentation.DetailsAction
 import at.techbee.spectacled.theme.AppTheme
 import com.materialkolor.dynamicColorScheme
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 import spectacled.shared.generated.resources.Res
+import spectacled.shared.generated.resources.archive_action
+import spectacled.shared.generated.resources.archive_restore
 import spectacled.shared.generated.resources.back
 import spectacled.shared.generated.resources.ic_pin
 import spectacled.shared.generated.resources.pin
@@ -42,14 +45,16 @@ import spectacled.shared.generated.resources.unpin
 
 @Composable
 fun DetailsTopBar(
+    icalEntry: IcalEntry,
     onAction: (DetailsAction) -> Unit,
     canWriteContent: Boolean,
     isLoading: Boolean,
-    isPinned: Boolean,
     modifier: Modifier = Modifier,
-    spectacledVariant: SpectacledVariant = koinInject<SpectacledVariant>(),
     removeHorizontalWindowInsets: Boolean = false
 ) {
+
+    val isPinned= icalEntry.isPinned()
+    val isArchived = icalEntry.isArchived()
 
     TopAppBar(
         windowInsets = if (removeHorizontalWindowInsets) TopAppBarDefaults.windowInsets.only(WindowInsetsSides.Vertical) else TopAppBarDefaults.windowInsets,
@@ -92,29 +97,42 @@ fun DetailsTopBar(
                         contentDescription = stringResource(Res.string.read_only)
                     )
                 }
-            } else {
+            } else if(icalEntry.isNote()) {
 
-                when (spectacledVariant) {
-                    SpectacledVariant.JOURNALS, SpectacledVariant.TASKS -> {}
-                    SpectacledVariant.NOTES -> {
-                        TextButton(
-                            onClick = { onAction(DetailsAction.OnPin(!isPinned)) },
-                            colors = if (isPinned) ButtonDefaults.textButtonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) else ButtonDefaults.textButtonColors(),
-                            ) {
-                            Crossfade(isPinned) { pinned ->
-                                if (!pinned)
-                                    Icon(
-                                        painter = painterResource(Res.drawable.ic_pin),
-                                        contentDescription = stringResource(Res.string.pin),
-                                        modifier = Modifier.rotate(45f)
-                                    )
-                                else
-                                    Icon(
-                                        painter = painterResource(Res.drawable.ic_pin),
-                                        contentDescription = stringResource(Res.string.unpin)
-                                    )
-                            }
-                        }
+                TextButton(
+                    onClick = { onAction(DetailsAction.OnArchive(!isArchived)) },
+                    colors = if (isArchived) ButtonDefaults.textButtonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) else ButtonDefaults.textButtonColors(),
+                ) {
+                    Crossfade(isArchived) { archived ->
+                        if (!archived)
+                            Icon(
+                                imageVector = Icons.Outlined.Archive,
+                                contentDescription = stringResource(Res.string.archive_action)
+                            )
+                        else
+                            Icon(
+                                imageVector = Icons.Outlined.Archive,
+                                contentDescription = stringResource(Res.string.archive_restore)
+                            )
+                    }
+                }
+
+                TextButton(
+                    onClick = { onAction(DetailsAction.OnPin(!isPinned)) },
+                    colors = if (isPinned) ButtonDefaults.textButtonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) else ButtonDefaults.textButtonColors(),
+                    ) {
+                    Crossfade(isPinned) { pinned ->
+                        if (!pinned)
+                            Icon(
+                                painter = painterResource(Res.drawable.ic_pin),
+                                contentDescription = stringResource(Res.string.pin),
+                                modifier = Modifier.rotate(45f)
+                            )
+                        else
+                            Icon(
+                                painter = painterResource(Res.drawable.ic_pin),
+                                contentDescription = stringResource(Res.string.unpin)
+                            )
                     }
                 }
             }
@@ -132,11 +150,10 @@ private fun DetailsTopBar_Journals_Preview() {
 
     AppTheme(spectacledVariant = SpectacledVariant.JOURNALS) {
         DetailsTopBar(
+            icalEntry = IcalEntry.newJournal(),
             canWriteContent = true,
             isLoading = false,
-            isPinned = false,
-            onAction = {},
-            spectacledVariant = SpectacledVariant.JOURNALS
+            onAction = {}
         )
     }
 }
@@ -148,26 +165,24 @@ private fun DetailsTopBar_Notes_Preview() {
     AppTheme(spectacledVariant = SpectacledVariant.NOTES) {
 
         DetailsTopBar(
+            icalEntry = IcalEntry.newNote(),
             canWriteContent = true,
             isLoading = false,
-            isPinned = false,
-            onAction = {},
-            spectacledVariant = SpectacledVariant.NOTES
+            onAction = {}
         )
     }
 }
 
 @Preview
 @Composable
-private fun DetailsTopBar_Notes_pinned_Preview() {
+private fun DetailsTopBar_Notes_pinned_archived_Preview() {
     AppTheme(spectacledVariant = SpectacledVariant.NOTES) {
 
         DetailsTopBar(
+            icalEntry = IcalEntry.newNote().copy(categories = listOf(IcalEntry.PINNED_CATEGORY, IcalEntry.ARCHIVED_CATEGORY)),
             canWriteContent = true,
             isLoading = false,
-            isPinned = true,
-            onAction = {},
-            spectacledVariant = SpectacledVariant.NOTES
+            onAction = {}
         )
     }
 }
@@ -178,11 +193,10 @@ private fun DetailsTopBar_readonly_Preview() {
     AppTheme(spectacledVariant = SpectacledVariant.TASKS) {
 
         DetailsTopBar(
+            icalEntry = IcalEntry.newTask(),
             canWriteContent = false,
             isLoading = true,
-            isPinned = true,
-            onAction = {},
-            spectacledVariant = SpectacledVariant.TASKS
+            onAction = {}
         )
     }
 }
@@ -195,11 +209,10 @@ private fun DetailsTopBar_TASKS_with_color_Preview() {
         MaterialTheme(dynamicColorScheme(Color.Yellow, false)) {
 
             DetailsTopBar(
+                icalEntry = IcalEntry.newTask(),
                 canWriteContent = false,
                 isLoading = true,
-                isPinned = true,
-                onAction = {},
-                spectacledVariant = SpectacledVariant.TASKS
+                onAction = {}
             )
         }
     }

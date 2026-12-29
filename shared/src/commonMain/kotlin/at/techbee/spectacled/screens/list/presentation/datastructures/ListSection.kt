@@ -14,7 +14,8 @@ import org.jetbrains.compose.resources.StringResource
  *   3. [Kind.NO_CRITERIA]  – entries that don't match the grouping criterion (no date) or that are
  *                            the "wrong" type for this app (a dated journal in the notes list, an
  *                            undated note in the journals list)
- *   4. [Kind.TRASHBIN]     – locally deleted entries
+ *   4. [Kind.ARCHIVED]     – archived entries
+ *   5. [Kind.TRASHBIN]     – locally deleted entries
  *
  * Sections are plain data so they can be produced off the UI thread; header text is resolved at
  * render time from [header] (see the `listSections` helpers).
@@ -30,13 +31,13 @@ data class ListSection(
     val kind: Kind,
     val dimmed: Boolean = false,
 ) {
-    enum class Kind { PINNED, GROUPED, NO_CRITERIA, TRASHBIN }
+    enum class Kind { PINNED, GROUPED, NO_CRITERIA, ARCHIVED, TRASHBIN }
 }
 
 /** How a [ListSection]'s header should be rendered. */
 sealed interface ListSectionHeader {
 
-    /** A localized header, optionally formatted with [param], an [iconDrawableRes] for pinned or trashbin */
+    /** A localized header, optionally formatted with [param], an [iconDrawableRes] for pinned, archived or trashbin */
     data class Res(
         val stringRes: StringResource,
         val param: Int? = null,

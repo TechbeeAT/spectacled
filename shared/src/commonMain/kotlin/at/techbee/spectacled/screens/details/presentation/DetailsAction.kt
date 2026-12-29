@@ -11,6 +11,7 @@ import io.ktor.http.Url
 sealed interface DetailsAction {
     data class OnUpdateCategories(val addCategory: String?, val removeCategory: String?): DetailsAction
     data class OnPin(val pin: Boolean): DetailsAction
+    data class OnArchive(val archive: Boolean): DetailsAction
     data class OnUpdateColor(val color: Color?): DetailsAction
     data class OnUpdateStatus(val status: Status?): DetailsAction
     data class OnUpdateDtStart(val icsDateTime: IcsDateTime?): DetailsAction

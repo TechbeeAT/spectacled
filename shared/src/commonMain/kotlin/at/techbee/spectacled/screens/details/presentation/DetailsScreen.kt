@@ -78,12 +78,12 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import at.techbee.spectacled.screens.core.data.ics.IcsDateTime
-import at.techbee.spectacled.screens.core.domain.defaultDueAfter
 import at.techbee.spectacled.screens.core.data.ics.RawIcsProperty
 import at.techbee.spectacled.screens.core.domain.Attachment
 import at.techbee.spectacled.screens.core.domain.CalendarComponent
 import at.techbee.spectacled.screens.core.domain.IcalEntry
 import at.techbee.spectacled.screens.core.domain.Status
+import at.techbee.spectacled.screens.core.domain.defaultDueAfter
 import at.techbee.spectacled.screens.core.presentation.MarkdownListContinuation
 import at.techbee.spectacled.screens.core.presentation.MarkdownTransformation
 import at.techbee.spectacled.screens.core.presentation.applyMarkdownFormat
@@ -273,7 +273,7 @@ fun DetailsScreen(
             }
 
             AnimatedVisibility(
-                state.icalEntry.categoriesWithoutPinned.isNotEmpty() || state.icalEntry.status in listOf(
+                state.icalEntry.categoriesWithoutSystemCategories.isNotEmpty() || state.icalEntry.status in listOf(
                     Status.DRAFT,
                     Status.CANCELLED
                 )
@@ -292,7 +292,7 @@ fun DetailsScreen(
                         )
                     }
 
-                    state.icalEntry.categoriesWithoutPinned.sorted().forEach { category ->
+                    state.icalEntry.categoriesWithoutSystemCategories.sorted().forEach { category ->
 
                         MetaInfoCard(
                             icon = Icons.AutoMirrored.Outlined.Label,

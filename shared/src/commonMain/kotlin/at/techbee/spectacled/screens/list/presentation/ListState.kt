@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import at.techbee.spectacled.SpectacledVariant
 import at.techbee.spectacled.screens.core.IcsDateTimeFormat
 import at.techbee.spectacled.screens.core.data.Credentials
+import at.techbee.spectacled.screens.core.data.LIST_COLLAPSED_GROUP_ARCHIVED
 import at.techbee.spectacled.screens.core.data.LIST_COLLAPSED_GROUP_NO_CRITERIA
 import at.techbee.spectacled.screens.core.data.LIST_COLLAPSED_GROUP_PINNED
 import at.techbee.spectacled.screens.core.data.LIST_COLLAPSED_GROUP_TRASHBIN
@@ -25,8 +26,10 @@ import at.techbee.spectacled.screens.list.presentation.datastructures.ListSorted
 import io.ktor.http.Url
 import kotlinx.datetime.number
 import spectacled.shared.generated.resources.Res
+import spectacled.shared.generated.resources.archived
 import spectacled.shared.generated.resources.grouping_no_date
 import spectacled.shared.generated.resources.grouping_other
+import spectacled.shared.generated.resources.ic_archive
 import spectacled.shared.generated.resources.ic_pin_rotated
 import spectacled.shared.generated.resources.ic_trashbin
 import spectacled.shared.generated.resources.pinned
@@ -100,7 +103,7 @@ data class ListState(
     val spectacledVariant: SpectacledVariant = SpectacledVariant.NOTES,  // must be overwritten immediately on load
 
     // Single ordered structure every list screen renders from:
-    // pinned -> grouped-by-selection -> no-criteria -> trashbin. Built in [recompute].
+    // pinned -> grouped-by-selection -> no-criteria -> archived -> trashbin. Built in [recompute].
     val sections: List<ListSection> = emptyList(),
     val subtasks: Map<String, List<IcalEntry>> = emptyMap()
 ) {
@@ -112,8 +115,8 @@ data class ListState(
         get() = multiselectItems != null
 
     /**
-     * All entries currently shown in the grouped/no-criteria body (everything except pinned and the
-     * trashbin). Backs the drag-and-drop feed and "select all".
+     * All entries currently shown in the grouped/no-criteria body (everything except pinned,
+     * archived and the trashbin). Backs the drag-and-drop feed and "select all".
      */
     val displayedEntries: List<IcalEntry>
         get() = sections
@@ -202,12 +205,17 @@ data class ListState(
 
     /**
      * Assembles the ordered section list every list screen renders from:
-     * pinned -> grouped-by-selection -> no-criteria -> trashbin.
+     * pinned -> grouped-by-selection -> no-criteria -> archived -> trashbin.
      * @param entries  the already filtered + sorted
      */
     private fun buildSections(entries: List<IcalEntry>): List<ListSection> {
         val (trashbin, notTrashbin) = entries.partition { it.syncState.isDeletedState() }
-        val (pinned, rest) = notTrashbin.partition { it.isPinned() && spectacledVariant == SpectacledVariant.NOTES }  // only notes variant allows pinned entries
+        // archived wins over pinned: the pin is kept and takes effect again once the entry is restored
+        val (archived, active) = notTrashbin.partition { it.isArchived() }
+        // Only the notes variant shows pinned entries separately, and not under drag-and-drop: there the
+        // user decides what is on top, so pinned entries are ordered along with all others.
+        val showPinned = spectacledVariant == SpectacledVariant.NOTES && listSortedBy != ListSortedBy.DRAGANDDROP
+        val (pinned, rest) = active.partition { showPinned && it.isPinned() }
         val (noCriteria, grouped) = rest.partition { it.isNoCriteria() }
 
         return buildList {
@@ -229,6 +237,15 @@ data class ListState(
                     entries = noCriteria,
                     kind = ListSection.Kind.NO_CRITERIA,
                     dimmed = true
+                )
+            )
+
+            if (archived.isNotEmpty()) add(
+                ListSection(
+                    key = LIST_COLLAPSED_GROUP_ARCHIVED,
+                    header = ListSectionHeader.Res(Res.string.archived, iconDrawableRes = Res.drawable.ic_archive),
+                    entries = archived,
+                    kind = ListSection.Kind.ARCHIVED
                 )
             )
 

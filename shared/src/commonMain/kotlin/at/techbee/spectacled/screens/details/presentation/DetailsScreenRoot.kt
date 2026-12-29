@@ -59,7 +59,6 @@ import at.techbee.spectacled.screens.core.PermissionChecker
 import at.techbee.spectacled.screens.core.PermissionStatus
 import at.techbee.spectacled.screens.core.data.NOTIFICATION_PERMISSION_REQUESTED
 import at.techbee.spectacled.screens.core.data.UserAppPreferencesStore
-import at.techbee.spectacled.screens.core.domain.IcalEntry
 import at.techbee.spectacled.screens.core.domain.SyncState
 import at.techbee.spectacled.screens.core.presentation.components.BottomSheetWithMenu
 import at.techbee.spectacled.screens.core.presentation.components.CalendarSelectorBottomSheet
@@ -260,8 +259,8 @@ fun DetailsScreenRoot(
                 }
             DetailsSheetOrDialog.CATEGORY_SELECTOR ->
                 CategorySelectionBottomSheet(
-                    allCategories = detailsState.allCategories.filter { it != IcalEntry.PINNED_CATEGORY },
-                    selectedCategories = detailsState.icalEntry.categories.filter { it != IcalEntry.PINNED_CATEGORY },
+                    allCategories = detailsState.allCategories,
+                    selectedCategories = detailsState.icalEntry.categories,
                     onCategoryAdded = { detailsViewModel.onAction(DetailsAction.OnUpdateCategories(it, null)) },
                     onCategoryRemoved = { detailsViewModel.onAction(DetailsAction.OnUpdateCategories(null, it)) },
                     onDismiss = { detailsViewModel.onAction(DetailsAction.OnShowSheetOrDialog(null)) }
@@ -379,9 +378,9 @@ fun DetailsScreenRoot(
         Scaffold(
             topBar = {
                 DetailsTopBar(
+                    icalEntry = detailsState.icalEntry,
                     canWriteContent = detailsState.allowEditing(),
                     isLoading = detailsState.isLoading,
-                    isPinned = detailsState.icalEntry.categories.any { it == IcalEntry.PINNED_CATEGORY },
                     onAction = { action -> detailsViewModel.onAction(action) },
                     removeHorizontalWindowInsets = removeSafeAreaPaddingValues
                 )

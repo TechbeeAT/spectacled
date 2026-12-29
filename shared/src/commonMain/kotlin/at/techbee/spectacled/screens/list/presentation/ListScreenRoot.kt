@@ -55,7 +55,6 @@ import at.techbee.spectacled.SpectacledVariant
 import at.techbee.spectacled.screens.Route
 import at.techbee.spectacled.screens.Route.IcalEntryDetails
 import at.techbee.spectacled.screens.core.data.ics.IcsDateTime
-import at.techbee.spectacled.screens.core.domain.IcalEntry
 import at.techbee.spectacled.screens.core.getPlatform
 import at.techbee.spectacled.screens.core.presentation.components.BottomSheetWithMenu
 import at.techbee.spectacled.screens.core.presentation.components.ColorSelectorElement
@@ -243,7 +242,7 @@ fun ListScreenRoot(
 
         if (state.showUpdateCategoryOfSelectedBottomSheet && state.multiselectItems?.isNotEmpty() == true) {
             CategorySelectionBottomSheet(
-                allCategories = state.allCategories.filter { it != IcalEntry.PINNED_CATEGORY },
+                allCategories = state.allCategories,
                 selectedCategories = state.multiselectItems?.let { selectedIds ->
                     val selectedEntries = state.icalEntries.filter { it.id in selectedIds }
                     if (selectedEntries.isEmpty()) return@let emptyList()
@@ -251,7 +250,6 @@ fun ListScreenRoot(
                     selectedEntries
                         .map { it.categories.toSet() }
                         .reduce { acc, categories -> acc.intersect(categories) }
-                        .filter { it != IcalEntry.PINNED_CATEGORY }
                         .toList()
                 } ?: emptyList(),
                 onCategoryAdded = { listViewModel.onAction(ListAction.OnUpdateCategoryOfSelected(it, null)) },
@@ -287,12 +285,10 @@ fun ListScreenRoot(
 
         Scaffold(
             topBar = {
+
                 ListTopBar(
                     state = state,
                     onAction = { action -> listViewModel.onAction(action) },
-                    allSelectedPinned = state.multiselectItems?.all { selectedId ->
-                        state.icalEntries.find { entry -> entry.id == selectedId }?.categories?.contains(IcalEntry.PINNED_CATEGORY) == true
-                    } == true,
                     removeHorizontalWindowInsets = removeSafeAreaPaddingValues,
                     modifier = Modifier.fillMaxWidth(1f)
                 )
@@ -414,7 +410,7 @@ fun ListScreenRoot(
                     AnimatedVisibility(state.showListFilterRow) {
                         ListFilterElement(
                             listFilterCriteria = state.listFilterCriteria,
-                            allCategories = state.icalEntries.flatMap { it.categories }.distinct(),
+                            allCategories = state.icalEntries.flatMap { it.categoriesWithoutSystemCategories }.distinct(),
                             calendarComponent = state.spectacledVariant.mainCalendarComponent,
                             onListFilterCriteriaChanged = { listViewModel.onAction(ListAction.OnListFilterCriteriaChanged(it)) },
                             modifier = Modifier.padding(horizontal = 8.dp)

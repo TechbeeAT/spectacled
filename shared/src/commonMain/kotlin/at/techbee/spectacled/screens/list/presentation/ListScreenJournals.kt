@@ -183,7 +183,7 @@ fun ListScreenJournals(
                     showDayBlock = icalEntry.isJournal() && (index == 0 || isNewDay)
                 )
             } else {
-                // Pinned / no-criteria / trashbin section (dimmed for the trashbin).
+                // Pinned / no-criteria / archived / trashbin section (dimmed for the trashbin).
                 getListItem(
                     icalEntry = icalEntry,
                     subtasks = state.subtasks[icalEntry.uid] ?: emptyList(),
