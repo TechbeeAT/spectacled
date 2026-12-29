@@ -56,7 +56,6 @@ import at.techbee.spectacled.screens.core.domain.SyncState
 import at.techbee.spectacled.screens.core.formatLocalized
 import at.techbee.spectacled.screens.core.getPlatform
 import at.techbee.spectacled.screens.core.presentation.MarkdownTransformation
-import at.techbee.spectacled.screens.core.presentation.components.rememberHighlightBorder
 import at.techbee.spectacled.theme.AppTheme
 import at.techbee.spectacled.theme.getColorSchemeForSeedColor
 import org.jetbrains.compose.resources.stringResource
@@ -78,7 +77,6 @@ fun TaskListItem(
     onToggleProgress: () -> Unit,
     onSwipeToDelete: () -> Unit,
     modifier: Modifier = Modifier,
-    isHighlighted: Boolean = false,
     dragHandle: @Composable (() -> Unit) = { }
 ) {
 
@@ -133,7 +131,6 @@ fun TaskListItem(
             },
             content = {
                 ElevatedFilterChip(
-                    border = rememberHighlightBorder(isHighlighted),
                     modifier = modifier,
                     interactionSource = interactionSource,
                     leadingIcon = { dragHandle() },

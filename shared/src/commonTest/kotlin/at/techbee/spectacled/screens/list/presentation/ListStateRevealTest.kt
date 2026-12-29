@@ -75,7 +75,6 @@ class ListStateRevealTest {
         val state = notesState(pinned, noteA, noteB)
         val resolution = assertIs<RevealResolution.Reveal>(state.resolveReveal(listOf(noteB.uid, noteA.uid)))
         assertEquals(noteA.uid, resolution.targetUid)
-        assertEquals(setOf(noteA.uid, noteB.uid), resolution.highlightUids)
         assertEquals(0, resolution.hiddenCount)
         assertNull(resolution.collapsedSectionKey)
     }
@@ -86,7 +85,6 @@ class ListStateRevealTest {
         val state = notesState(noteA, noteB, subtask)
         val resolution = assertIs<RevealResolution.Reveal>(state.resolveReveal(listOf(noteB.uid, subtask.uid)))
         assertEquals(noteB.uid, resolution.targetUid)
-        assertEquals(setOf(noteB.uid, subtask.uid), resolution.highlightUids)
     }
 
     @Test
@@ -103,7 +101,6 @@ class ListStateRevealTest {
 
         val allHidden = assertIs<RevealResolution.Reveal>(state.resolveReveal(listOf(noteB.uid)))
         assertNull(allHidden.targetUid)
-        assertEquals(emptySet(), allHidden.highlightUids)
         assertEquals(1, allHidden.hiddenCount)
 
         val partlyHidden = assertIs<RevealResolution.Reveal>(state.resolveReveal(listOf(noteA.uid, noteB.uid)))

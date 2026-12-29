@@ -16,12 +16,12 @@ import at.techbee.spectacled.screens.list.presentation.ListState
 
 /** Scrolls a list screen to [ListState.scrollToUid], see [ListState.resolveReveal]. */
 @Composable
-fun RevealEntryEffect(
+fun ScrollToEntryEffect(
     state: ListState,
     dragAndDropList: List<IcalEntry>,
     lazyListState: LazyListState,
     onAction: (ListAction) -> Unit
-) = RevealEntryEffect(
+) = ScrollToEntryEffect(
     state = state,
     dragAndDropList = dragAndDropList,
     isFullyVisible = { uid ->
@@ -41,12 +41,12 @@ fun RevealEntryEffect(
 
 /** Scrolls a list screen to [ListState.scrollToUid], see [ListState.resolveReveal]. */
 @Composable
-fun RevealEntryEffect(
+fun ScrollToEntryEffect(
     state: ListState,
     dragAndDropList: List<IcalEntry>,
     lazyStaggeredGridState: LazyStaggeredGridState,
     onAction: (ListAction) -> Unit
-) = RevealEntryEffect(
+) = ScrollToEntryEffect(
     state = state,
     dragAndDropList = dragAndDropList,
     isFullyVisible = { uid ->
@@ -65,7 +65,7 @@ fun RevealEntryEffect(
 )
 
 @Composable
-private fun RevealEntryEffect(
+private fun ScrollToEntryEffect(
     state: ListState,
     dragAndDropList: List<IcalEntry>,
     isFullyVisible: (uid: String) -> Boolean,

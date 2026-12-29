@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Entries the user just created (in the details screen or through the AI) that the list should
- * scroll to and highlight.
+ * scroll to.
  *
  * The list cannot tell such entries apart from ones a sync wrote, as both reach it through the same
  * database flow. So the code that creates an entry on the user's behalf asks for it here explicitly,

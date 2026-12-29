@@ -97,8 +97,6 @@ data class ListState(
     val scrollToTop: Boolean = false,
     /** Entry the list should scroll to, see [resolveReveal]. Reset by the screen once handled. */
     val scrollToUid: String? = null,
-    /** Entries the user just created, shown highlighted for a moment. */
-    val highlightUids: Set<String> = emptySet(),
 
     val listCollapsedGroups: Set<String> = emptySet(),
     val spectacledVariant: SpectacledVariant = SpectacledVariant.NOTES,  // must be overwritten immediately on load
@@ -169,7 +167,6 @@ data class ListState(
             collapsedSectionKey = targetSection
                 ?.takeIf { it.header != null && it.key in listCollapsedGroups }
                 ?.key,
-            highlightUids = live.filter { rootOf(it).uid in shownRootUids }.map { it.uid }.toSet(),
             hiddenCount = roots.size - shownRootUids.size
         )
     }
@@ -432,7 +429,6 @@ sealed interface RevealResolution {
         val targetUid: String?,
         /** The collapsed section that holds [targetUid] and has to be expanded first. */
         val collapsedSectionKey: String?,
-        val highlightUids: Set<String>,
         /** How many of the requested (top-level) entries the current filter hides. */
         val hiddenCount: Int
     ) : RevealResolution

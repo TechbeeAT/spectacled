@@ -78,11 +78,11 @@ class ListViewModel(
     fun load(calendarId: Long) {
         observationJob?.cancel()
         // load() runs again whenever the list comes back on screen: only a different calendar drops
-        // a scroll and highlight that are still waiting for the list to show them.
+        // a scroll that is still waiting for the list to show it.
         val isOtherCalendar = loadedCalendarId != calendarId
         loadedCalendarId = calendarId
         if(isOtherCalendar)
-            _state.update { it.copy(scrollToUid = null, highlightUids = emptySet()) }
+            _state.update { it.copy(scrollToUid = null) }
 
         _state.update { it.copy(
             isRefreshing = true,
@@ -194,7 +194,7 @@ class ListViewModel(
     }
 
     /**
-     * Scrolls to and highlights the entries the user just created, see [EntryRevealRequests].
+     * Scrolls to the entries the user just created, see [EntryRevealRequests].
      * Called whenever a request or new entries arrive; a request stays pending until the list
      * holds all of its entries.
      */
@@ -216,10 +216,7 @@ class ListViewModel(
             return
 
         resolution.collapsedSectionKey?.let { onToggleListGroupExpanded(it) }
-        _state.update { it.copy(
-            scrollToUid = resolution.targetUid,
-            highlightUids = resolution.highlightUids
-        ) }
+        _state.update { it.copy(scrollToUid = resolution.targetUid) }
 
         if(resolution.hiddenCount > 0) {
             viewModelScope.launch {
@@ -343,7 +340,6 @@ class ListViewModel(
             is ListAction.OnToggleProgress -> { onUpdateProgress(action.icalEntryId) }
             is ListAction.OnScrollToTop -> { _state.update { it.copy(scrollToTop = action.scroll) }}
             ListAction.OnScrolledToEntry -> { _state.update { it.copy(scrollToUid = null) } }
-            ListAction.OnClearHighlight -> { _state.update { it.copy(highlightUids = emptySet()) } }
             is ListAction.OnShowEmptyTrashbinDialog -> { _state.update { it.copy(showEmptyTrashbinDialog = action.showDialog) } }
             is ListAction.OnEmptyTrashbin -> { onEmptyTrashbin() }
         }

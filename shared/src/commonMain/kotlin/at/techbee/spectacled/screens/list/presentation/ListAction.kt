@@ -52,7 +52,5 @@ sealed interface ListAction {
     data class OnScrollToTop(val scroll: Boolean): ListAction
     /** The screen handled [ListState.scrollToUid]. */
     object OnScrolledToEntry: ListAction
-    /** The highlight of [ListState.highlightUids] has run its course. */
-    object OnClearHighlight: ListAction
 
 }
