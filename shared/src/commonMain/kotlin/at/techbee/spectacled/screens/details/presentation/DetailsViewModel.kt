@@ -470,7 +470,7 @@ class DetailsViewModel(
     }
 
     private fun onArchiveIcalEntry(archive: Boolean) {
-        if(!state.value.allowEditing() || state.value.icalEntry.isTask())
+        if(!state.value.allowEditing())
             return
 
         if(archive)

@@ -50,7 +50,6 @@ fun DetailsTopBar(
     isLoading: Boolean,
     isPinned: Boolean,
     isArchived: Boolean,
-    canArchive: Boolean,
     modifier: Modifier = Modifier,
     spectacledVariant: SpectacledVariant = koinInject<SpectacledVariant>(),
     removeHorizontalWindowInsets: Boolean = false
@@ -103,23 +102,21 @@ fun DetailsTopBar(
                     SpectacledVariant.JOURNALS, SpectacledVariant.TASKS -> {}
                     SpectacledVariant.NOTES -> {
 
-                        if (canArchive) {
-                            TextButton(
-                                onClick = { onAction(DetailsAction.OnArchive(!isArchived)) },
-                                colors = if (isArchived) ButtonDefaults.textButtonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) else ButtonDefaults.textButtonColors(),
-                            ) {
-                                Crossfade(isArchived) { archived ->
-                                    if (!archived)
-                                        Icon(
-                                            imageVector = Icons.Outlined.Archive,
-                                            contentDescription = stringResource(Res.string.archive_action)
-                                        )
-                                    else
-                                        Icon(
-                                            imageVector = Icons.Outlined.Archive,
-                                            contentDescription = stringResource(Res.string.archive_restore)
-                                        )
-                                }
+                        TextButton(
+                            onClick = { onAction(DetailsAction.OnArchive(!isArchived)) },
+                            colors = if (isArchived) ButtonDefaults.textButtonColors(containerColor = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) else ButtonDefaults.textButtonColors(),
+                        ) {
+                            Crossfade(isArchived) { archived ->
+                                if (!archived)
+                                    Icon(
+                                        imageVector = Icons.Outlined.Archive,
+                                        contentDescription = stringResource(Res.string.archive_action)
+                                    )
+                                else
+                                    Icon(
+                                        imageVector = Icons.Outlined.Archive,
+                                        contentDescription = stringResource(Res.string.archive_restore)
+                                    )
                             }
                         }
 
@@ -162,7 +159,6 @@ private fun DetailsTopBar_Journals_Preview() {
             isLoading = false,
             isPinned = false,
             isArchived = false,
-            canArchive = true,
             onAction = {},
             spectacledVariant = SpectacledVariant.JOURNALS
         )
@@ -180,7 +176,6 @@ private fun DetailsTopBar_Notes_Preview() {
             isLoading = false,
             isPinned = false,
             isArchived = false,
-            canArchive = true,
             onAction = {},
             spectacledVariant = SpectacledVariant.NOTES
         )
@@ -197,7 +192,6 @@ private fun DetailsTopBar_Notes_pinned_archived_Preview() {
             isLoading = false,
             isPinned = true,
             isArchived = true,
-            canArchive = true,
             onAction = {},
             spectacledVariant = SpectacledVariant.NOTES
         )
@@ -214,7 +208,6 @@ private fun DetailsTopBar_readonly_Preview() {
             isLoading = true,
             isPinned = true,
             isArchived = false,
-            canArchive = true,
             onAction = {},
             spectacledVariant = SpectacledVariant.TASKS
         )
@@ -233,7 +226,6 @@ private fun DetailsTopBar_TASKS_with_color_Preview() {
                 isLoading = true,
                 isPinned = true,
                 isArchived = false,
-                canArchive = true,
                 onAction = {},
                 spectacledVariant = SpectacledVariant.TASKS
             )

@@ -57,12 +57,7 @@ fun ListScreenNotes(
 
     val lazyStaggeredGridState: LazyStaggeredGridState = rememberLazyStaggeredGridState()
     val reorderableLazyListState = rememberReorderableLazyStaggeredGridState(lazyStaggeredGridState) { from, to ->
-        // Resolved by key: the pinned section above the entries shifts their index in the grid.
-        val fromIndex = dragAndDropList.indexOfFirst { it.uid == from.key }
-        val toIndex = dragAndDropList.indexOfFirst { it.uid == to.key }
-        if (fromIndex == -1 || toIndex == -1)
-            return@rememberReorderableLazyStaggeredGridState
-        onAction(ListAction.OnUpdateOrderNo(fromIndex, toIndex))
+        onAction(ListAction.OnUpdateOrderNo(from.index, to.index))
         hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
     }
 
@@ -157,31 +152,7 @@ fun ListScreenNotes(
         // using mutableStateList instead of grouped list for drag and drop
         // this allows us to directly manipulate the list and avoid jitter
         if(state.listSortedBy == ListSortedBy.DRAGANDDROP && !state.showSearchBar) {
-
-            // PINNED (not part of the drag-and-drop feed, so these can't be reordered)
-            val otherSections = state.sections.filter {
-                it.kind == ListSection.Kind.PINNED || it.kind == ListSection.Kind.ARCHIVED || it.kind == ListSection.Kind.TRASHBIN
-            }
-            listSections(
-                sections = otherSections.filter { it.kind == ListSection.Kind.PINNED },
-                collapsedGroups = state.listCollapsedGroups,
-                onToggleGroup = { onAction(ListAction.OnToggleListGroupExpanded(it)) },
-                onRequestEmptyTrashbin = { onAction(ListAction.OnShowEmptyTrashbinDialog(true)) }
-            ) { icalEntry, section, index ->
-                getNoteListItem(
-                    icalEntry = icalEntry,
-                    subtasks = state.subtasks[icalEntry.uid] ?: emptyList(),
-                    index = index,
-                    lastIndex = section.entries.lastIndex
-                )
-            }
-
-            // dragAndDropList is refreshed slightly after the state. An entry that was just pinned,
-            // archived or deleted would be in both for a moment, and duplicate keys crash the grid.
-            val otherUids = otherSections.flatMap { it.entries }.mapTo(mutableSetOf()) { it.uid }
-            val reorderableEntries = dragAndDropList.filter { it.uid !in otherUids }
-
-            itemsIndexed(reorderableEntries, key = { _, note -> note.uid }) { index, icalEntry ->
+            itemsIndexed(dragAndDropList, key = { _, note -> note.uid }) { index, icalEntry ->
 
                 ReorderableItem(
                     state = reorderableLazyListState,
@@ -202,7 +173,7 @@ fun ListScreenNotes(
                         icalEntry = icalEntry,
                         subtasks = state.subtasks[icalEntry.uid] ?: emptyList(),
                         index = index,
-                        lastIndex = reorderableEntries.lastIndex,
+                        lastIndex = dragAndDropList.lastIndex,
                         isDragging = isDragging,
                         interactionSource = remember { MutableInteractionSource() },
                         dragHandle = {

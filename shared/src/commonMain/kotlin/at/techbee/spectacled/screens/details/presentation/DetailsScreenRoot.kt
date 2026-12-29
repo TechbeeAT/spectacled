@@ -382,8 +382,7 @@ fun DetailsScreenRoot(
                     canWriteContent = detailsState.allowEditing(),
                     isLoading = detailsState.isLoading,
                     isPinned = detailsState.icalEntry.categories.any { it == IcalEntry.PINNED_CATEGORY },
-                    isArchived = detailsState.icalEntry.isArchived(),
-                    canArchive = !detailsState.icalEntry.isTask(),
+                    isArchived = detailsState.icalEntry.categories.any { it == IcalEntry.ARCHIVED_CATEGORY },
                     onAction = { action -> detailsViewModel.onAction(action) },
                     removeHorizontalWindowInsets = removeSafeAreaPaddingValues
                 )
