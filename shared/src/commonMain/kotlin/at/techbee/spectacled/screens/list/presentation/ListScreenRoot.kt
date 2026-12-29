@@ -413,7 +413,7 @@ fun ListScreenRoot(
                     AnimatedVisibility(state.showListFilterRow) {
                         ListFilterElement(
                             listFilterCriteria = state.listFilterCriteria,
-                            allCategories = state.icalEntries.flatMap { it.categories }.distinct(),
+                            allCategories = state.icalEntries.flatMap { it.categoriesWithoutSystemCategories }.distinct(),
                             calendarComponent = state.spectacledVariant.mainCalendarComponent,
                             onListFilterCriteriaChanged = { listViewModel.onAction(ListAction.OnListFilterCriteriaChanged(it)) },
                             modifier = Modifier.padding(horizontal = 8.dp)

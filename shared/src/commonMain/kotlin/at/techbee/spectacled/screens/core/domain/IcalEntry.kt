@@ -144,7 +144,8 @@ data class IcalEntry(
 
         fun getRandomUUID() = Uuid.random().toString()
 
-        fun getSystemCatgories() = listOf(PINNED_CATEGORY, ARCHIVED_CATEGORY)
+        /** Categories that only carry app state: never shown, offered or suggested as user categories. */
+        val SYSTEM_CATEGORIES = setOf(PINNED_CATEGORY, ARCHIVED_CATEGORY)
     }
 
     fun isNote() = calendarComponent == CalendarComponent.VJOURNAL && dtStart == null
@@ -163,7 +164,6 @@ data class IcalEntry(
     fun isPinned() = categories.any { category -> category == PINNED_CATEGORY}
     fun isArchived() = categories.any { category -> category == ARCHIVED_CATEGORY}
 
-
     fun isDoneOrCancelled() = isTask() && (percentComplete == 100L || status == Status.COMPLETED || status == Status.CANCELLED)
 
     /**
@@ -174,7 +174,7 @@ data class IcalEntry(
     fun isProgressLocked() = isTask() && status == Status.CANCELLED
 
     val categoriesWithoutSystemCategories: List<String>
-        get() = categories.filter { it !in getSystemCatgories() }
+        get() = categories.filter { it !in SYSTEM_CATEGORIES }
 
     fun withProgressUpdated(newPercent: Long): IcalEntry {
 
@@ -284,10 +284,12 @@ data class IcalEntry(
     /**
      * Like the list screen, the full criteria only apply to top level entries: a subtask is shown
      * with its parent as long as it isn't hidden as completed, even if it carries no category or
-     * status of its own.
+     * status of its own. Archived entries are never shown in the widget, whatever the criteria.
      */
     fun matchesWidgetFilter(listFilterCriteria: ListFilterCriteria): Boolean =
-        if (parentUid == null)
+        if (isArchived())
+            false
+        else if (parentUid == null)
             this.matches(listFilterCriteria)
         else
             !(listFilterCriteria.hideCompletedTasks && isDoneOrCancelled())

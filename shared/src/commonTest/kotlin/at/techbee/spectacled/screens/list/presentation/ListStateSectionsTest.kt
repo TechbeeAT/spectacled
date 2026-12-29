@@ -50,6 +50,42 @@ class ListStateSectionsTest {
         assertFalse(state.isDisplayEmpty)
     }
 
+    /** Archived entries get their own section right above the trashbin, whichever section they would
+     *  be in otherwise - except for deleted ones, which stay in the trashbin. */
+    @Test
+    fun archivedEntriesGoToTheirOwnSectionAboveTrashbin() {
+        val archived = listOf(IcalEntry.ARCHIVED_CATEGORY)
+        val plainNote = IcalEntry.newNote()
+        val archivedNote = IcalEntry.newNote().copy(categories = archived)
+        val archivedPinnedNote = IcalEntry.newNote().copy(categories = archived + IcalEntry.PINNED_CATEGORY)
+        val archivedJournal = IcalEntry.newJournal().copy(categories = archived)
+        val deletedArchivedNote = IcalEntry.newNote().copy(categories = archived, syncState = SyncState.LOCAL_DELETED)
+
+        ListSortedBy.entries.forEach { sortedBy ->
+            val state = ListState(
+                icalEntries = listOf(plainNote, archivedNote, archivedPinnedNote, archivedJournal, deletedArchivedNote),
+                spectacledVariant = SpectacledVariant.NOTES,
+                listSortedBy = sortedBy
+            ).recompute()
+
+            assertEquals(
+                listOf(ListSection.Kind.ARCHIVED, ListSection.Kind.TRASHBIN),
+                state.sections.takeLast(2).map { it.kind }
+            )
+            assertEquals(
+                setOf(archivedNote.uid, archivedPinnedNote.uid, archivedJournal.uid),
+                state.sections.single { it.kind == ListSection.Kind.ARCHIVED }.entries.map { it.uid }.toSet()
+            )
+            assertEquals(
+                listOf(deletedArchivedNote.uid),
+                state.sections.single { it.kind == ListSection.Kind.TRASHBIN }.entries.map { it.uid }
+            )
+            assertTrue(state.sections.none { it.kind == ListSection.Kind.PINNED })
+            // Neither drag-and-drop nor "select all" reaches archived entries.
+            assertEquals(listOf(plainNote.uid), state.displayedEntries.map { it.uid })
+        }
+    }
+
     /** Sorting tasks by due date routes a task without a due date to the no-criteria section instead
      *  of bucketing it under "now" (the previous `?: IcsDateTime.now()` behaviour). */
     @Test

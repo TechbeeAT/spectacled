@@ -75,7 +75,7 @@ fun CategorySelectionBottomSheet(
     val categoriesToShow by derivedStateOf {
         allCategories
             .asSequence()
-            .filter { it !in IcalEntry.getSystemCatgories() }
+            .filter { it !in IcalEntry.SYSTEM_CATEGORIES }
             .filter { !it.startsWith(AI_BATCH_CATEGORY_PREFIX) }
             .filter { searchQuery.isBlank() || it.contains(searchQuery, true) }
             .sortedBy { it.uppercase() }

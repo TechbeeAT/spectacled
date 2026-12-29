@@ -339,9 +339,9 @@ class ListViewModel(
         val calendarId = state.value.calendar.id
         val batchCategory = newAiBatchCategory()
         // Existing topical categories, so the AI prefers reusing them over near-duplicates. Exclude
-        // the pinned marker and per-generation AI batch tags - they aren't topics.
+        // the system markers (pinned, archived) and per-generation AI batch tags - they aren't topics.
         val existingCategories = state.value.allCategories
-            .filter { it != IcalEntry.PINNED_CATEGORY && !it.startsWith(AI_BATCH_CATEGORY_PREFIX) }
+            .filter { it !in IcalEntry.SYSTEM_CATEGORIES && !it.startsWith(AI_BATCH_CATEGORY_PREFIX) }
 
         // Claude API network call + inserts - keep off the Main dispatcher. The top-level entry kind
         // is decided by which list we're on (spectacledVariant), not by the AI.
