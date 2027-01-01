@@ -116,11 +116,20 @@ data class ListState(
 
     /**
      * All entries currently shown in the grouped/no-criteria body (everything except pinned,
-     * archived and the trashbin). Backs the drag-and-drop feed and "select all".
+     * archived and the trashbin). Backs "select all".
      */
     val displayedEntries: List<IcalEntry>
         get() = sections
             .filter { it.kind == ListSection.Kind.GROUPED || it.kind == ListSection.Kind.NO_CRITERIA }
+            .flatMap { it.entries }
+
+    /**
+     * The entries the user can reorder by drag-and-drop. Leaves out the no-criteria section (e.g. dated
+     * journals in the notes list), which is shown on its own below, like under any other sorting.
+     */
+    val draggableEntries: List<IcalEntry>
+        get() = sections
+            .filter { it.kind == ListSection.Kind.GROUPED }
             .flatMap { it.entries }
 
     /** True when there is nothing to show outside the trashbin (drives the empty-state overlay). */
@@ -129,12 +138,13 @@ data class ListState(
 
     fun recompute(): ListState {
         val baseList = getBaseList(icalEntries)
-        val filteredList = getFilteredList(baseList)
+        val subtasks = getSubtasksLogic(icalEntries)
+        val filteredList = getFilteredList(baseList, subtasks.keys)
         val sortedList = getSortedList(filteredList)
 
         return this.copy(
             sections = buildSections(sortedList),
-            subtasks = getSubtasksLogic(icalEntries)
+            subtasks = subtasks
         )
     }
 
@@ -155,16 +165,25 @@ data class ListState(
                         if(listFilterCriteria.hideCompletedTasks && it.isDoneOrCancelled())
                             return@filter false
 
-                        return@filter true
+                        val matchesQuery = listFilterCriteria.searchQuery.isNullOrBlank()
+                                || it.summary?.contains(listFilterCriteria.searchQuery, ignoreCase = true) == true
+                                || it.description?.contains(listFilterCriteria.searchQuery, ignoreCase = true) == true
+
+                        return@filter matchesQuery
                     }
                     .sortedBy { it.orderNo ?: it.created.instant.toEpochMilliseconds() }
                     .groupBy { it.parentUid!! }
 
-    private fun getFilteredList(icalEntries: List<IcalEntry>): List<IcalEntry> {
+    private fun getFilteredList(icalEntries: List<IcalEntry>, matchingSubtaskUIDs: Set<String>): List<IcalEntry> {
         // Early exit if no filter is active
         if (!listFilterCriteria.anyFilterActive()) return icalEntries
 
-        return icalEntries.filter { it.matches(listFilterCriteria) }
+        // A matching subtask only stands in for the search text: the entry itself must still pass all other filters.
+        val criteriaWithoutSearch = listFilterCriteria.copy(searchQuery = null)
+        return icalEntries.filter {
+            it.matches(listFilterCriteria)
+                    || (it.uid in matchingSubtaskUIDs && it.matches(criteriaWithoutSearch))
+        }
     }
 
 
@@ -209,14 +228,14 @@ data class ListState(
      * @param entries  the already filtered + sorted
      */
     private fun buildSections(entries: List<IcalEntry>): List<ListSection> {
-        val (trashbin, notTrashbin) = entries.partition { it.syncState.isDeletedState() }
+        val [trashbin, notTrashbin] = entries.partition { it.syncState.isDeletedState() }
         // archived wins over pinned: the pin is kept and takes effect again once the entry is restored
-        val (archived, active) = notTrashbin.partition { it.isArchived() }
+        val [archived, active] = notTrashbin.partition { it.isArchived() }
         // Only the notes variant shows pinned entries separately, and not under drag-and-drop: there the
         // user decides what is on top, so pinned entries are ordered along with all others.
         val showPinned = spectacledVariant == SpectacledVariant.NOTES && listSortedBy != ListSortedBy.DRAGANDDROP
-        val (pinned, rest) = active.partition { showPinned && it.isPinned() }
-        val (noCriteria, grouped) = rest.partition { it.isNoCriteria() }
+        val [pinned, rest] = active.partition { showPinned && it.isPinned() }
+        val [noCriteria, grouped] = rest.partition { it.isNoCriteria() }
 
         return buildList {
             if (pinned.isNotEmpty()) add(
@@ -290,7 +309,7 @@ data class ListState(
     ): List<ListSection> =
         entries
             .groupBy { ListGrouping.getGrouping(groups, dateSelector(it)) }
-            .mapNotNull { (grouping, groupEntries) ->
+            .mapNotNull { [grouping, groupEntries] ->
                 // null grouping is routed to the no-criteria section, so it never reaches here.
                 if (grouping == null)
                     return@mapNotNull null
@@ -307,7 +326,7 @@ data class ListState(
     private fun daySections(entries: List<IcalEntry>): List<ListSection> =
         entries
             .groupBy { it.dtStart!!.formatLocalized(IcsDateTimeFormat.DATE) }
-            .map { (day, dayEntries) ->
+            .map { [day, dayEntries] ->
                 ListSection(key = day, header = ListSectionHeader.Raw(day), entries = dayEntries, kind = ListSection.Kind.GROUPED)
             }
 
@@ -318,7 +337,7 @@ data class ListState(
                 val dt = it.dtStart!!.toLocalDateTime()
                 "${dt.year}-${dt.month.number}"
             }
-            .map { (monthKey, monthEntries) ->
+            .map { [monthKey, monthEntries] ->
                 ListSection(
                     key = monthKey,
                     header = ListSectionHeader.Month(monthEntries.firstOrNull()?.dtStart),
