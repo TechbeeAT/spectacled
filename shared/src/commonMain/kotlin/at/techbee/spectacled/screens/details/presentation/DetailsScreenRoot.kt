@@ -453,22 +453,19 @@ fun DetailsScreenRoot(
                                 )
                             }
 
-                            if (detailsState.icalEntry.isTask() || detailsState.icalEntry.isJournal()) {
-
-                                IconButton(
-                                    onClick = {
-                                        if (detailsState.icalEntry.isTask())
-                                            detailsViewModel.onAction(DetailsAction.OnShowSheetOrDialog(DetailsSheetOrDialog.TASK_STATUS_PICKER))
-                                        else
-                                            detailsViewModel.onAction(DetailsAction.OnShowSheetOrDialog(DetailsSheetOrDialog.JOURNAL_STATUS_PICKER))
-                                    },
-                                    enabled = detailsState.allowEditing() && !detailsState.isLoading
-                                ) {
-                                    StatusWithProgressIcon(
-                                        status = detailsState.icalEntry.status,
-                                        percent = detailsState.icalEntry.percentComplete
-                                    )
-                                }
+                            IconButton(
+                                onClick = {
+                                    if (detailsState.icalEntry.isTask())
+                                        detailsViewModel.onAction(DetailsAction.OnShowSheetOrDialog(DetailsSheetOrDialog.TASK_STATUS_PICKER))
+                                    else
+                                        detailsViewModel.onAction(DetailsAction.OnShowSheetOrDialog(DetailsSheetOrDialog.JOURNAL_STATUS_PICKER))
+                                },
+                                enabled = detailsState.allowEditing() && !detailsState.isLoading
+                            ) {
+                                StatusWithProgressIcon(
+                                    status = detailsState.icalEntry.status,
+                                    percent = detailsState.icalEntry.percentComplete
+                                )
                             }
 
                             var addMoreExpanded by remember { mutableStateOf(false) }
