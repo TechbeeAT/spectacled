@@ -1,6 +1,6 @@
 [versions]
 android-compileSdk = "37"
-android-compileSdkMinor = "1"   # Compose 1.13 (AndroidX Compose 1.13) requires compileSdk 37.1
+android-compileSdkMinor = "2"   # Compose 1.13 (AndroidX Compose 1.13) requires at least compileSdk 37.1
 android-minSdk = "26"
 android-targetSdk = "37"
 appPackageBaseName = "at.techbee.spectacled"
