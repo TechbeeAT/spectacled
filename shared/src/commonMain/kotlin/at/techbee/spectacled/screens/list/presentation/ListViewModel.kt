@@ -47,7 +47,6 @@ import spectacled.shared.generated.resources.Res
 import spectacled.shared.generated.resources.ai_entries_created
 import spectacled.shared.generated.resources.ai_provider_not_configured
 import spectacled.shared.generated.resources.ai_response_failed
-import spectacled.shared.generated.resources.new_entries_hidden_by_filter
 import spectacled.shared.generated.resources.recurring_entry_read_only_snackbar
 import spectacled.shared.generated.resources.trashbin_emptied
 import spectacled.shared.generated.resources.trashbin_emptied_x_not_yet_synced
@@ -190,31 +189,23 @@ class ListViewModel(
     }
 
     /**
-     * Scrolls to the entries the user just created, see [ScrollToEntryRequests]. Called when a
-     * request or new entries arrive: a request waits until the list holds all of its entries.
+     * Scrolls to the first of the entries the user just created, see [ScrollToEntryRequests]. Called
+     * when a request or new entries arrive: a request waits until the list holds all of its entries.
      */
     private fun scrollToRequestedEntries() {
         val request = scrollToEntryRequests.pending.value ?: return
+        val state = _state.value
 
-        // Created in another calendar than the one shown (e.g. picked in the details screen).
-        if(request.calendarId != loadedCalendarId) {
-            scrollToEntryRequests.consume(request)
+        // Entries of another calendar than the one shown (e.g. picked in the details screen) never arrive here.
+        val isShownCalendar = request.calendarId == loadedCalendarId
+        if(isShownCalendar && !state.icalEntries.map { it.uid }.containsAll(request.uids))
             return
-        }
 
-        val target = _state.value.resolveScrollTarget(request.uids) ?: return
         // Both collectors call this, only the one that consumes the request acts on it.
-        if(!scrollToEntryRequests.consume(request))
-            return
-
-        target.collapsedSectionKey?.let { onToggleListGroupExpanded(it) }
-        _state.update { it.copy(scrollToUid = target.uid) }
-
-        if(target.hiddenCount > 0) {
-            viewModelScope.launch {
-                val message = getPluralString(Res.plurals.new_entries_hidden_by_filter, target.hiddenCount, target.hiddenCount)
-                _state.update { it.copy(snackbarText = message) }
-            }
+        if(scrollToEntryRequests.consume(request) && isShownCalendar) {
+            // The first one in the order of the list; none if the filter hides them all.
+            val firstShown = state.sections.flatMap { it.entries }.firstOrNull { it.uid in request.uids }
+            _state.update { it.copy(scrollToUid = firstShown?.uid) }
         }
     }
 

@@ -98,7 +98,7 @@ data class ListState(
     val draggingIcalEntryId: Long? = null,
     val scrollToDate: IcsDateTime? = null,
     val scrollToTop: Boolean = false,
-    /** Entry the list should scroll to, see [resolveScrollTarget]. Reset by the screen once handled. */
+    /** Entry the user just created, that the list should scroll to. Reset by the screen once handled. */
     val scrollToUid: String? = null,
 
     val listCollapsedGroups: Set<String> = emptySet(),
@@ -137,26 +137,6 @@ data class ListState(
     /** True when there is nothing to show outside the trashbin (drives the empty-state overlay). */
     val isDisplayEmpty: Boolean
         get() = sections.none { it.kind != ListSection.Kind.TRASHBIN && it.entries.isNotEmpty() }
-
-    /**
-     * Where to scroll for the top-level entries [uids] the user just created: the first of them the
-     * list shows. Null while the list does not hold all of them yet (they are inserted one by one).
-     */
-    fun resolveScrollTarget(uids: List<String>): ScrollTarget? {
-        val loadedUids = icalEntries.map { it.uid }.toSet()
-        if (!loadedUids.containsAll(uids))
-            return null
-
-        val shownSections = sections.filter { it.kind != ListSection.Kind.TRASHBIN }
-        val shownUids = uids.filter { uid -> shownSections.any { section -> section.entries.any { it.uid == uid } } }
-        val targetSection = shownSections.firstOrNull { section -> section.entries.any { it.uid in shownUids } }
-
-        return ScrollTarget(
-            uid = targetSection?.entries?.first { it.uid in shownUids }?.uid,
-            collapsedSectionKey = targetSection?.key?.takeIf { targetSection.header != null && it in listCollapsedGroups },
-            hiddenCount = uids.size - shownUids.size
-        )
-    }
 
     /** Whether the list renders the body from the drag-and-drop list (Notes and Tasks) instead of [sections]. */
     val rendersDragAndDropList: Boolean
@@ -430,12 +410,3 @@ data class ListState(
         SpectacledVariant.TASKS -> Res.string.grouping_no_date    // tasks without the sorted date
     }
 }
-
-data class ScrollTarget(
-    /** The entry to scroll to, null if the filter hides all of them. */
-    val uid: String?,
-    /** The collapsed section that holds [uid] and has to be expanded first. */
-    val collapsedSectionKey: String?,
-    /** How many of the requested entries the current filter hides. */
-    val hiddenCount: Int
-)
