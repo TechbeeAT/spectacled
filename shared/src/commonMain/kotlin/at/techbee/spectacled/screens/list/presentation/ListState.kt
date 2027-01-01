@@ -129,12 +129,13 @@ data class ListState(
 
     fun recompute(): ListState {
         val baseList = getBaseList(icalEntries)
-        val filteredList = getFilteredList(baseList)
+        val subtasks = getSubtasksLogic(icalEntries)
+        val filteredList = getFilteredList(baseList, subtasks.keys)
         val sortedList = getSortedList(filteredList)
 
         return this.copy(
             sections = buildSections(sortedList),
-            subtasks = getSubtasksLogic(icalEntries)
+            subtasks = subtasks
         )
     }
 
@@ -155,16 +156,23 @@ data class ListState(
                         if(listFilterCriteria.hideCompletedTasks && it.isDoneOrCancelled())
                             return@filter false
 
+                        val matchesQuery = listFilterCriteria.searchQuery.isNullOrBlank()
+                                || it.summary?.contains(listFilterCriteria.searchQuery, ignoreCase = true) == true
+                                || it.description?.contains(listFilterCriteria.searchQuery, ignoreCase = true) == true
+
+                        if (!matchesQuery)
+                            return@filter false
+
                         return@filter true
                     }
                     .sortedBy { it.orderNo ?: it.created.instant.toEpochMilliseconds() }
                     .groupBy { it.parentUid!! }
 
-    private fun getFilteredList(icalEntries: List<IcalEntry>): List<IcalEntry> {
+    private fun getFilteredList(icalEntries: List<IcalEntry>, matchingSubtaskUIDs: Set<String>): List<IcalEntry> {
         // Early exit if no filter is active
         if (!listFilterCriteria.anyFilterActive()) return icalEntries
 
-        return icalEntries.filter { it.matches(listFilterCriteria) }
+        return icalEntries.filter { it.matches(listFilterCriteria) || it.uid in matchingSubtaskUIDs }
     }
 
 
