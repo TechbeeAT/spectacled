@@ -38,7 +38,6 @@ import androidx.glance.state.PreferencesGlanceStateDefinition
 import at.techbee.spectacled.SpectacledVariant
 import at.techbee.spectacled.screens.core.domain.Calendar
 import at.techbee.spectacled.screens.core.domain.HomeCollection
-import at.techbee.spectacled.screens.core.domain.IcalEntry
 import at.techbee.spectacled.screens.core.domain.Principal
 import at.techbee.spectacled.screens.core.domain.repository.CalendarRepository
 import at.techbee.spectacled.screens.core.domain.repository.IcalEntryRepository
@@ -120,8 +119,8 @@ class SpectacledWidgetConfigActivity : ComponentActivity(), KoinComponent {
                 }
                 icalEntryRepository.getIcalEntriesByCalendarFlow(calendarId).collect { icalEntries ->
                     value = icalEntries
-                        .flatMap { it.categories }
-                        .filter { it != IcalEntry.PINNED_CATEGORY }
+                        .filterNot { it.isArchived() }   // never shown in the widget
+                        .flatMap { it.categoriesWithoutSystemCategories }
                         .distinct()
                         .sorted()
                 }

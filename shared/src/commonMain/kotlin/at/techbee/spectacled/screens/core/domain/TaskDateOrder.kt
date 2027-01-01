@@ -3,6 +3,7 @@ package at.techbee.spectacled.screens.core.domain
 import at.techbee.spectacled.screens.core.data.ics.IcsDateTime
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
@@ -34,7 +35,7 @@ fun keepStartBeforeDue(
     edited: EditedTaskDate,
     previousDtStart: IcsDateTime?,
     previousDue: IcsDateTime?,
-    deviceTimeZone: TimeZone = TimeZone.currentSystemDefault()
+    deviceTimeZone: TimeZone = TimeZoneContext.System.currentTimeZone()
 ): Pair<IcsDateTime?, IcsDateTime?> {
 
     if (dtStart == null || due == null)

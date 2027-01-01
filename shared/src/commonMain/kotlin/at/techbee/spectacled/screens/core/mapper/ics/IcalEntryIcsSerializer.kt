@@ -14,7 +14,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.UtcOffset
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.number
-import kotlinx.datetime.offsetAt
+import kotlinx.datetime.offsetIn
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -283,11 +283,11 @@ private fun timeZoneObservanceBlock(
 private fun findTransition(timeZone: TimeZone, before: Instant, after: Instant): Instant {
     var lo = before
     var hi = after
-    val loOffset = timeZone.offsetAt(lo)
+    val loOffset = lo.offsetIn(timeZone)
 
     while (hi - lo > 60.seconds) {
         val mid = lo + (hi - lo) / 2
-        if (timeZone.offsetAt(mid) == loOffset) lo = mid else hi = mid
+        if (mid.offsetIn(timeZone) == loOffset) lo = mid else hi = mid
     }
     return hi
 }
@@ -307,8 +307,8 @@ private fun generateVTimeZone(timeZone: TimeZone, instants: List<Instant>): List
     instants.map { it.toLocalDateTime(timeZone).year }.toSet().sorted().forEach { year ->
         val sampleA = LocalDate(year, 1, 15).atStartOfDayIn(TimeZone.UTC)
         val sampleB = LocalDate(year, 7, 15).atStartOfDayIn(TimeZone.UTC)
-        val offsetA = timeZone.offsetAt(sampleA)
-        val offsetB = timeZone.offsetAt(sampleB)
+        val offsetA = sampleA.offsetIn(timeZone)
+        val offsetB = sampleB.offsetIn(timeZone)
 
         if (offsetA == offsetB) {
             // No DST observed this year - a single fixed offset applies, same as always.

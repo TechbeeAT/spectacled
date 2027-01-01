@@ -47,6 +47,7 @@ sealed interface ListAction {
     data class OnGoToSelectedDate(val selectedDate: IcsDateTime?): ListAction
     data class OnToggleListGroupExpanded(val listGroup: String): ListAction
     data class OnTogglePinEntry(val pin: Boolean): ListAction
+    data class OnToggleArchiveEntry(val archive: Boolean): ListAction
     data class OnDraggingIcalEntry(val icalEntryId: Long?): ListAction
 
     data class OnScrollToTop(val scroll: Boolean): ListAction

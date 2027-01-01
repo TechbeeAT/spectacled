@@ -3,6 +3,7 @@ package at.techbee.spectacled.screens.list.presentation.datastructures
 import at.techbee.spectacled.screens.core.data.ics.IcsDateTime
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
 import org.jetbrains.compose.resources.StringResource
@@ -162,7 +163,7 @@ enum class ListGrouping(
         fun getGrouping(
             baseGroups: Set<ListGrouping>,
             icsDateTime: IcsDateTime?,
-            deviceTimeZone: TimeZone = TimeZone.currentSystemDefault(),
+            deviceTimeZone: TimeZone = TimeZoneContext.System.currentTimeZone(),
             now: Instant = Clock.System.now()
         ): ListGrouping? {
             if (icsDateTime == null) return null

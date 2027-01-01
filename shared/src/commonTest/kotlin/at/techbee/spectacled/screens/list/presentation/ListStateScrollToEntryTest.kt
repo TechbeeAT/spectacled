@@ -63,6 +63,28 @@ class ListStateScrollToEntryTest {
         assertNull(state.copy(listCollapsedGroups = setOf(LIST_COLLAPSED_GROUP_TRASHBIN)).renderedIndexOf(deleted.uid, dragAndDropList))
     }
 
+    /** Notes under drag-and-drop: the drag-and-drop list holds the grouped notes only; "Other"
+     *  (a dated journal) and the archive follow it as sections. */
+    @Test
+    fun renderedIndexCountsTheSectionsBelowTheNotesDragAndDropList() {
+        val note = IcalEntry.newNote().copy(summary = "note", orderNo = 1L)
+        val datedJournal = IcalEntry.newJournal()
+        val archived = IcalEntry.newNote().copy(summary = "archived", categories = listOf(IcalEntry.ARCHIVED_CATEGORY))
+        val state = ListState(
+            icalEntries = listOf(note, datedJournal, archived),
+            spectacledVariant = SpectacledVariant.NOTES,
+            listSortedBy = ListSortedBy.DRAGANDDROP
+        ).recompute()
+        val dragAndDropList = state.draggableEntries
+
+        assertEquals(listOf(note.uid), dragAndDropList.map { it.uid })
+        assertEquals(0, state.renderedIndexOf(note.uid, dragAndDropList))
+        // one drag-and-drop item, then the "Other" header
+        assertEquals(2, state.renderedIndexOf(datedJournal.uid, dragAndDropList))
+        // ... "Other" with one entry, then the archive header
+        assertEquals(4, state.renderedIndexOf(archived.uid, dragAndDropList))
+    }
+
     @Test
     fun scrollTargetWaitsUntilAllEntriesAreInTheList() {
         assertNull(notesState(noteA).resolveScrollTarget(listOf(noteA.uid, noteB.uid)))

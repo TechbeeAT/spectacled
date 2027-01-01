@@ -219,7 +219,7 @@ class ListViewModel(
     }
 
     /**
-     * Re-seeds [dragAndDropList] from the entries the state currently displays.
+     * Re-seeds [dragAndDropList] from the reorderable entries of the current state.
      * The drag-and-drop list is a snapshot list the UI mutates directly while dragging (that is what
      * keeps the reorder jitter-free), so it is not derived from the state automatically.
      *
@@ -227,7 +227,7 @@ class ListViewModel(
      * see the empty or unsorted intermediate states.
      */
     private fun refreshDragAndDropList() {
-        val entries = _state.value.displayedEntries.sortedBy { icalEntry -> icalEntry.orderNo ?: Long.MAX_VALUE }
+        val entries = _state.value.draggableEntries.sortedBy { icalEntry -> icalEntry.orderNo ?: Long.MAX_VALUE }
         Snapshot.withMutableSnapshot {
             dragAndDropList.clear()
             dragAndDropList.addAll(entries)
@@ -328,6 +328,7 @@ class ListViewModel(
             is ListAction.OnDeriveEntriesFromText -> deriveEntriesFromText(action.text, action.createSubtasks)
             is ListAction.OnUpdateCategoryOfSelected -> { onUpdateCategoryOfSelectedItems(action.addCategory, action.removeCategory) }
             is ListAction.OnTogglePinEntry -> { onUpdatePinOfSelectedItems(action.pin) }
+            is ListAction.OnToggleArchiveEntry -> { onUpdateArchiveOfSelectedItems(action.archive) }
             is ListAction.OnGoToSelectedDate -> { onGoToDate(action.selectedDate) }
             is ListAction.OnToggleProgress -> { onUpdateProgress(action.icalEntryId) }
             is ListAction.OnScrollToTop -> { _state.update { it.copy(scrollToTop = action.scroll) }}
@@ -377,9 +378,9 @@ class ListViewModel(
         val calendarId = state.value.calendar.id
         val batchCategory = newAiBatchCategory()
         // Existing topical categories, so the AI prefers reusing them over near-duplicates. Exclude
-        // the pinned marker and per-generation AI batch tags - they aren't topics.
+        // the system markers (pinned, archived) and per-generation AI batch tags - they aren't topics.
         val existingCategories = state.value.allCategories
-            .filter { it != IcalEntry.PINNED_CATEGORY && !it.startsWith(AI_BATCH_CATEGORY_PREFIX) }
+            .filter { it !in IcalEntry.SYSTEM_CATEGORIES && !it.startsWith(AI_BATCH_CATEGORY_PREFIX) }
 
         // Claude API network call + inserts - keep off the Main dispatcher. The top-level entry kind
         // is decided by which list we're on (spectacledVariant), not by the AI.
@@ -439,6 +440,13 @@ class ListViewModel(
             onUpdateCategoryOfSelectedItems(null, IcalEntry.PINNED_CATEGORY)
     }
 
+    private fun onUpdateArchiveOfSelectedItems(archive: Boolean) {
+        if(archive)
+            onUpdateCategoryOfSelectedItems(IcalEntry.ARCHIVED_CATEGORY, null)
+        else
+            onUpdateCategoryOfSelectedItems(null, IcalEntry.ARCHIVED_CATEGORY)
+    }
+
     private fun onUpdateCategoryOfSelectedItems(addCategory: String?, removeCategory: String?) {
 
         if(!state.value.calendar.canWriteContent())
@@ -468,6 +476,8 @@ class ListViewModel(
                     }
                 }
             }
+            syncTrigger.requestImmediate(listOf(_state.value.calendar.id))
+            syncTrigger.triggerWidgetUpdate()
         }
     }
 

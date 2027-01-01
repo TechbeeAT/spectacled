@@ -88,7 +88,7 @@ fun TaskListItem(
     val hasMetaInfo = icalEntry.dtStart != null ||
             icalEntry.due != null ||
             icalEntry.status in listOf(Status.CANCELLED, Status.DRAFT) ||
-            icalEntry.categories.isNotEmpty() ||
+            icalEntry.categoriesWithoutSystemCategories.isNotEmpty() ||
             icalEntry.syncState.isConflictState()
 
     LaunchedEffect(deletePending) {
@@ -215,7 +215,7 @@ fun TaskListItem(
                                         )
                                     }
 
-                                    icalEntry.categories.forEach { category ->
+                                    icalEntry.categoriesWithoutSystemCategories.forEach { category ->
                                         MetaInfoCard(
                                             icon = Icons.AutoMirrored.Outlined.Label,
                                             iconContentDescription = stringResource(Res.string.category),

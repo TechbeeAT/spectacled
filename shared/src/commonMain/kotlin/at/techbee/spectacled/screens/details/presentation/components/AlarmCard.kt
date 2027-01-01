@@ -35,7 +35,7 @@ import at.techbee.spectacled.screens.core.formatLocalized
 import at.techbee.spectacled.screens.core.getPlatform
 import at.techbee.spectacled.screens.details.presentation.DetailsAction
 import at.techbee.spectacled.theme.AppTheme
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import org.jetbrains.compose.resources.stringResource
 import spectacled.shared.generated.resources.Res
 import spectacled.shared.generated.resources.alarm
@@ -89,7 +89,7 @@ fun AlarmCard(
                         text = when {
                             triggerTime != null -> stringResource(
                                 Res.string.alarm_fires_at,
-                                IcsDateTime(triggerTime, isDateOnly = false, timeZone = TimeZone.currentSystemDefault()).formatLocalized(IcsDateTimeFormat.DATE_TIME)
+                                IcsDateTime(triggerTime, isDateOnly = false, timeZone = TimeZoneContext.System.currentTimeZone()).formatLocalized(IcsDateTimeFormat.DATE_TIME)
                             )
                             // Relative, but the entry has no start/due (anymore) to relate to.
                             alarm.trigger is AlarmTrigger.Relative -> stringResource(

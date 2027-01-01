@@ -29,7 +29,8 @@ fun ScrollToEntryEffect(state: ListState, dragAndDropList: List<IcalEntry>, lazy
 fun ScrollToEntryEffect(state: ListState, dragAndDropList: List<IcalEntry>, lazyStaggeredGridState: LazyStaggeredGridState, onAction: (ListAction) -> Unit) =
     ScrollToEntryEffect(
         state, dragAndDropList, lazyStaggeredGridState, onAction,
-        isOnScreen = { uid -> lazyStaggeredGridState.layoutInfo.visibleItemsInfo.any { it.key == uid } },
+        // The notes drag-and-drop list keys its items differently, see ListScreenNotes.
+        isOnScreen = { uid -> lazyStaggeredGridState.layoutInfo.visibleItemsInfo.any { it.key == uid || it.key == "draganddrop_$uid" } },
         scrollToItem = { lazyStaggeredGridState.animateScrollToItem(it) }
     )
 

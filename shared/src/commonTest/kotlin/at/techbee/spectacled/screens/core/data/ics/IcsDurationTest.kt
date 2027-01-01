@@ -1,6 +1,6 @@
 package at.techbee.spectacled.screens.core.data.ics
 
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -46,7 +46,7 @@ class IcsDurationTest {
 
     @Test
     fun addTo_exactAndNominalComponents() {
-        val viennaZone = TimeZone.of("Europe/Vienna")
+        val viennaZone = TimeZoneContext.System.get("Europe/Vienna")
         // 2026-03-29 is the DST switch in Vienna (02:00 -> 03:00), that day has 23 hours.
         val afterSwitch = Instant.parse("2026-03-29T07:00:00Z")      // 09:00 CEST
 

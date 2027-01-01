@@ -2,6 +2,7 @@ package at.techbee.spectacled.screens.core.domain
 
 import androidx.compose.ui.state.ToggleableState
 import at.techbee.spectacled.screens.core.data.ics.RawIcsProperty
+import at.techbee.spectacled.screens.list.presentation.datastructures.ListFilterCriteria
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -77,6 +78,40 @@ class IcalEntryTest {
         assertFalse(IcalEntry.newNote().isPinned())
         assertFalse(IcalEntry.newNote().copy(categories = listOf("Other")).isPinned())
         assertTrue(IcalEntry.newNote().copy(categories = listOf("Other", IcalEntry.PINNED_CATEGORY)).isPinned())
+    }
+
+    @Test
+    fun archivedIsDrivenByTheArchiveCategory() {
+        assertFalse(IcalEntry.newNote().copy(categories = listOf("Other")).isArchived())
+        assertTrue(IcalEntry.newNote().copy(categories = listOf("Other", IcalEntry.ARCHIVED_CATEGORY)).isArchived())
+    }
+
+    @Test
+    fun onlyNotesCanBePinnedOrArchived() {
+        listOf(IcalEntry.newJournal(), IcalEntry.newTask()).forEach { entry ->
+            val marked = entry.copy(categories = IcalEntry.SYSTEM_CATEGORIES.toList())
+            assertFalse(marked.isPinned())
+            assertFalse(marked.isArchived())
+        }
+    }
+
+    @Test
+    fun systemCategoriesAreHiddenFromUserCategories() {
+        val note = IcalEntry.newNote().copy(
+            categories = listOf(IcalEntry.PINNED_CATEGORY, "Other", IcalEntry.ARCHIVED_CATEGORY)
+        )
+        assertEquals(listOf("Other"), note.categoriesWithoutSystemCategories)
+    }
+
+    @Test
+    fun archivedEntriesNeverMatchTheWidgetFilter() {
+        val note = IcalEntry.newNote().copy(categories = listOf("Other"))
+        val archivedNote = note.copy(categories = note.categories + IcalEntry.ARCHIVED_CATEGORY)
+
+        listOf(ListFilterCriteria(), ListFilterCriteria(searchCategories = listOf("Other"))).forEach { criteria ->
+            assertTrue(note.matchesWidgetFilter(criteria))
+            assertFalse(archivedNote.matchesWidgetFilter(criteria))
+        }
     }
 
     @Test

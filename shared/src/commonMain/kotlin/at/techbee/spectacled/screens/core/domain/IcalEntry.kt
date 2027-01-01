@@ -22,8 +22,6 @@ import spectacled.shared.generated.resources.status_draft
 import spectacled.shared.generated.resources.status_final
 import spectacled.shared.generated.resources.status_in_process
 import spectacled.shared.generated.resources.status_needs_action
-import kotlin.time.ExperimentalTime
-import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 
@@ -54,7 +52,6 @@ enum class SyncState {
 }
 
 
-@OptIn(ExperimentalUuidApi::class, ExperimentalTime::class)
 data class IcalEntry(
     val id: Long = 0L,
     val calendarId: Long = 0L,
@@ -91,6 +88,7 @@ data class IcalEntry(
     companion object {
 
         const val PINNED_CATEGORY = "\uD83D\uDCCC"
+        const val ARCHIVED_CATEGORY = "\uD83D\uDDC3\uFE0F"
 
         /**
          * iCalendar properties that make an entry part of a recurring series. This app has no
@@ -142,6 +140,9 @@ data class IcalEntry(
         )
 
         fun getRandomUUID() = Uuid.random().toString()
+
+        /** Categories that only carry app state: never shown, offered or suggested as user categories. */
+        val SYSTEM_CATEGORIES = setOf(PINNED_CATEGORY, ARCHIVED_CATEGORY)
     }
 
     fun isNote() = calendarComponent == CalendarComponent.VJOURNAL && dtStart == null
@@ -157,7 +158,8 @@ data class IcalEntry(
      */
     fun isRecurring() = extraProperties.any { it.name.uppercase() in RECURRENCE_PROPERTY_NAMES }
 
-    fun isPinned() = categories.any { category -> category == PINNED_CATEGORY}
+    fun isPinned() = this.isNote() && categories.any { category -> category == PINNED_CATEGORY}
+    fun isArchived() = this.isNote()&&  categories.any { category -> category == ARCHIVED_CATEGORY}
 
     fun isDoneOrCancelled() = isTask() && (percentComplete == 100L || status == Status.COMPLETED || status == Status.CANCELLED)
 
@@ -168,8 +170,8 @@ data class IcalEntry(
      */
     fun isProgressLocked() = isTask() && status == Status.CANCELLED
 
-    val categoriesWithoutPinned: List<String>
-        get() = categories.filterNot { it == PINNED_CATEGORY }
+    val categoriesWithoutSystemCategories: List<String>
+        get() = categories.filter { it !in SYSTEM_CATEGORIES }
 
     fun withProgressUpdated(newPercent: Long): IcalEntry {
 
@@ -279,10 +281,12 @@ data class IcalEntry(
     /**
      * Like the list screen, the full criteria only apply to top level entries: a subtask is shown
      * with its parent as long as it isn't hidden as completed, even if it carries no category or
-     * status of its own.
+     * status of its own. Archived entries are never shown in the widget, whatever the criteria.
      */
     fun matchesWidgetFilter(listFilterCriteria: ListFilterCriteria): Boolean =
-        if (parentUid == null)
+        if (isArchived())
+            false
+        else if (parentUid == null)
             this.matches(listFilterCriteria)
         else
             !(listFilterCriteria.hideCompletedTasks && isDoneOrCancelled())

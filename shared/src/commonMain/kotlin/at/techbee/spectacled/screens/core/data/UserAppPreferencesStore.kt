@@ -21,6 +21,7 @@ const val LIST_SORTED_BY_ASCENDING = "list_sorted_by_ascending"
 const val LIST_LAYOUT = "list_layout"
 const val LIST_COLLAPSED_GROUPS = "list_collapsed_groups"
 const val LIST_COLLAPSED_GROUP_TRASHBIN = "list_collapsed_group_trashbin"
+const val LIST_COLLAPSED_GROUP_ARCHIVED = "list_collapsed_group_archived"
 const val LIST_COLLAPSED_GROUP_PINNED = "list_collapsed_group_pinned"
 const val LIST_COLLAPSED_GROUP_NO_CRITERIA = "list_collapsed_group_no_criteria"
 const val LIST_FILTER_CRITERIA = "list_filter_criteria"
@@ -107,7 +108,7 @@ interface UserAppPreferencesStore {
 
     var listCollapsedGroups: Set<String>
         get() = this.load(LIST_COLLAPSED_GROUPS)
-            ?.split("|")?.toSet() ?: setOf(LIST_COLLAPSED_GROUP_NO_CRITERIA, LIST_COLLAPSED_GROUP_TRASHBIN)
+            ?.split("|")?.toSet() ?: setOf(LIST_COLLAPSED_GROUP_NO_CRITERIA, LIST_COLLAPSED_GROUP_ARCHIVED, LIST_COLLAPSED_GROUP_TRASHBIN)
         set(value) = this.save(LIST_COLLAPSED_GROUPS, value.joinToString("|"))
 
     var listFilterCriteria: Map<Long, ListFilterCriteria>

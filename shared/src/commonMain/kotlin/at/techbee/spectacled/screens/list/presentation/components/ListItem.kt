@@ -217,7 +217,7 @@ fun ListItem(
                                             )
                                         }
 
-                                        icalEntry.categoriesWithoutPinned.forEach { category ->
+                                        icalEntry.categoriesWithoutSystemCategories.forEach { category ->
                                             MetaInfoCard(
                                                 icon = Icons.AutoMirrored.Outlined.Label,
                                                 iconContentDescription = stringResource(Res.string.category),

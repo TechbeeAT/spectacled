@@ -78,12 +78,12 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import at.techbee.spectacled.screens.core.data.ics.IcsDateTime
-import at.techbee.spectacled.screens.core.domain.defaultDueAfter
 import at.techbee.spectacled.screens.core.data.ics.RawIcsProperty
 import at.techbee.spectacled.screens.core.domain.Attachment
 import at.techbee.spectacled.screens.core.domain.CalendarComponent
 import at.techbee.spectacled.screens.core.domain.IcalEntry
 import at.techbee.spectacled.screens.core.domain.Status
+import at.techbee.spectacled.screens.core.domain.defaultDueAfter
 import at.techbee.spectacled.screens.core.presentation.MarkdownListContinuation
 import at.techbee.spectacled.screens.core.presentation.MarkdownTransformation
 import at.techbee.spectacled.screens.core.presentation.applyMarkdownFormat
@@ -102,7 +102,7 @@ import at.techbee.spectacled.screens.list.presentation.components.MetaInfoCard
 import at.techbee.spectacled.screens.list.presentation.components.TaskListItem
 import io.ktor.http.Url
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableColumn
 import spectacled.shared.generated.resources.Res
@@ -273,7 +273,7 @@ fun DetailsScreen(
             }
 
             AnimatedVisibility(
-                state.icalEntry.categoriesWithoutPinned.isNotEmpty() || state.icalEntry.status in listOf(
+                state.icalEntry.categoriesWithoutSystemCategories.isNotEmpty() || state.icalEntry.status in listOf(
                     Status.DRAFT,
                     Status.CANCELLED
                 )
@@ -292,7 +292,7 @@ fun DetailsScreen(
                         )
                     }
 
-                    state.icalEntry.categoriesWithoutPinned.sorted().forEach { category ->
+                    state.icalEntry.categoriesWithoutSystemCategories.sorted().forEach { category ->
 
                         MetaInfoCard(
                             icon = Icons.AutoMirrored.Outlined.Label,
@@ -778,7 +778,7 @@ private fun ListScreen_with_dtstart_and_timezone_Preview() {
     DetailsScreen(
         state = DetailsState(
             icalEntry = IcalEntry.getSampleJournal().copy(
-                dtStart = IcsDateTime.nowInZone(TimeZone.of("Europe/Vienna")),
+                dtStart = IcsDateTime.nowInZone(TimeZoneContext.System.get("Europe/Vienna")),
                 status = Status.DRAFT
             ),
             originalIcalEntry = IcalEntry.getSampleIcalEntry()
@@ -795,7 +795,7 @@ private fun ListScreen_task_Preview() {
         state = DetailsState(
             icalEntry = IcalEntry.getSampleIcalEntry().copy(
                 calendarComponent = CalendarComponent.VTODO,
-                dtStart = IcsDateTime.nowInZone(TimeZone.of("Europe/Vienna")),
+                dtStart = IcsDateTime.nowInZone(TimeZoneContext.System.get("Europe/Vienna")),
                 status = Status.IN_PROCESS,
                 percentComplete = 50
             ),

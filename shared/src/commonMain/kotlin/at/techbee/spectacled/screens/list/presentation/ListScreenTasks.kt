@@ -153,7 +153,7 @@ fun ListScreenTasks(
             }
         } else {
             listSections(
-                sections = state.sections.filter { it.kind != ListSection.Kind.TRASHBIN },
+                sections = state.sections.filter { it.kind != ListSection.Kind.ARCHIVED && it.kind != ListSection.Kind.TRASHBIN },
                 collapsedGroups = state.listCollapsedGroups,
                 onToggleGroup = { onAction(ListAction.OnToggleListGroupExpanded(it)) },
                 onRequestEmptyTrashbin = { onAction(ListAction.OnShowEmptyTrashbinDialog(true)) }
@@ -166,9 +166,9 @@ fun ListScreenTasks(
             }
         }
 
-        // TRASHBIN (shown below both the drag-and-drop and the grouped body)
+        // ARCHIVED + TRASHBIN (shown below both the drag-and-drop and the grouped body)
         listSections(
-            sections = state.sections.filter { it.kind == ListSection.Kind.TRASHBIN },
+            sections = state.sections.filter { it.kind == ListSection.Kind.ARCHIVED || it.kind == ListSection.Kind.TRASHBIN },
             collapsedGroups = state.listCollapsedGroups,
             onToggleGroup = { onAction(ListAction.OnToggleListGroupExpanded(it)) },
             onRequestEmptyTrashbin = { onAction(ListAction.OnShowEmptyTrashbinDialog(true)) }
