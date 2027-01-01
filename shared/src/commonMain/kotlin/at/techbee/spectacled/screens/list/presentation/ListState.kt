@@ -116,11 +116,20 @@ data class ListState(
 
     /**
      * All entries currently shown in the grouped/no-criteria body (everything except pinned,
-     * archived and the trashbin). Backs the drag-and-drop feed and "select all".
+     * archived and the trashbin). Backs "select all".
      */
     val displayedEntries: List<IcalEntry>
         get() = sections
             .filter { it.kind == ListSection.Kind.GROUPED || it.kind == ListSection.Kind.NO_CRITERIA }
+            .flatMap { it.entries }
+
+    /**
+     * The entries the user can reorder by drag-and-drop. Leaves out the no-criteria section (e.g. dated
+     * journals in the notes list), which is shown on its own below, like under any other sorting.
+     */
+    val draggableEntries: List<IcalEntry>
+        get() = sections
+            .filter { it.kind == ListSection.Kind.GROUPED }
             .flatMap { it.entries }
 
     /** True when there is nothing to show outside the trashbin (drives the empty-state overlay). */

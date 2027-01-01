@@ -182,7 +182,7 @@ class ListViewModel(
     }
 
     /**
-     * Re-seeds [dragAndDropList] from the entries the state currently displays.
+     * Re-seeds [dragAndDropList] from the reorderable entries of the current state.
      * The drag-and-drop list is a snapshot list the UI mutates directly while dragging (that is what
      * keeps the reorder jitter-free), so it is not derived from the state automatically.
      *
@@ -190,7 +190,7 @@ class ListViewModel(
      * see the empty or unsorted intermediate states.
      */
     private fun refreshDragAndDropList() {
-        val entries = _state.value.displayedEntries.sortedBy { icalEntry -> icalEntry.orderNo ?: Long.MAX_VALUE }
+        val entries = _state.value.draggableEntries.sortedBy { icalEntry -> icalEntry.orderNo ?: Long.MAX_VALUE }
         Snapshot.withMutableSnapshot {
             dragAndDropList.clear()
             dragAndDropList.addAll(entries)

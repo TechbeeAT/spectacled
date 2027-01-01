@@ -137,6 +137,14 @@ fun ListScreenNotes(
         }
     }
 
+    val showDragAndDropList = state.listSortedBy == ListSortedBy.DRAGANDDROP && !state.showSearchBar
+    // The sections shown below the drag-and-drop list or the grouped body. The drag-and-drop list holds
+    // only reorderable entries, so the no-criteria section ("Other") has to be added here.
+    val bottomSectionKinds = buildSet {
+        if (showDragAndDropList) add(ListSection.Kind.NO_CRITERIA)
+        add(ListSection.Kind.ARCHIVED)
+        add(ListSection.Kind.TRASHBIN)
+    }
 
     LazyVerticalStaggeredGrid(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -151,7 +159,7 @@ fun ListScreenNotes(
 
         // using mutableStateList instead of grouped list for drag and drop
         // this allows us to directly manipulate the list and avoid jitter
-        if(state.listSortedBy == ListSortedBy.DRAGANDDROP && !state.showSearchBar) {
+        if(showDragAndDropList) {
             // dragAndDropList is refreshed slightly after the state, so an entry that was just archived or
             // deleted is briefly in both. Its key must differ from the one in listSections, as duplicate
             // keys crash the grid.
@@ -188,7 +196,7 @@ fun ListScreenNotes(
             }
         } else {
             listSections(
-                sections = state.sections.filter { it.kind != ListSection.Kind.ARCHIVED && it.kind != ListSection.Kind.TRASHBIN },
+                sections = state.sections.filter { it.kind !in bottomSectionKinds },
                 collapsedGroups = state.listCollapsedGroups,
                 onToggleGroup = { onAction(ListAction.OnToggleListGroupExpanded(it)) },
                 onRequestEmptyTrashbin = { onAction(ListAction.OnShowEmptyTrashbinDialog(true)) }
@@ -203,9 +211,9 @@ fun ListScreenNotes(
             }
         }
 
-        // ARCHIVED + TRASHBIN (shown below both the drag-and-drop and the grouped body)
+        // (NO_CRITERIA +) ARCHIVED + TRASHBIN, see bottomSectionKinds
         listSections(
-            sections = state.sections.filter { it.kind == ListSection.Kind.ARCHIVED || it.kind == ListSection.Kind.TRASHBIN },
+            sections = state.sections.filter { it.kind in bottomSectionKinds },
             collapsedGroups = state.listCollapsedGroups,
             onToggleGroup = { onAction(ListAction.OnToggleListGroupExpanded(it)) },
             onRequestEmptyTrashbin = { onAction(ListAction.OnShowEmptyTrashbinDialog(true)) }
