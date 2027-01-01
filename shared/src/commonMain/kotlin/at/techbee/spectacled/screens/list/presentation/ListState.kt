@@ -160,10 +160,7 @@ data class ListState(
                                 || it.summary?.contains(listFilterCriteria.searchQuery, ignoreCase = true) == true
                                 || it.description?.contains(listFilterCriteria.searchQuery, ignoreCase = true) == true
 
-                        if (!matchesQuery)
-                            return@filter false
-
-                        return@filter true
+                        return@filter matchesQuery
                     }
                     .sortedBy { it.orderNo ?: it.created.instant.toEpochMilliseconds() }
                     .groupBy { it.parentUid!! }
@@ -217,14 +214,14 @@ data class ListState(
      * @param entries  the already filtered + sorted
      */
     private fun buildSections(entries: List<IcalEntry>): List<ListSection> {
-        val (trashbin, notTrashbin) = entries.partition { it.syncState.isDeletedState() }
+        val [trashbin, notTrashbin] = entries.partition { it.syncState.isDeletedState() }
         // archived wins over pinned: the pin is kept and takes effect again once the entry is restored
-        val (archived, active) = notTrashbin.partition { it.isArchived() }
+        val [archived, active] = notTrashbin.partition { it.isArchived() }
         // Only the notes variant shows pinned entries separately, and not under drag-and-drop: there the
         // user decides what is on top, so pinned entries are ordered along with all others.
         val showPinned = spectacledVariant == SpectacledVariant.NOTES && listSortedBy != ListSortedBy.DRAGANDDROP
-        val (pinned, rest) = active.partition { showPinned && it.isPinned() }
-        val (noCriteria, grouped) = rest.partition { it.isNoCriteria() }
+        val [pinned, rest] = active.partition { showPinned && it.isPinned() }
+        val [noCriteria, grouped] = rest.partition { it.isNoCriteria() }
 
         return buildList {
             if (pinned.isNotEmpty()) add(
@@ -298,7 +295,7 @@ data class ListState(
     ): List<ListSection> =
         entries
             .groupBy { ListGrouping.getGrouping(groups, dateSelector(it)) }
-            .mapNotNull { (grouping, groupEntries) ->
+            .mapNotNull { [grouping, groupEntries] ->
                 // null grouping is routed to the no-criteria section, so it never reaches here.
                 if (grouping == null)
                     return@mapNotNull null
@@ -315,7 +312,7 @@ data class ListState(
     private fun daySections(entries: List<IcalEntry>): List<ListSection> =
         entries
             .groupBy { it.dtStart!!.formatLocalized(IcsDateTimeFormat.DATE) }
-            .map { (day, dayEntries) ->
+            .map { [day, dayEntries] ->
                 ListSection(key = day, header = ListSectionHeader.Raw(day), entries = dayEntries, kind = ListSection.Kind.GROUPED)
             }
 
@@ -326,7 +323,7 @@ data class ListState(
                 val dt = it.dtStart!!.toLocalDateTime()
                 "${dt.year}-${dt.month.number}"
             }
-            .map { (monthKey, monthEntries) ->
+            .map { [monthKey, monthEntries] ->
                 ListSection(
                     key = monthKey,
                     header = ListSectionHeader.Month(monthEntries.firstOrNull()?.dtStart),
