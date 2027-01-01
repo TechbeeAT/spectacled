@@ -98,6 +98,8 @@ data class ListState(
     val draggingIcalEntryId: Long? = null,
     val scrollToDate: IcsDateTime? = null,
     val scrollToTop: Boolean = false,
+    /** Entry the user just created, that the list should scroll to. Reset by the screen once handled. */
+    val scrollToUid: String? = null,
 
     val listCollapsedGroups: Set<String> = emptySet(),
     val spectacledVariant: SpectacledVariant = SpectacledVariant.NOTES,  // must be overwritten immediately on load
@@ -135,6 +137,37 @@ data class ListState(
     /** True when there is nothing to show outside the trashbin (drives the empty-state overlay). */
     val isDisplayEmpty: Boolean
         get() = sections.none { it.kind != ListSection.Kind.TRASHBIN && it.entries.isNotEmpty() }
+
+    /** Whether the list renders the body from the drag-and-drop list (Notes and Tasks) instead of [sections]. */
+    val rendersDragAndDropList: Boolean
+        get() = spectacledVariant != SpectacledVariant.JOURNALS
+                && listSortedBy == ListSortedBy.DRAGANDDROP
+                && !showSearchBar
+
+    /**
+     * The index of the entry with [uid] among the items of the lazy list or grid, headers included,
+     * or null if it is not rendered (collapsed or not in the list). Mirrors how the list screens
+     * build their items: either all [sections], or the [dragAndDropList] (the grouped entries, see
+     * [draggableEntries]) followed by the other sections.
+     */
+    fun renderedIndexOf(uid: String, dragAndDropList: List<IcalEntry>): Int? {
+        var index = 0
+        if (rendersDragAndDropList) {
+            val dragAndDropIndex = dragAndDropList.indexOfFirst { it.uid == uid }
+            if (dragAndDropIndex >= 0) return dragAndDropIndex
+            index = dragAndDropList.size
+        }
+        for (section in sections) {
+            if (rendersDragAndDropList && section.kind == ListSection.Kind.GROUPED) continue
+            if (section.entries.isEmpty()) continue
+            if (section.header != null) index++
+            if (section.header != null && section.key in listCollapsedGroups) continue
+            val entryIndex = section.entries.indexOfFirst { it.uid == uid }
+            if (entryIndex >= 0) return index + entryIndex
+            index += section.entries.size
+        }
+        return null
+    }
 
     fun recompute(): ListState {
         val baseList = getBaseList(icalEntries)

@@ -26,6 +26,7 @@ import at.techbee.spectacled.screens.core.formatLocalized
 import at.techbee.spectacled.screens.core.presentation.components.SplashScreen
 import at.techbee.spectacled.screens.list.presentation.components.ListItem
 import at.techbee.spectacled.screens.list.presentation.components.TaskListItem
+import at.techbee.spectacled.screens.list.presentation.components.ScrollToEntryEffect
 import at.techbee.spectacled.screens.list.presentation.components.listSections
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListFilterCriteria
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListLayout
@@ -153,6 +154,9 @@ fun ListScreenJournals(
             }
         }
     }
+
+    // Journals never render a drag-and-drop list.
+    ScrollToEntryEffect(state = state, dragAndDropList = emptyList(), lazyListState = lazyListState, onAction = onAction)
 
 
     LazyColumn(

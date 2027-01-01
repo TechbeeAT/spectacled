@@ -26,6 +26,8 @@ import at.techbee.spectacled.screens.core.domain.SyncState
 import at.techbee.spectacled.screens.core.domain.repository.CalendarRepository
 import at.techbee.spectacled.screens.core.domain.repository.IcalEntryRepository
 import at.techbee.spectacled.screens.core.ioDispatcher
+import at.techbee.spectacled.screens.core.presentation.ScrollToEntryRequest
+import at.techbee.spectacled.screens.core.presentation.ScrollToEntryRequests
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListFilterCriteria
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListSortedBy
 import io.github.aakira.napier.Napier
@@ -59,6 +61,7 @@ class ListViewModel(
     private val moveIcalEntriesUseCase: MoveIcalEntriesUseCase,
     private val aiHttpClient: AiHttpClient,
     private val alarmCoordinator: AlarmCoordinator,
+    private val scrollToEntryRequests: ScrollToEntryRequests,
     val spectacledVariant: SpectacledVariant
 ): ViewModel() {
 
@@ -117,6 +120,7 @@ class ListViewModel(
 
             launch { observeCalendar(calendarId) }
             launch { observeIcalentries(calendarId) }
+            launch { scrollToEntryRequests.pending.collect { scrollToRequestedEntries() } }
             launch { observeColors() }
             launch { observeCategories() }
 
@@ -178,7 +182,36 @@ class ListViewModel(
                 // UI observe it half-updated (e.g. right after clear()) and crash with an
                 // IndexOutOfBoundsException while a sync was writing entries.
                 withContext(Dispatchers.Main) { refreshDragAndDropList() }
+
+                // A scroll request can arrive before the entries it names do.
+                scrollToRequestedEntries()
             }
+    }
+
+    /**
+     * Scrolls to the first of the entries the user just created, see [ScrollToEntryRequests]. Called
+     * when a request or new entries arrive: a request waits until the list holds all of its entries.
+     */
+    private suspend fun scrollToRequestedEntries() {
+        val request = scrollToEntryRequests.pending.value ?: return
+        val state = _state.value
+
+        // Entries of another calendar than the one shown (e.g. picked in the details screen) never arrive here.
+        val isShownCalendar = request.calendarId == loadedCalendarId
+        if(isShownCalendar && !state.icalEntries.map { it.uid }.containsAll(request.uids))
+            return
+
+        // Both collectors call this, only the one that consumes the request acts on it.
+        if(scrollToEntryRequests.consume(request) && isShownCalendar) {
+            // The first one in the order of the list; none if the filter hides them all.
+            val firstShown = state.sections.flatMap { it.entries }.firstOrNull { it.uid in request.uids }
+            // On Main and after refreshing the drag-and-drop list (see observeIcalentries), so the
+            // screen never looks the entry up in a list that doesn't hold it yet.
+            withContext(Dispatchers.Main) {
+                refreshDragAndDropList()
+                _state.update { it.copy(scrollToUid = firstShown?.uid) }
+            }
+        }
     }
 
     /**
@@ -295,6 +328,7 @@ class ListViewModel(
             is ListAction.OnGoToSelectedDate -> { onGoToDate(action.selectedDate) }
             is ListAction.OnToggleProgress -> { onUpdateProgress(action.icalEntryId) }
             is ListAction.OnScrollToTop -> { _state.update { it.copy(scrollToTop = action.scroll) }}
+            is ListAction.OnScrolledToEntry -> { _state.update { if(it.scrollToUid == action.uid) it.copy(scrollToUid = null) else it } }
             is ListAction.OnShowEmptyTrashbinDialog -> { _state.update { it.copy(showEmptyTrashbinDialog = action.showDialog) } }
             is ListAction.OnEmptyTrashbin -> { onEmptyTrashbin() }
         }
@@ -362,6 +396,10 @@ class ListViewModel(
                             it.toIcalEntries(calendarId, batchCategory, spectacledVariant, includeSubtasks = createSubtasks)
                         }
                         toInsert.forEach { icalEntryRepository.insertOrUpdateIcalEntry(it) }
+                        // Subtasks are shown under their parent, so scroll to the top-level entries.
+                        toInsert.filter { it.parentUid == null }.map { it.uid }.takeIf { it.isNotEmpty() }?.let {
+                            scrollToEntryRequests.pending.value = ScrollToEntryRequest(calendarId, it)
+                        }
                         alarmCoordinator.reconcile()
 
                         if(toInsert.isNotEmpty()) {

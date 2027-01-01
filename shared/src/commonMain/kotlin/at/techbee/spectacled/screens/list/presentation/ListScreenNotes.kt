@@ -33,6 +33,7 @@ import at.techbee.spectacled.screens.core.presentation.components.SplashScreen
 import at.techbee.spectacled.screens.list.presentation.components.ListDragHandle
 import at.techbee.spectacled.screens.list.presentation.components.ListItem
 import at.techbee.spectacled.screens.list.presentation.components.TaskListItem
+import at.techbee.spectacled.screens.list.presentation.components.ScrollToEntryEffect
 import at.techbee.spectacled.screens.list.presentation.components.listSections
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListLayout
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListSection
@@ -72,6 +73,8 @@ fun ListScreenNotes(
             }
         }
     }
+
+    ScrollToEntryEffect(state = state, dragAndDropList = dragAndDropList, lazyStaggeredGridState = lazyStaggeredGridState, onAction = onAction)
 
     @Composable
     fun LazyStaggeredGridItemScope.getNoteListItem(

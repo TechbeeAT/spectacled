@@ -34,6 +34,8 @@ import at.techbee.spectacled.screens.core.domain.repository.CalendarRepository
 import at.techbee.spectacled.screens.core.domain.repository.IcalEntryRepository
 import at.techbee.spectacled.screens.core.getPlatform
 import at.techbee.spectacled.screens.core.ioDispatcher
+import at.techbee.spectacled.screens.core.presentation.ScrollToEntryRequest
+import at.techbee.spectacled.screens.core.presentation.ScrollToEntryRequests
 import at.techbee.spectacled.screens.core.presentation.components.PathData
 import at.techbee.spectacled.screens.core.presentation.components.PathDataSvgConverter
 import io.github.aakira.napier.Napier
@@ -83,6 +85,7 @@ class DetailsViewModel(
     private val userAppPreferencesStore: PlatformUserAppPreferencesStore,
     private val moveIcalEntriesUseCase: MoveIcalEntriesUseCase,
     private val alarmCoordinator: AlarmCoordinator,
+    private val scrollToEntryRequests: ScrollToEntryRequests,
     private val spectacledVariant: SpectacledVariant
 ): ViewModel() {
 
@@ -90,6 +93,9 @@ class DetailsViewModel(
     val state = _state.asStateFlow()
 
     private var entryObservationJob: Job? = null
+
+    /** The entry [loadNew] created, until its first save asks the list to scroll to it (see [ScrollToEntryRequests]). */
+    private var newEntryUidToScrollTo: String? = null
 
     /**
      * The text of the summary and description editors. It flows one way, from here into
@@ -155,6 +161,7 @@ class DetailsViewModel(
 
     fun load(icalEntryId: Long) {
 
+        newEntryUidToScrollTo = null
         viewModelScope.launch {
             val icalEntry = icalEntryRepository.getIcalEntryById(icalEntryId) ?: return@launch
             val calendar = calendarRepository.getCalendarById(icalEntry.calendarId) ?: return@launch
@@ -197,6 +204,7 @@ class DetailsViewModel(
                 syncState = if (initialDescription.isNullOrBlank()) SyncState.LOCAL_NEW else SyncState.LOCAL_MODIFIED
             )
 
+            newEntryUidToScrollTo = newIcalEntry.uid
             _state.update { it.copy(
                 icalEntry = newIcalEntry,
                 originalIcalEntry = newIcalEntry,
@@ -225,6 +233,7 @@ class DetailsViewModel(
 
 
     fun loadCopy(icalEntryIdToCopy: Long, isRestoredCopy: Boolean = false) {
+        newEntryUidToScrollTo = null
         viewModelScope.launch {
             //saveIcalEntry(false)
             val originalIcalEntry = icalEntryRepository.getIcalEntryById(icalEntryIdToCopy)
@@ -765,6 +774,7 @@ class DetailsViewModel(
 
         viewModelScope.launch {
             icalEntryRepository.insertOrUpdateIcalEntry(entryToSave)
+            requestScrollIfNew(entryToSave)
             platformSyncTrigger.triggerWidgetUpdate()
             if (entryToSave.isDoneOrCancelled() || entryToSave.syncState.isDeletedState())
                 alarmCoordinator.onEntriesDoneOrDeleted(listOf(entryToSave.id))
@@ -774,6 +784,17 @@ class DetailsViewModel(
         Napier.d("Entry saved")
     }
 
+
+    /** Asks the list to scroll to [savedEntry] on the first save of the entry [loadNew] created; later saves are plain edits. */
+    private fun requestScrollIfNew(savedEntry: IcalEntry) {
+        if(savedEntry.uid != newEntryUidToScrollTo)
+            return
+        newEntryUidToScrollTo = null
+        // Deleted before its first save: it goes straight to the trashbin, nothing to show.
+        if(savedEntry.syncState.isDeletedState())
+            return
+        scrollToEntryRequests.pending.value = ScrollToEntryRequest(savedEntry.calendarId, listOf(savedEntry.uid))
+    }
 
     private fun saveAndAwaitSync(syncState: SyncState) {
         saveIcalEntry(syncState)
@@ -865,7 +886,10 @@ class DetailsViewModel(
             null
 
         viewModelScope.launch {
-            parentToSave?.let { icalEntryRepository.insertOrUpdateIcalEntry(it) }
+            parentToSave?.let {
+                icalEntryRepository.insertOrUpdateIcalEntry(it)
+                requestScrollIfNew(it)
+            }
             val savedSubtask = icalEntryRepository.insertOrUpdateIcalEntry(subtask)
             if(getPlatform().platform == Platforms.WASM)
                 syncAndAwaitResult(savedSubtask)

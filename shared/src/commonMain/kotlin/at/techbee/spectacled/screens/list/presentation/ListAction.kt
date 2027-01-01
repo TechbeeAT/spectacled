@@ -51,5 +51,7 @@ sealed interface ListAction {
     data class OnDraggingIcalEntry(val icalEntryId: Long?): ListAction
 
     data class OnScrollToTop(val scroll: Boolean): ListAction
+    /** The screen handled [ListState.scrollToUid] for [uid]; a newer one stays. */
+    data class OnScrolledToEntry(val uid: String): ListAction
 
 }

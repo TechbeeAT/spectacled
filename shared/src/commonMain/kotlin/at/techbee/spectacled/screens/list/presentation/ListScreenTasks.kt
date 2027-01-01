@@ -28,6 +28,7 @@ import at.techbee.spectacled.screens.core.domain.IcalEntry
 import at.techbee.spectacled.screens.core.presentation.components.SplashScreen
 import at.techbee.spectacled.screens.list.presentation.components.ListDragHandle
 import at.techbee.spectacled.screens.list.presentation.components.TaskListItem
+import at.techbee.spectacled.screens.list.presentation.components.ScrollToEntryEffect
 import at.techbee.spectacled.screens.list.presentation.components.listSections
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListSection
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListSortedBy
@@ -66,6 +67,8 @@ fun ListScreenTasks(
             }
         }
     }
+
+    ScrollToEntryEffect(state = state, dragAndDropList = dragAndDropList, lazyListState = lazyListState, onAction = onAction)
 
     @Composable
     fun LazyItemScope.getTaskListItem(
