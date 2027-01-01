@@ -3,6 +3,7 @@ package at.techbee.spectacled.screens.list.presentation
 import at.techbee.spectacled.SpectacledVariant
 import at.techbee.spectacled.screens.core.data.ics.IcsDateTime
 import at.techbee.spectacled.screens.core.domain.IcalEntry
+import at.techbee.spectacled.screens.core.domain.Status
 import at.techbee.spectacled.screens.core.domain.SyncState
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListFilterCriteria
 import at.techbee.spectacled.screens.list.presentation.datastructures.ListSection
@@ -178,6 +179,37 @@ class ListStateSectionsTest {
             listFilterCriteria = ListFilterCriteria(searchCategories = listOf("work"))
         ).recompute()
         assertEquals(listOf(openTask.uid), filteredByCategory.displayedEntries.map { it.uid })
+    }
+
+    /** An entry is found through its subtasks' text, but having subtasks doesn't exempt it from the other filters. */
+    @Test
+    fun matchingSubtaskOnlyReplacesTheSearchText() {
+        val openWork = IcalEntry.newTask().copy(summary = "open", categories = listOf("work"), status = Status.IN_PROCESS)
+        val doneHome = IcalEntry.newTask().copy(summary = "done", categories = listOf("home"), status = Status.COMPLETED)
+        val withoutSubtask = IcalEntry.newTask().copy(summary = "single", categories = listOf("work"), status = Status.IN_PROCESS)
+        val subtasks = listOf(openWork, doneHome).map {
+            IcalEntry.newTask().copy(summary = "Buy milk", parentUid = it.uid)
+        }
+
+        fun displayed(criteria: ListFilterCriteria) = ListState(
+            icalEntries = listOf(openWork, doneHome, withoutSubtask) + subtasks,
+            spectacledVariant = SpectacledVariant.TASKS,
+            listFilterCriteria = criteria
+        ).recompute().displayedEntries.map { it.uid }.toSet()
+
+        // found through the subtask
+        assertEquals(setOf(openWork.uid, doneHome.uid), displayed(ListFilterCriteria(searchQuery = "MILK")))
+
+        // the other filters apply to the entry itself, with and without a search
+        listOf(
+            ListFilterCriteria(searchCategories = listOf("work")),
+            ListFilterCriteria(filterStatus = listOf(Status.IN_PROCESS)),
+            ListFilterCriteria(hideCompletedTasks = true)
+        ).forEach { criteria ->
+            assertEquals(setOf(openWork.uid, withoutSubtask.uid), displayed(criteria))
+            assertEquals(setOf(openWork.uid, withoutSubtask.uid), displayed(criteria.copy(searchQuery = "")))
+            assertEquals(setOf(openWork.uid), displayed(criteria.copy(searchQuery = "milk")))
+        }
     }
 
     @Test

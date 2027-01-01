@@ -178,7 +178,12 @@ data class ListState(
         // Early exit if no filter is active
         if (!listFilterCriteria.anyFilterActive()) return icalEntries
 
-        return icalEntries.filter { it.matches(listFilterCriteria) || it.uid in matchingSubtaskUIDs }
+        // A matching subtask only stands in for the search text: the entry itself must still pass all other filters.
+        val criteriaWithoutSearch = listFilterCriteria.copy(searchQuery = null)
+        return icalEntries.filter {
+            it.matches(listFilterCriteria)
+                    || (it.uid in matchingSubtaskUIDs && it.matches(criteriaWithoutSearch))
+        }
     }
 
 
