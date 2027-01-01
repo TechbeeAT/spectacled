@@ -192,7 +192,7 @@ class ListViewModel(
      * Scrolls to the first of the entries the user just created, see [ScrollToEntryRequests]. Called
      * when a request or new entries arrive: a request waits until the list holds all of its entries.
      */
-    private fun scrollToRequestedEntries() {
+    private suspend fun scrollToRequestedEntries() {
         val request = scrollToEntryRequests.pending.value ?: return
         val state = _state.value
 
@@ -205,7 +205,12 @@ class ListViewModel(
         if(scrollToEntryRequests.consume(request) && isShownCalendar) {
             // The first one in the order of the list; none if the filter hides them all.
             val firstShown = state.sections.flatMap { it.entries }.firstOrNull { it.uid in request.uids }
-            _state.update { it.copy(scrollToUid = firstShown?.uid) }
+            // On Main and after refreshing the drag-and-drop list (see observeIcalentries), so the
+            // screen never looks the entry up in a list that doesn't hold it yet.
+            withContext(Dispatchers.Main) {
+                refreshDragAndDropList()
+                _state.update { it.copy(scrollToUid = firstShown?.uid) }
+            }
         }
     }
 
@@ -323,7 +328,7 @@ class ListViewModel(
             is ListAction.OnGoToSelectedDate -> { onGoToDate(action.selectedDate) }
             is ListAction.OnToggleProgress -> { onUpdateProgress(action.icalEntryId) }
             is ListAction.OnScrollToTop -> { _state.update { it.copy(scrollToTop = action.scroll) }}
-            ListAction.OnScrolledToEntry -> { _state.update { it.copy(scrollToUid = null) } }
+            is ListAction.OnScrolledToEntry -> { _state.update { if(it.scrollToUid == action.uid) it.copy(scrollToUid = null) else it } }
             is ListAction.OnShowEmptyTrashbinDialog -> { _state.update { it.copy(showEmptyTrashbinDialog = action.showDialog) } }
             is ListAction.OnEmptyTrashbin -> { onEmptyTrashbin() }
         }

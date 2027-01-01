@@ -790,6 +790,9 @@ class DetailsViewModel(
         if(savedEntry.uid != newEntryUidToScrollTo)
             return
         newEntryUidToScrollTo = null
+        // Deleted before its first save: it goes straight to the trashbin, nothing to show.
+        if(savedEntry.syncState.isDeletedState())
+            return
         scrollToEntryRequests.pending.value = ScrollToEntryRequest(savedEntry.calendarId, listOf(savedEntry.uid))
     }
 

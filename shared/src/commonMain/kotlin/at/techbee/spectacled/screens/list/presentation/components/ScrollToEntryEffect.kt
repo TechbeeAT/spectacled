@@ -48,7 +48,7 @@ private fun ScrollToEntryEffect(
             if (index > 0)
                 scrollableState.animateScrollBy(-headerPx)
         } finally {
-            onAction(ListAction.OnScrolledToEntry)
+            onAction(ListAction.OnScrolledToEntry(uid))
         }
     }
 }
